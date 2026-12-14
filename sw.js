@@ -1,0 +1,57 @@
+// P4: cache the app shell (not ROMs or saves: those are the player's own files).
+const CACHE = 'pokedaisy-web-v29';
+const SHELL = [
+  './player.html', './pk_web.js', './pk_web.wasm', './companion.js', './besteffort.js', './skins.js', './skinstore.js', './vendor/pdfjs/pdf.min.mjs', './vendor/pdfjs/pdf.worker.min.mjs', './shared-js.js', './shared-js-stdlib.js',
+  './store.js', './settings.js', './i18n.js', './romcheck.js', './manifest.json', './icon.svg',
+  // the companion's name tables: a game works offline the first time it is played
+  './data/species-emerald.json', './data/species-wishes.json', './data/species-teamrocket.json',
+  './data/species-crystal.json', './data/species-polishedcrystal.json',
+  './data/items-emerald.json', './data/items-wishes.json', './data/items-teamrocket.json',
+  './data/items-crystal.json', './data/items-polishedcrystal.json',
+  './data/maps-firered.json', './data/maps-emerald.json', './data/maps-wishes.json', './data/maps-teamrocket.json',
+  './data/maps-crystal.json', './data/maps-polishedcrystal.json',
+  './data/landmarks-crystal.json', './data/landmarks-polishedcrystal.json', './data/tm-items.json',
+  './data/moves-emerald.json', './data/moves-wishes.json', './data/moves-teamrocket.json',
+  './data/moves-crystal.json', './data/moves-polishedcrystal.json',
+  './data/types-emerald.json', './data/types-crystal.json', './data/types-polishedcrystal.json',
+  './data/guide-emerald.json', './data/guide-emerald-pages.json', './data/guide-emerald-areas.json',
+  './data/guide-firered.json', './data/guide-firered-pages.json', './data/guide-firered-areas.json',
+  './data/species-yellow.json', './data/items-yellow.json', './data/moves-yellow.json', './data/maps-yellow.json', './data/types-yellow.json', './data/gen1-internal-yellow.json',
+  './data/species-soulgold.json', './data/items-soulgold.json', './data/moves-soulgold.json',
+  './data/maps-soulgold.json', './data/types-soulgold.json',
+  './data/species-rogue.json', './data/items-rogue.json', './data/moves-rogue.json',
+  './data/maps-rogue.json', './data/types-rogue.json',
+  './data/gen2stats-polishedcrystal.json', './data/gen2stats-crystal.json',
+  './data/gen2dex-polishedcrystal.json', './data/gen2dex-crystal.json',
+  './data/guide-polishedcrystal.json', './data/guide-polishedcrystal-pages.json', './data/guide-polishedcrystal-areas.json',
+  './data/zh-polishedcrystal.json', './data/zh-emerald.json', './data/zh-firered.json', './data/zh-wishes.json', './data/zh-teamrocket.json', './data/zh-soulgold.json', './data/zh-rogue.json', './data/zh-crystal.json', './data/zh-yellow.json',
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (url.origin !== location.origin) return;
+  if (/\.(gba|gb|gbc|sav|srm)$/i.test(url.pathname)) return;   // never cache the player's game files
+  // A page load goes to the network first (so a new player.html shows up on the next refresh),
+  // the shell's assets come from the cache.
+  // The page, the core and the name tables go to the network first (a new build shows up on the
+  // next refresh); anything else comes from the cache.
+  if (e.request.mode === 'navigate' || /\.(js|wasm|json|html)$/i.test(url.pathname)) {
+    e.respondWith(fetch(e.request).then(res => {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+      return res;
+    }).catch(() => caches.match(e.request)));
+    return;
+  }
+  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+    const copy = res.clone();
+    caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+    return res;
+  })));
+});

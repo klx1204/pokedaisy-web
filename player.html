@@ -1,0 +1,2704 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>PokeDaisy Web · 浏览器里玩 GBA</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; background: #0b0d12; color: #dfe3ea;
+    font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  #shell { display: flex; height: 100%; }
+  #stage { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; position: relative; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; background: #000; }
+  #pick { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 12px; background: rgba(11,13,18,.94); }
+  #pick h1 { font-size: 18px; margin: 0; }
+  #pick p { color: #8b93a3; margin: 0; max-width: 520px; text-align: center; }
+  #hud { position: absolute; left: 10px; top: 10px; font-size: 12px; color: #6b7280; pointer-events: none; }
+  .side { flex: 0 0 340px; width: 340px; min-width: 0; border-left: 1px solid #232936; padding: 12px; box-sizing: border-box; overflow: auto; }
+  .side h2 { font-size: 13px; color: #9fc1ff; margin: 0 0 8px; display: flex; justify-content: space-between; gap: 8px; }
+  .side h2 a { font-weight: 400; color: #6b7280; text-decoration: none; }
+  #showside { position: absolute; right: 10px; top: 10px; z-index: 5; display: none;
+    border: 1px solid #3a4256; border-radius: 8px; background: rgba(21,26,35,.9); color: #dfe3ea;
+    font: 600 12px/1 ui-monospace, monospace; padding: 7px 10px; }
+  .side .row { color: #8b93a3; margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side .row b { color: #dfe3ea; }
+  .side .mon { background: #151a23; border: 1px solid #232936; border-radius: 6px; padding: 6px 8px; margin: 4px 0; }
+  .side .mon-top { display: flex; justify-content: space-between; font-size: 13px; gap: 8px; }
+  .side .mon-top span { margin-left: auto; }
+  .side .mon-top b { color: #dfe3ea; flex: 0 1 auto; min-width: 4ch; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side .mon-top span { color: #8b93a3; }
+  .side .bar { height: 6px; background: #0b0d12; border-radius: 3px; margin: 4px 0 2px; overflow: hidden; }
+  .side .bar i { display: block; height: 100%; border-radius: 3px; }
+  .side .mon-hp { color: #8b93a3; font-size: 12px; text-align: right; }
+  .side .mon { cursor: pointer; }
+  .side .mon.open { border-color: #3d6fe0; }
+  .side .mon-detail { border-top: 1px solid #232936; margin-top: 6px; padding-top: 6px; }
+  .side .kv { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+  .side .kv span { color: #8b93a3; }
+  .side table.stats { width: 100%; border-collapse: collapse; margin: 6px 0; font-size: 12px; }
+  .side table.stats th, .side table.stats td { text-align: right; padding: 1px 2px; font-weight: 400; }
+  .side table.stats th:first-child, .side table.stats td:first-child { text-align: left; color: #8b93a3; }
+  .side table.stats th { color: #6b7280; font-size: 11px; }
+  .side .move { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px solid #1b2230; font-size: 12px; }
+  .side .move span { color: #8b93a3; }
+  .side .badges { margin-bottom: 2px; }
+  .side .badges span { display: inline-block; padding: 0 4px; border-radius: 3px; background: #22303f; color: #9fc1ff; font-size: 11px; margin-right: 4px; }
+  .side .bag-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+  .side .bag-tabs button { font: inherit; font-size: 11px; padding: 3px 6px; border-radius: 5px;
+    border: 1px solid #2b3342; background: #151a23; color: #8b93a3; }
+  .side .bag-tabs button.on { background: #2b4a8f; border-color: #3d6fe0; color: #e6ebf3; }
+  .side .bag-list { max-height: 220px; overflow: auto; border: 1px solid #232936; border-radius: 6px; }
+  .side .bag-item { display: flex; justify-content: space-between; gap: 8px; padding: 3px 8px;
+    font-size: 12px; cursor: pointer; border-bottom: 1px solid #1b2230; }
+  .side .bag-item:last-child { border-bottom: 0; }
+  .side .bag-item.open { background: #1d2940; }
+  .side .bag-item span { color: #8b93a3; }
+  .side .bag-detail { font-size: 12px; margin-top: 4px; }
+  .side .bag-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .side .bag-head button { font: inherit; font-size: 11px; padding: 2px 6px; border-radius: 5px;
+    border: 1px solid #2b3342; background: #151a23; color: #8b93a3; }
+  .side .bag-head button.on { color: #ffcf3f; border-color: #7a6320; }
+  .side .bag-item .fav { color: #4b5563; padding: 0 4px; }
+  .side .bag-item .fav.on { color: #ffcf3f; }
+  .side .bag-detail button { font: inherit; font-size: 12px; margin-top: 6px; padding: 4px 10px;
+    border-radius: 6px; border: 1px solid #3d6fe0; background: #2b4a8f; color: #e6ebf3; }
+  .side .bag-detail button:disabled { opacity: .5; }
+  .side .bag-msg { margin-top: 6px; font-size: 12px; color: #ffcf6e; white-space: normal; }
+  .side #regionmap { width: 100%; height: auto; image-rendering: pixelated; display: block;
+    border: 1px solid #232936; border-radius: 6px; margin-top: 4px; background: #0b0d12; }
+  .side #places { width: 100%; margin-top: 4px; font: inherit; font-size: 12px; padding: 4px 6px;
+    border-radius: 6px; border: 1px solid #2b3342; background: #151a23; color: #dfe3ea; }
+  .side #flybtn { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px;
+    border: 1px solid #2b3342; background: #151a23; color: #9fc1ff; margin-top: 4px; }
+  .side .fly-list { margin-top: 4px; }
+  .side .fly-list .move { cursor: default; }
+  .side #dexsel { width: 100%; font: inherit; font-size: 12px; padding: 4px 6px; margin-top: 4px;
+    border-radius: 6px; border: 1px solid #2b3342; background: #151a23; color: #dfe3ea; }
+  .side .dex-entry { margin-top: 4px; font-size: 12px; }
+  .side .dex-entry .types { color: #9fc1ff; }
+  .side .dex-entry table { width: 100%; border-collapse: collapse; }
+  .side .dex-entry td { padding: 1px 2px; }
+  .side .dex-entry td:first-child { color: #8b93a3; }
+  .side .bag-left { margin-top: 6px; font-size: 12px; color: #6b7280; }
+  .side .battle-keys { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .side .battle-keys button { font: inherit; font-size: 12px; padding: 6px 10px; border-radius: 7px;
+    border: 1px solid #2b3342; background: #151a23; color: #dfe3ea; }
+  .side .battle-keys button:disabled { opacity: .4; }
+  .side .move.clickable { cursor: pointer; }
+  .side .move.clickable:hover { color: #9fc1ff; }
+  .side .dex { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .side .dex span { background: #151a23; border: 1px solid #232936; border-radius: 4px;
+    padding: 1px 6px; font-size: 12px; color: #c9d1de; }
+  /* A narrow window held sideways: the companion is a drawer over the picture (opened by the
+     COMPANION button), so the picture keeps the whole width. */
+  @media (max-width: 1000px) and (orientation: landscape) {
+    .side { position: absolute; top: 0; right: 0; bottom: 0; z-index: 20; width: min(360px, 88vw);
+      background: #0b0d12; border-left: 1px solid #2b3342; box-shadow: -8px 0 24px rgba(0,0,0,.5); }
+    #showside { display: block; }
+  }
+  /* A phone held upright: the game on top, the companion docked under it (the app's
+     portrait panel), the pad between them. */
+  @media (max-width: 1000px) and (orientation: portrait) {
+    #shell { flex-direction: column; }
+    #stage { flex: 1 1 auto; min-height: 0; flex-direction: column; justify-content: flex-start; }
+    .side { position: static; width: auto; height: 42vh; min-height: 210px; flex: 0 0 auto;
+      border-left: 0; border-top: 1px solid #2b3342; box-shadow: none; }
+    #showside { display: none; }
+    #pad { position: static; margin-top: auto; padding: 6px 12px calc(8px + env(safe-area-inset-bottom)); }
+    #pad .cluster { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); }
+    #pad .ab button { width: 58px; height: 58px; }
+    #pad .shoulder { width: 64px; height: 28px; }
+  }
+  /* 触屏手柄：over the picture's lower corners (a GBA picture in a wide window has
+     empty bars there), semi-see-through, one button per finger. */
+  html, body { overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  /* HUD: the party's HP and the map over the picture's top-left corner, never in the middle. */
+  /* The browser keeps the sound off until the page has had a gesture: say so instead of playing nothing. */
+  #soundtip { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 9;
+    display: none; padding: 7px 14px; border-radius: 8px; border: 1px solid #3d6fe0;
+    background: rgba(21,26,35,.92); color: #dfe3ea; font: 600 12px/1 ui-monospace, Menlo, monospace;
+    pointer-events: none; }
+  #soundtip.on { display: block; }
+  #hudoverlay { position: absolute; left: 10px; top: 30px; z-index: 6; pointer-events: none;
+    display: none; max-width: 60%; }
+  #hudoverlay .hud-party { display: flex; gap: 4px; flex-wrap: wrap; }
+  #hudoverlay .hud-mon { width: 52px; background: rgba(11,13,18,.62); border: 1px solid rgba(160,180,215,.25);
+    border-radius: 5px; padding: 2px 3px; }
+  #hudoverlay .hud-mon .nm { font: 600 10px/1.2 ui-monospace, Menlo, monospace; color: #e6ebf3;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #hudoverlay .hud-mon .hp { height: 3px; background: #2b3342; border-radius: 2px; margin-top: 2px; overflow: hidden; }
+  #hudoverlay .hud-mon .hp i { display: block; height: 100%; background: #6ee7a0; }
+  #hudoverlay .hud-menu { pointer-events: auto; margin-top: 4px; font: 600 10px/1 ui-monospace, Menlo, monospace;
+    color: #e6ebf3; background: rgba(18,23,32,.75); border: 1px solid rgba(160,180,215,.35);
+    border-radius: 5px; padding: 3px 8px; }
+  #quickmenu { position: absolute; left: 10px; top: 96px; z-index: 7; display: none;
+    background: rgba(11,13,18,.9); border: 1px solid #2b3342; border-radius: 8px; padding: 6px;
+    flex-direction: column; gap: 4px; }
+  #quickmenu.on { display: flex; }
+  #quickmenu button { font: inherit; font-size: 12px; padding: 6px 10px; border-radius: 6px;
+    border: 1px solid #2b3342; background: #151a23; color: #dfe3ea; text-align: left; }
+  #hudoverlay .hud-map { margin-top: 3px; font: 10px/1.3 ui-monospace, Menlo, monospace; color: #c9d1de;
+    background: rgba(11,13,18,.55); border-radius: 4px; padding: 1px 4px; display: inline-block; }
+  #pad { position: absolute; inset: auto 0 0 0; display: none; justify-content: space-between;
+    align-items: flex-end; box-sizing: border-box; pointer-events: none;
+    padding: 11px 14px calc(11px + env(safe-area-inset-bottom)); }
+  #pad.on { display: flex; }
+  #pad .pad-side { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  #pad button { pointer-events: auto; touch-action: none; border: 1px solid rgba(160,180,215,.35);
+    border-radius: 12px; background: rgba(18,23,32,.55); color: #e6ebf3;
+    font: 600 15px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 0; }
+  #pad button:active { background: rgba(61,111,224,.6); border-color: rgba(160,190,255,.9); }
+  #pad .shoulder { width: 74px; height: 34px; font-size: 13px; }
+  #pad .cluster { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 4px; }
+  #pad .up { grid-area: 1 / 2; } #pad .left { grid-area: 2 / 1; }
+  #pad .down { grid-area: 3 / 2; } #pad .right { grid-area: 2 / 3; }
+  #pad .ab { display: flex; align-items: flex-end; gap: 12px; }
+  #pad .ab button { width: 58px; height: 58px; border-radius: 50%; font-size: 17px; }
+  #pad .ab .a { margin-bottom: 16px; }
+  #pad .meta { display: flex; gap: 8px; }
+  #pad .meta button { height: 30px; padding: 0 10px; font-size: 11px; border-radius: 9px; }
+  #pad .meta button.ff { color: #ffd479; }
+  /* Landscape: the pad sits in the empty bars beside the picture (a 3:2 picture in a 16:9
+     window leaves ~180px each side), so it never covers the game. */
+  @media (orientation: landscape) {
+    #pad { inset: 0; align-items: center; padding: 6px 12px; }
+    #pad .cluster { grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 38px); }
+    #pad .ab button { width: 52px; height: 52px; }
+    #pad .shoulder { width: 58px; height: 26px; font-size: 11px; }
+    #pad .meta button { height: 26px; font-size: 10px; padding: 0 7px; }
+    #pad .pad-side { gap: 6px; }
+  }
+
+  /* M1: save library, settings and the continue prompt */
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.62); display: none; z-index: 20;
+    align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+  .modal.on { display: flex; }
+  .modal .card { background: #151a23; border: 1px solid #3a4256; border-radius: 10px; padding: 14px;
+    width: min(92vw, 520px); max-height: 86vh; overflow: auto; box-shadow: 0 18px 50px rgba(0,0,0,.5); }
+  .modal .card h3 { color: #9fc1ff; font-size: 14px; margin: 0 0 10px; display: flex; justify-content: space-between; gap: 8px; }
+  .modal .card h3 a { color: #6b7280; text-decoration: none; font-weight: 400; }
+  .setrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0; font-size: 13px; }
+  .setrow > span { color: #8b93a3; }
+  .setrow select, .setrow input[type=number] { background: #0b0d12; color: #dfe3ea; border: 1px solid #3a4256;
+    border-radius: 6px; padding: 5px 7px; font: inherit; }
+  .setrow button { font: inherit; }
+  .setgroup { color: #9fc1ff; font-size: 12px; margin: 14px 0 4px; border-bottom: 1px solid #232936; padding-bottom: 3px; }
+  #romcheck { max-width: 560px; text-align: left; background: #151a23; border: 1px solid #232936;
+    border-radius: 8px; padding: 8px 10px; color: #8b93a3; display: none; width: 100%; box-sizing: border-box; }
+  #romcheck.on { display: block; }
+  #romcheck b { color: #dfe3ea; }
+  #romcheck .ok { color: #6ee7a0; } #romcheck .partial { color: #ffcf6e; } #romcheck .bad { color: #ff7a7a; }
+  .saveitem { background: #0f131b; border: 1px solid #232936; border-radius: 6px; padding: 6px 8px; margin: 4px 0; font-size: 12px; }
+  .saveitem .top { display: flex; justify-content: space-between; gap: 8px; color: #8b93a3; }
+  .saveitem .top b { color: #dfe3ea; }
+  .saveitem .acts { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+  .saveitem button { font: inherit; font-size: 12px; padding: 3px 7px; border-radius: 5px; }
+  /* LOOK: theme / font / size (the settings' rows), the game's filters and the Gen 1 paper look. */
+  @font-face { font-family: 'PixelOperator'; src: url('./fonts/PixelOperator.ttf') format('truetype'); font-display: swap; }
+  :root { --bg:#0b0d12; --panel:#151a23; --ink:#dfe3ea; --dim:#8b93a3; --line:#2b3342; --accent:#3d6fe0;
+    --fs:14px; --font: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  body { background: var(--bg); color: var(--ink); font-size: var(--fs); font-family: var(--font); }
+  body[data-theme="light"] { --bg:#f3f2ec; --panel:#ffffff; --ink:#1b1b1b; --dim:#6b6b6b; --line:#cfcabc; --accent:#2f5fd0; }
+  body[data-gen1="1"] { --bg:#f7f7ee; --panel:#ffffff; --ink:#111111; --dim:#555555; --line:#111111; --accent:#111111; }
+  body[data-font="pixel"] { --font: 'PixelOperator', ui-monospace, monospace; }
+  body[data-font="system"] { --font: system-ui, -apple-system, sans-serif; }
+  body[data-size="small"] { --fs: 12px; }
+  body[data-size="large"] { --fs: 17px; }
+  .side, .side .mon, .side .bag-item, .side button, .setrow select, #pick input, .modal .card { background: var(--panel); color: var(--ink); border-color: var(--line); }
+  .side .mon-hp, .side .row, .side .setrow span { color: var(--ink); }
+  #screenfx { position: absolute; pointer-events: none; display: none; z-index: 3; }
+  #screenfx.fx-scanlines { display: block; background: repeating-linear-gradient(to bottom, rgba(0,0,0,.24) 0 1px, transparent 1px 3px); }
+  #screenfx.fx-lcd { display: block; background: repeating-linear-gradient(to bottom, rgba(0,0,0,.16) 0 1px, transparent 1px 3px), repeating-linear-gradient(to right, rgba(0,0,0,.12) 0 1px, transparent 1px 3px); }
+  #screenfx.fx-crt { display: block; background: repeating-linear-gradient(to bottom, rgba(0,0,0,.3) 0 1px, transparent 1px 2px); box-shadow: inset 0 0 70px rgba(0,0,0,.6); }
+  #stage.framed canvas { border: 6px solid #2a2a2a; border-radius: 8px; box-shadow: 0 0 0 2px #555, 0 8px 30px rgba(0,0,0,.6); }
+  #skinlayer { position: absolute; pointer-events: none; z-index: 0; }
+  #skinlayer img { width: 100%; height: 100%; display: block; }
+  #skintouch { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+  #skintouch .zone { position: absolute; background: transparent; pointer-events: auto; }
+  #skintouch .zone:active { background: rgba(255,255,255,.12); }
+</style>
+<div id="shell">
+  <div id="stage">
+    <canvas id="screen" width="240" height="160"></canvas>
+    <div id="screenfx"></div>
+    <div id="hud"></div>
+    <button id="showside">伴侣</button>
+    <div id="hudoverlay"></div>
+    <div id="quickmenu"></div>
+    <div id="soundtip">点一下画面开启声音</div>
+    <div id="pad">
+      <div class="pad-side">
+        <button class="shoulder" data-k="512">L</button>
+        <div class="cluster">
+          <button class="up" data-k="64">▲</button>
+          <button class="left" data-k="32">◀</button>
+          <button class="down" data-k="128">▼</button>
+          <button class="right" data-k="16">▶</button>
+        </div>
+      </div>
+      <div class="pad-side">
+        <button class="shoulder" data-k="256">R</button>
+        <div class="ab">
+          <button class="b" data-k="2">B</button>
+          <button class="a" data-k="1">A</button>
+        </div>
+        <div class="meta">
+          <button data-k="4">SELECT</button>
+          <button data-k="8">START</button>
+          <button class="ff" data-ff="1">快进</button>
+        </div>
+      </div>
+    </div>
+    <div id="pick">
+      <h1>PokeDaisy Web</h1>
+      <p>选 ROM（.gba / .gbc）和存档（.sav / .srm，可选）。全部在本机读，不上传。<br>先选存档再选 ROM，或者玩着换存档也行。</p>
+      <input type="file" id="rom" accept=".gba,.gbc,.gb">
+      <input type="file" id="save" accept=".sav,.srm,.dsv">
+      <div id="romcheck"></div>
+      <p id="status"></p>
+    </div>
+  </div>
+  <div class="side" id="side" style="display:none">
+    <h2>PokeDaisy Web <a href="#" id="hideside">收起</a></h2>
+    <div class="row">版本：<b id="ver">-</b> · <a href="#" id="resetcache" style="color:#9fc1ff">更新/清缓存</a></div>
+    <div id="besteffort" style="display:none"></div>
+    <div class="row">声音：<b id="audiodiag">-</b></div>
+    <div class="row">帧：<b id="fps">0</b></div>
+    <div class="row">速度：<b id="speed">1x</b></div>
+    <div id="companion"></div>
+    <div class="row" style="margin-top:8px"><b id="savetitle">存档库</b> <button id="settingsbtn">设置</button></div>
+    <div id="savebox"></div>
+    <div class="row" style="margin-top:8px">按键：方向键 / X=A / Z=B / Enter=START / Shift=SELECT / A=L / S=R</div>
+    <div class="row">空格：快速前进（按住）</div>
+    <div class="row" style="margin-top:6px">
+      <button id="padbtn">触屏手柄：<span id="padstate">关</span></button>
+    </div>
+    <div class="row" id="widerow" style="margin-top:6px">
+      <button id="widebtn">画面：原始</button>
+      <div class="row" id="whynot" style="display:none"></div>
+    </div>
+    <div class="row" style="margin-top:8px"><b>图鉴</b>（已见）</div>
+    <div class="row" id="diag"></div>
+  </div>
+</div>
+<div id="settingsmodal" class="modal"><div class="card">
+  <h3 id="settingstitle">设置 <a href="#" id="settingsclose">关闭</a></h3>
+  <div id="settingsbody"></div>
+</div></div>
+<div id="continuemodal" class="modal"><div class="card">
+  <h3 id="continuetitle">继续上次的进度？</h3>
+  <div class="row" id="continuedetail"></div>
+  <div class="row" style="margin-top:10px; display:flex; gap:8px">
+    <button id="continueyes">继续</button><button id="continueno">从头开始</button>
+  </div>
+</div></div>
+<link rel="manifest" href="./manifest.json">
+<script src="shared-js-stdlib.js?v=28"></script>
+<script src="shared-js.js?v=28"></script>
+<script src="pk_web.js?v=28"></script>
+<script type="module">
+import { makeCompanion, profileForRom, PROFILES } from './companion.js?v=28';
+import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=28';
+import { putSave, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=28';
+import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=28';
+import { language, setLanguage, t, translateDom } from './i18n.js?v=28';
+import { checkRom, GAME_NAMES } from './romcheck.js?v=28';
+import { readDeltaskin, SKIN_BITS } from './skins.js?v=28';
+import { putSkin, listSkins, getSkin } from './skinstore.js?v=28';
+const canvas = document.getElementById('screen');
+const ctx = canvas.getContext('2d');
+const hud = document.getElementById('hud');
+const status = document.getElementById('status');
+const side = document.getElementById('side');
+const romInput = document.getElementById('rom');
+const saveInput = document.getElementById('save');
+
+let M = null, running = false, frames = 0, lastFpsAt = performance.now(), fpsShown = 0, companion = null;
+let videoW = 240, videoH = 160, platform = 0;
+let aspect = 'original', wideCrc = 0, wideAvailable = false, frameImg = null, frameW = 0, frameH = 0;
+let tables = { species: {}, items: {}, maps: {}, moves: {}, types: null, bosses: [] }, detected = null, lastCompanionAt = 0;
+let openMon = -1, bagPocket = 0, openItem = 0, stateMsg = '';
+let bagSort = 'id', bagFavOnly = false, bagFav = new Set(), bagMsg = '';
+let itemPick = null, itemMsg = '';
+const favKey = () => 'pd-fav-' + ((detected && detected.crc32) || 0);
+let keys = 0, fastForward = false, speed = 1, speedAcc = 0;
+// M1: save library, ROM check, settings and the continue prompt
+let romCheck = null, saveVersions = [], pendingSave = null, currentSaveHash = '', lastSession = null;
+let missionTable = null, missionsDb = null;
+let skin = null, skinList = [], skinLayer = null, skinTouch = null, skinImg = null, skinUrl = null, skinMsg = '';
+let romBytesCache = null, bestEffortBusy = false, bestEffortTries = 0, bestEffortFits = null, bestEffortScan = null, bestEffortNames = null;
+let autoStateTimer = null, saveDirtyWas = false;
+let switching = false, switchMsg = '';
+let foeOpen = -1;
+const currentCrc = () => (detected && detected.crc32) || 0;
+const saveName = () => (romInput.files[0] ? romInput.files[0].name.replace(/\.[^.]+$/, '') : 'pokedaisy');
+migrateSettings();
+setLanguage(getSetting('language'));
+
+const KEY = { A: 1, B: 2, SELECT: 4, START: 8, RIGHT: 16, LEFT: 32, UP: 64, DOWN: 128, R: 256, L: 512 };
+
+// A wasm built before a call existed answers nothing at all: ccall would throw and the boot
+// would sit there dead. Everything but the frame loop goes through this.
+function hasFn(name) { return !!(M && typeof M['_' + name] === 'function'); }
+function call(name, ret, args, vals, fallback) {
+  if (!hasFn(name)) return fallback;
+  try { return M.ccall(name, ret, args, vals); } catch (e) { return fallback; }
+}
+const WEB_VERSION = 'v29';
+
+createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=28' }).then(m => { M = m; window.Module = m; status.textContent = t('就绪，选 ROM'); });
+
+async function bytesFrom(file) { return new Uint8Array(await file.arrayBuffer()); }
+
+// ---------------------------------------------------------------------------
+// M1: save library, ROM check, settings, continue
+
+function looksBlank(bytes) {
+  let useful = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    if (b !== 0xFF && b !== 0x00) { useful++; if (useful > 64) return false; }
+  }
+  return true;
+}
+
+function readMemSave() {
+  try {
+    if (!M || !M.FS || !M.FS.analyzePath('/save.srm').exists) return null;
+    return M.FS.readFile('/save.srm');
+  } catch (e) { return null; }
+}
+
+function downloadBytes(bytes, name) {
+  const blob = new Blob([bytes], { type: 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+async function storeCurrentSave(auto = false) {
+  const bytes = readMemSave();
+  if (!bytes || !bytes.length || looksBlank(bytes)) return null;
+  if (auto) {
+    const latest = await latestSave(currentCrc());
+    if (latest && latest.hash === await hashBytes(bytes)) { currentSaveHash = latest.hash; return latest; }
+  }
+  const rec = await putSave({
+    crc: currentCrc(), bytes, game: romCheck ? romCheck.game : (detected && detected.name) || '',
+    label: auto ? 'auto' : 'manual', auto, keep: Math.max(1, Number(getSetting('backups', currentCrc())) || 10),
+  });
+  currentSaveHash = rec.hash;
+  await refreshSaveBox();
+  return rec;
+}
+
+function fmtTime(at) {
+  try { return new Date(at).toLocaleString(language() === 'en' ? 'en' : 'zh-CN'); }
+  catch (e) { return new Date(at).toISOString(); }
+}
+
+function statusText(check) {
+  if (!check) return '';
+  if (check.status === 'supported') return t('支持');
+  if (check.status === 'partial') return t('部分支持');
+  return t('不支持');
+}
+
+function renderRomCheck() {
+  const el = document.getElementById('romcheck');
+  if (!el) return;
+  if (!romCheck) { el.classList.remove('on'); el.innerHTML = ''; return; }
+  el.classList.add('on');
+  const cls = romCheck.status === 'supported' ? 'ok' : romCheck.status === 'partial' ? 'partial' : 'bad';
+  const zhGame = language() === 'zh' && romCheck.profile && GAME_ZH[romCheck.profile];
+  el.innerHTML = '<div>' + t('ROM 检查') + '</div>'
+    + '<div>' + t('游戏名') + ' <b>' + (zhGame || romCheck.game) + '</b> · ' + t('平台') + ' ' + romCheck.platform + '</div>'
+    + '<div class="' + cls + '">' + statusText(romCheck) + '</div>'
+    + (romCheck.note ? '<div>' + romCheck.note + '</div>' : '');
+  translateDom(el);
+}
+
+async function refreshSaveBox() {
+  const box = document.getElementById('savebox');
+  if (!box) return;
+  const list = currentCrc() ? await listSaves(currentCrc()) : [];
+  saveVersions = list;
+  const mem = readMemSave();
+  let h = '<div class="row">' + t('当前存档') + '：<b>'
+    + (mem && !looksBlank(mem) ? Math.round(mem.length / 1024) + ' KB · ' + currentSaveHash : t('没有存档')) + '</b></div>'
+    + '<div class="row" style="display:flex;gap:6px;flex-wrap:wrap">'
+    + '<button id="savedlsav">' + t('下载 .sav') + '</button>'
+    + '<button id="savedlsrm">' + t('下载 .srm') + '</button>'
+    + '<button id="saveimportbtn">' + t('导入存档') + '</button></div>'
+    + '<input type="file" id="saveimport" accept=".sav,.srm,.dsv" style="display:none">'
+    + '<div class="row" style="margin-top:6px">' + t('备份') + ' <span style="color:#6b7280">' + list.length + '</span></div>';
+  if (!list.length) h += '<div class="row">' + t('没有存档') + '</div>';
+  for (const rec of list.slice(0, 10)) {
+    const label = rec.label === 'auto' ? t('自动') : rec.label === 'import' ? t('导入') : t('手动');
+    h += '<div class="saveitem"><div class="top"><b>' + fmtTime(rec.at) + '</b><span>'
+      + Math.round(rec.size / 1024) + ' KB · ' + rec.hash.slice(0, 8) + ' · ' + label + '</span></div>'
+      + '<div class="acts"><button data-restore="' + rec.id + '">' + t('恢复') + '</button>'
+      + '<button data-del="' + rec.id + '">' + t('删除') + '</button></div></div>';
+  }
+  box.innerHTML = h;
+  const dl = (ext) => {
+    const bytes = readMemSave() || (saveVersions[0] && saveVersions[0].bytes);
+    if (!bytes) return;
+    downloadBytes(bytes, saveName() + '.' + ext);
+  };
+  const sav = document.getElementById('savedlsav'), srm = document.getElementById('savedlsrm');
+  if (sav) sav.addEventListener('click', () => dl('sav'));
+  if (srm) srm.addEventListener('click', () => dl('srm'));
+  const imp = document.getElementById('saveimportbtn'), file = document.getElementById('saveimport');
+  if (imp && file) {
+    imp.addEventListener('click', () => file.click());
+    file.addEventListener('change', async () => {
+      const f = file.files[0];
+      if (!f) return;
+      const bytes = await bytesFrom(f);
+      pendingSave = bytes;
+      await putSave({ crc: currentCrc(), bytes, game: romCheck ? romCheck.game : '', label: 'import', auto: false,
+        keep: Math.max(1, Number(getSetting('backups', currentCrc())) || 10) });
+      if (romInput.files[0]) boot().catch(e => { status.textContent = t('启动失败：') + String(e).slice(0, 120); });
+      else refreshSaveBox();
+    });
+  }
+  box.querySelectorAll('[data-restore]').forEach(b => b.addEventListener('click', async () => {
+    const rec = await getSave(b.dataset.restore);
+    if (!rec) return;
+    pendingSave = rec.bytes;
+    if (romInput.files[0]) boot().catch(e => { status.textContent = t('启动失败：') + String(e).slice(0, 120); });
+  }));
+  box.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+    await deleteSave(b.dataset.del);
+    await refreshSaveBox();
+  }));
+  translateDom(box);
+}
+
+function renderSettings() {
+  const body = document.getElementById('settingsbody');
+  if (!body) return;
+  const crc = currentCrc();
+  const target = body.dataset.target === 'game' && crc ? 'game' : 'global';
+  const val = (key) => target === 'game' ? getSetting(key, crc) : getSetting(key);
+  const row = (label, key, options) => {
+    const v = val(key);
+    return '<div class="setrow"><span>' + label + '</span><select data-set="' + key + '">'
+      + options.map(o => '<option value="' + o[0] + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>').join('')
+      + '</select></div>';
+  };
+  let h = '<div class="setrow"><span>' + t('每游戏设置') + '</span><select id="settarget">'
+    + '<option value="global"' + (target === 'global' ? ' selected' : '') + '>' + t('全局') + '</option>'
+    + (crc ? '<option value="game"' + (target === 'game' ? ' selected' : '') + '>' + t('当前游戏') + '</option>' : '')
+    + '</select></div>';
+  h += '<div class="setgroup">' + t('界面') + '</div>'
+    + row(t('语言'), 'language', [['zh', t('中文')], ['en', t('English')]])
+    + row(t('主题'), 'theme', [['dark', t('深色')], ['light', t('浅色')]])
+    + row(t('字体'), 'font', [['mono', t('等宽')], ['pixel', t('像素')], ['system', t('系统')]])
+    + row(t('字号'), 'size', [['small', t('小')], ['normal', t('标准')], ['large', t('大')]])
+    + row(t('滤镜'), 'filter', [['none', t('无')], ['scanlines', t('扫描线')], ['lcd', 'LCD'], ['crt', 'CRT']])
+    + row(t('GBA 颜色'), 'colors', [['off', t('关')], ['on', t('开')]])
+    + row(t('平滑'), 'smoothing', [['pixel', t('像素化')], ['smooth', t('平滑')]])
+    + row(t('画框'), 'frame', [['off', t('关')], ['on', t('开')]]);
+  h += '<div class="setgroup">' + t('皮肤') + '</div>'
+    + '<div class="setrow"><span>' + t('控制器皮肤') + '</span><select data-set="skin">'
+    + '<option value="">' + t('无') + '</option>'
+    + skinList.map(k => '<option value="' + k.id + '"' + (getSetting('skin') === k.id ? ' selected' : '') + '>' + k.name + '</option>').join('')
+    + '</select></div>'
+    + '<div class="setrow"><span>' + t('导入 .deltaskin') + '</span><input type="file" id="skinfile" accept=".deltaskin,.zip" style="max-width:150px"></div>'
+    + (skinMsg ? '<div class="row" style="color:#ffcf6e">' + skinMsg + '</div>' : '');
+  h += '<div class="setgroup">' + t('画面') + '</div>'
+    + row(t('画面'), 'aspect', [['original', t('原始')], ['stretch', t('拉伸填满')], ['expand', t('扩展')]]);
+  h += '<div class="setgroup">' + t('操作') + '</div>'
+    + row(t('速度'), 'speed', [['0.5', '0.5x'], ['1', '1x'], ['2', '2x'], ['4', '4x']])
+    + row(t('触屏手柄'), 'pad', [['auto', t('自动')], ['on', t('开')], ['off', t('关')]]);
+  h += '<div class="setgroup">' + t('存档库') + '</div>'
+    + row(t('自动备份'), 'autoBackup', [['true', t('开')], ['false', t('关')]])
+    + row(t('备份份数'), 'backups', [['3', '3'], ['5', '5'], ['10', '10']])
+    + row(t('继续上次'), 'continueLast', [['true', t('开')], ['false', t('关')]]);
+  h += '<div class="row" style="color:#6b7280;margin-top:10px">' + t('设置会保存到本机。') + '</div>';
+  body.dataset.target = target;
+  body.innerHTML = h;
+  translateDom(body);
+  const skinFile = document.getElementById('skinfile');
+  if (skinFile) skinFile.addEventListener('change', () => {
+    const f = skinFile.files && skinFile.files[0];
+    if (f) importSkin(f).catch(e => { skinMsg = String(e.message || e); renderSettings(); });
+  });
+  const targetSel = document.getElementById('settarget');
+  if (targetSel) targetSel.addEventListener('change', () => { body.dataset.target = targetSel.value; renderSettings(); });
+  body.querySelectorAll('[data-set]').forEach(sel => sel.addEventListener('change', () => {
+    const key = sel.dataset.set;
+    let value = sel.value;
+    if (key === 'speed') value = Number(value);
+    if (key === 'backups') value = Number(value);
+    if (key === 'autoBackup' || key === 'continueLast') value = value === 'true';
+    if (key === 'language') setSetting(key, value);
+    else if (target === 'game' && crc) setSetting(key, value, crc);
+    else setSetting(key, value);
+    if (key === 'language') { setLanguage(value); refreshLanguage(); }
+    if (key === 'aspect') { aspect = target === 'game' ? getSetting('aspect', crc) : getSetting('aspect'); updateAspectBtn(); if (M && wideCrc) call('pk_api_wide_configure', 'number', ['number'], [aspect === 'expand' ? wideCrc : 0], 0); fit(); }
+    if (key === 'speed') { speed = Number(target === 'game' ? getSetting('speed', crc) : getSetting('speed')) || 1; renderCompanion(); }
+    if (key === 'pad') showPad(padWanted());
+    if (['theme', 'font', 'size', 'filter', 'colors', 'smoothing', 'frame'].includes(key)) applyLook();
+    if (key === 'skin') { setSetting('skin', value); applySkinById(value); }
+  }));
+}
+
+async function refreshLanguage() {
+  setLanguage(getSetting('language'));
+  translateDom(document.body);
+  renderCompanion();
+  renderRomCheck();
+  refreshSaveBox();
+  updateAspectBtn();
+  // The game's names follow the UI language too (Chinese tables over the game's English ones).
+  if (detected && M && running) {
+    try {
+      tables = await loadTables(detected.name || 'emerald', !!detected.chinese);
+      companion = buildCompanion();
+      window.__companion = companion;
+      lastCompanionAt = 0;
+      renderCompanion();
+    } catch (e) { console.warn('tables', e); }
+  }
+}
+
+function openSettings() {
+  renderSettings();
+  const m = document.getElementById('settingsmodal');
+  if (m) m.classList.add('on');
+}
+
+async function maybeOfferContinue() {
+  if (!getSetting('continueLast', currentCrc())) return;
+  const key = 'last-' + currentCrc();
+  const meta = await getMeta(key);
+  if (!meta) return;
+  const state = await idbGet(stateKey());
+  if (!state) { await deleteMeta(key); return; }
+  const bytes = readMemSave();
+  const hash = bytes && !looksBlank(bytes) ? await hashBytes(bytes) : '';
+  if (meta.saveHash && hash && meta.saveHash !== hash) { await deleteMeta(key); return; }
+  lastSession = meta;
+  const detail = document.getElementById('continuedetail');
+  if (detail) {
+    detail.innerHTML = fmtTime(meta.at) + (meta.saveHash ? ' · ' + meta.saveHash.slice(0, 8) : '');
+    translateDom(detail);
+  }
+  document.getElementById('continuemodal').classList.add('on');
+}
+
+async function autoSnapshot() {
+  if (!running || !M || !detected) return;
+  const bytes = readMemSave();
+  const hash = bytes && !looksBlank(bytes) ? await hashBytes(bytes) : '';
+  const msg = await saveStateNow();
+  if (msg && msg.indexOf('已存档') === 0) {
+    await putMeta('last-' + currentCrc(), { saveHash: hash, at: Date.now() });
+  }
+}
+
+function startAutoSnapshots() {
+  if (autoStateTimer) return;
+  autoStateTimer = setInterval(() => { autoSnapshot().catch(() => {}); }, 30000);
+  setInterval(async () => {
+    if (!running || !M || !detected) return;
+    if (hasFn('pk_api_save_dirty')) {
+      const d = !!call('pk_api_save_dirty', 'number', [], [], 0);
+      if (saveDirtyWas && !d) await storeCurrentSave(true);
+      saveDirtyWas = d;
+    } else {
+      // fallback: compare the save file every few seconds
+      const bytes = readMemSave();
+      if (!bytes || looksBlank(bytes)) return;
+      const h = await hashBytes(bytes);
+      if (currentSaveHash && h !== currentSaveHash) await storeCurrentSave(true);
+      currentSaveHash = h;
+    }
+  }, 2000);
+  window.addEventListener('pagehide', () => { autoSnapshot().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) autoSnapshot().catch(() => {}); });
+}
+
+// 每个游戏一套名字表：物种 / 物品 / 地图区块，由 web/scripts/export-tables.py 从 app 的
+// 生成表导出（不是 ROM 文件）。
+const TABLES_FOR = {
+  emerald: ['emerald', 'emerald', 'emerald'],
+  firered: ['emerald', 'emerald', 'firered'],
+  mercury: ['wishes', 'wishes', 'firered'],
+  wishes: ['wishes', 'wishes', 'wishes'],
+  teamrocket: ['teamrocket', 'teamrocket', 'teamrocket'],
+  soulgold: ['soulgold', 'soulgold', 'soulgold'],
+  emerald_rogue: ['rogue', 'rogue', 'rogue'],
+  crystal: ['crystal', 'crystal', 'crystal'],
+  polishedcrystal: ['polishedcrystal', 'polishedcrystal', 'polishedcrystal'],
+  yellow: ['yellow', 'yellow', 'yellow'],
+  red: ['yellow', 'yellow', 'yellow'],
+  blue: ['yellow', 'yellow', 'yellow'],
+};
+const GAME_BOY_GAMES = new Set(['crystal', 'polishedcrystal']);
+async function loadTables(game, chinese) {
+  const [sp, it, mp] = TABLES_FOR[game] || TABLES_FOR.emerald;
+  const get = name => fetch('./data/' + name + '.json?v=28').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const gen1 = game === 'yellow' || game === 'red' || game === 'blue';
+  const gb = GAME_BOY_GAMES.has(game) || gen1;
+  // The guide's data: Emerald's bosses / pages / areas, or Polished Crystal's own.
+  const guideGame = game === 'emerald' ? 'emerald' : game === 'polishedcrystal' ? 'polishedcrystal' : game === 'firered' ? 'firered' : 'none';
+  const gameTypes = await get('types-' + game);
+  const [species, items, maps, moves, types, landmarks, tmItems, gen2stats, gen2dex, guides, guidePages, guideAreas, zh] = await Promise.all([
+    get('species-' + sp), get('items-' + it), get('maps-' + mp), get('moves-' + it),
+    // A game with its own type ids / chart (Crystal, Polished, the expansion hacks) uses it; FireRed
+    // and Ruby/Sapphire share Emerald's.
+    Promise.resolve(gameTypes && gameTypes.names ? gameTypes : get('types-' + (gb ? game : 'emerald'))),
+    gb ? get('landmarks-' + game) : Promise.resolve(null),
+    gb ? get('tm-items') : Promise.resolve(null),
+    gb ? get('gen2stats-' + game) : Promise.resolve(null),
+    gb ? get('gen2dex-' + game) : Promise.resolve(null),
+    get('guide-' + guideGame),
+    get('guide-' + guideGame + '-pages'),
+    get('guide-' + guideGame + '-areas'),
+    // The Chinese names (PolishedDex CN, by the app's ids): a Chinese ROM's own words, and for
+    // every other game the Chinese UI's names (English stays the fallback for what's missing).
+    (chinese || language() === 'zh') ? get('zh-' + ((game === 'red' || game === 'blue') ? 'yellow' : game)) : Promise.resolve(null)]);
+  const gen1dex = gen1 ? await get('gen1-internal-yellow') : null;
+  if (zh) {
+    for (const [id, name] of Object.entries(zh.species || {})) if (species[id] !== undefined) species[id] = name;
+    for (const [id, name] of Object.entries(zh.moves || {})) if (moves[id]) moves[id].name = name;
+    for (const [id, name] of Object.entries(zh.items || {})) if (items[id] !== undefined) items[id] = name;
+    for (const [id, name] of Object.entries(zh.maps || {})) if (maps[id]) maps[id].name = name;
+  }
+  return { species, items, maps, moves, types, landmarks, tmItems, gen2stats, gen2dex, gen1dex,
+    bosses: Array.isArray(guides) ? guides : [],
+    polishedGuide: guides && guides.bosses ? guides : null,
+    guidePages: guidePages && guidePages.pages ? guidePages : null,
+    guideAreas: Array.isArray(guideAreas) ? guideAreas : null, zh };
+}
+
+// 存档也能单独选：先选存档后选 ROM，或者玩着换一份存档都行。
+saveInput.addEventListener('change', () => {
+  startAudio();
+  if (M && romInput.files[0] && running) boot();
+});
+
+async function lookupMissions(bytes) {
+  try {
+    if (!missionsDb) missionsDb = await fetchJson('missions');
+    if (!missionsDb || !missionsDb.roms) return null;
+    const buf = await crypto.subtle.digest('SHA-1', bytes);
+    const hex = [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join('');
+    const id = missionsDb.roms[hex];
+    return id ? missionsDb.records[id] : null;
+  } catch (e) { return null; }
+}
+
+function buildCompanion() {
+  if (platform === 1) {
+    if (detected && detected.gen1) {
+      return makeCompanion(M, {
+        gen1: true, gameboy: detected.name, gen1dex: tables.gen1dex, missions: missionTable,
+        species: tables.species, items: tables.items, maps: tables.maps, moves: tables.moves, types: tables.types,
+      });
+    }
+    return makeCompanion(M, {
+      gen2: true, gameboy: (detected && detected.name) || 'crystal', missions: missionTable,
+      species: tables.species, items: tables.items, maps: tables.maps, moves: tables.moves,
+      types: tables.types, landmarks: tables.landmarks, tmItems: tables.tmItems,
+      polishedGuide: tables.polishedGuide, natures: NATURES_ZH,
+    });
+  }
+  return makeCompanion(M, {
+    profile: detected.name || 'emerald', missions: missionTable,
+    species: tables.species, items: tables.items, maps: tables.maps,
+    moves: tables.moves, types: tables.types, bosses: tables.bosses, natures: NATURES_ZH,
+  });
+}
+
+async function boot() {
+  const romFile = romInput.files[0];
+  if (!romFile || !M) return;
+  const saveFile = saveInput.files[0];
+  status.textContent = t('加载中…');
+  const romBytes = await bytesFrom(romFile);
+  romBytesCache = romBytes;
+  detected = profileForRom(romBytes);
+  romCheck = checkRom(romBytes, detected, PROFILES);
+  renderRomCheck();
+  missionTable = await lookupMissions(romBytes);
+  tables = await loadTables(detected.name || 'emerald', !!detected.chinese);
+  M.FS.writeFile('/game.gba', romBytes);
+  let saveBytes = null;
+  if (pendingSave) { saveBytes = pendingSave; pendingSave = null; }
+  else if (saveFile) saveBytes = await bytesFrom(saveFile);
+  else {
+    const latest = await latestSave(detected.crc32 || 0);
+    if (latest) saveBytes = latest.bytes;
+  }
+  try { M.FS.unlink('/save.srm'); } catch (e) {}
+  if (saveBytes) M.FS.writeFile('/save.srm', saveBytes);
+  const ok = call('pk_api_init', 'number', ['string', 'string'],
+    ['/game.gba', saveBytes ? '/save.srm' : null], 0);
+  if (!ok) { status.textContent = t('加载失败（这个 wasm 不认识这个 ROM，或者文件读不出来）'); return; }
+  document.getElementById('pick').style.display = 'none';
+  layoutForScreen();
+  const alreadyRunning = running;   // a save changed mid-game: boot again, keep one loop
+  running = true;
+  platform = call('pk_api_platform', 'number', [], [], 0) | 0;
+  videoW = call('pk_api_video_width', 'number', [], [], 240) | 0 || 240;
+  videoH = call('pk_api_video_height', 'number', [], [], 160) | 0 || 160;
+  wideCrc = (detected.crc32 || 0) >>> 0;
+  wideAvailable = !!call('pk_api_wide_knows', 'number', ['number'], [wideCrc], 0);
+  aspect = getSetting('aspect', detected.crc32 || 0);
+  if (aspect === 'expand' && !wideAvailable) aspect = 'original';
+  if (wideAvailable) call('pk_api_wide_configure', 'number', ['number'], [aspect === 'expand' ? wideCrc : 0], 0);
+  const wbtn = document.getElementById('widebtn'), why = document.getElementById('whynot');
+  wbtn.disabled = false;
+  why.style.display = wideAvailable ? 'none' : '';
+  why.textContent = wideAvailable ? '' : t('这个 ROM 不在 EXPAND 的地址表里（重编译的改版要单独映射）；拉伸仍然可用。');
+  updateAspectBtn();
+  try { bagFav = new Set(JSON.parse(localStorage.getItem(favKey()) || '[]')); } catch (e) { bagFav = new Set(); }
+  bagSort = localStorage.getItem('pd-bag-sort') || 'id';
+  speed = Number(getSetting('speed', detected.crc32 || 0)) || 1;
+  document.getElementById('ver').textContent = WEB_VERSION;
+  showPad(padWanted());
+  syncPadBtn();
+  // The context was made in the picker's gesture; the core needs the device's rate now that it is up.
+  if (audioCtx && M) call('pk_api_set_audio_rate', 'null', ['number'], [audioCtx.sampleRate], undefined);
+  document.getElementById('widerow').style.display = '';
+  applyLook();
+  loadSkins().then(() => { const id = getSetting('skin'); if (id) applySkinById(id).catch(() => {}); }).catch(() => {});
+  startAudio();
+  companion = buildCompanion();
+  window.__companion = companion;
+  window.__detected = detected;
+  window.__missionTable = missionTable;
+  window.__missionsDb = missionsDb;
+  window.makeCompanion = makeCompanion;   // the probes use it to try another profile
+  // M1: call the Kotlin/JS core with the same pk_api_read shape the page uses.
+  // The party isn't in RAM the instant the core starts, so retry until it reads.
+  let kotlinTries = 0;
+  const checkKotlinCore = () => {
+    try {
+      const core = globalThis['pokedaisy-shared-js'];
+      if (!core || platform === 1 || !companion.addr || !companion.addr.partyCount) return;
+      const read = (addr, size) => {
+        const p = M._malloc(size);
+        M.ccall('pk_api_read', 'number', ['number', 'number', 'number'], [addr, p, size]);
+        const out = new Int8Array(M.HEAPU8.buffer, p, size).slice();
+        M._free(p);
+        return out;
+      };
+      const json = core.com.pokedaisy.web.readPartyJson(read, companion.addr.partyCount, companion.addr.party);
+      const party = JSON.parse(json);
+      window.__kotlinCore = { party };
+      if (!party.length && ++kotlinTries < 12) setTimeout(checkKotlinCore, 1000);
+    } catch (e) { console.warn('shared-js', e); }
+  };
+  setTimeout(checkKotlinCore, 1500);
+  if (!alreadyRunning) requestAnimationFrame(loop);
+  await refreshSaveBox();
+  startAutoSnapshots();
+  if (getSetting('autoBackup', detected.crc32 || 0)) await storeCurrentSave(true);
+  setTimeout(() => { maybeOfferContinue().catch(() => {}); }, 1200);
+  if (detected.picked) showPickedLine();
+  else setTimeout(() => { maybeBestEffort().catch(() => {}); }, 5000);
+}
+
+// BEST EFFORT: a ROM the page doesn't know exactly (a family guess or nothing at all) is tried
+// against every profile its base game has here. See besteFFORT.js.
+async function fetchJson(name) {
+  try {
+    const r = await fetch('./data/' + name + '.json?v=28');
+    return r.ok ? await r.json() : {};
+  } catch (e) { return {}; }
+}
+
+async function maybeBestEffort(force) {
+  const el = document.getElementById('besteffort');
+  if (!el || !M || !running || !romBytesCache || !detected) return;
+  if (bestEffortBusy) return;
+  if (!force && (detected.picked || (detected.by === 'crc32' && !detected.guessed))) return;
+  const code = gameCodeOf(romBytesCache);
+  const cands = candidatesFor(code);
+  if (!cands.length) return;
+  bestEffortBusy = true;
+  try {
+    if (!bestEffortNames) {
+      bestEffortNames = new Map();
+      for (const c of cands) {
+        if (!bestEffortNames.has(c.profile)) {
+          const [species, maps] = await Promise.all([fetchJson('species-' + c.species), fetchJson('maps-' + c.maps)]);
+          bestEffortNames.set(c.profile, { species, maps });
+        }
+      }
+    }
+    const names = bestEffortNames;
+    const parties = new Map();
+    const partyFor = (profile) => {
+      if (parties.has(profile)) return parties.get(profile);
+      let p = null;
+      try { p = makeCompanion(M, { profile }).peekParty(); } catch (e) { p = null; }
+      parties.set(profile, p);
+      return p;
+    };
+    const out = evaluateBestEffort({ romBytes: romBytesCache, code, namesFor: p => names.get(p), partyFor, scan: bestEffortScan });
+    bestEffortScan = out.scan || bestEffortScan;
+    window.__bestEffort = out;
+    bestEffortFits = out.fits;
+    if (out.sure) { await adoptProfile(out.sure.profile, false); return; }
+    if (out.fits.some(f => f.partyCount >= 1 || f.namesHold)) showBestEffort(out.fits);
+    else if (++bestEffortTries < 24) setTimeout(() => { maybeBestEffort().catch(() => {}); }, 5000);
+  } finally {
+    bestEffortBusy = false;
+  }
+}
+
+function hideBestEffort() {
+  const el = document.getElementById('besteffort');
+  if (el) { el.style.display = 'none'; el.innerHTML = ''; }
+}
+
+function showBestEffort(fits) {
+  const el = document.getElementById('besteffort');
+  if (!el) return;
+  const list = fits.filter(f => f.namesHold || f.partyCount >= 1).slice(0, 7);
+  el.innerHTML = '<div class="row"><b>' + t('哪个游戏？') + '</b></div>'
+    + list.map(f => '<div class="row"><button data-be="' + f.profile + '">' + f.title + '</button>'
+      + (f.likely ? ' <span style="color:#7ee787">LIKELY</span>' : '')
+      + (f.partyCount ? ' <span style="color:#6b7280">Lv' + f.party[0].level + ' · ' + f.partyCount + '</span>' : '')
+      + '</div>').join('')
+    + '<div class="row"><a href="' + supportUrl() + '" target="_blank" rel="noopener">' + t('都不是 / 请求支持') + '</a></div>';
+  el.style.display = '';
+  translateDom(el);
+  el.querySelectorAll('[data-be]').forEach(b => b.addEventListener('click', () => {
+    adoptProfile(b.dataset.be, true).catch(() => {});
+  }));
+}
+
+function showPickedLine() {
+  const el = document.getElementById('besteffort');
+  if (!el) return;
+  const title = ((BEST_EFFORT.find(c => c.profile === detected.name) || {}).title) || detected.name || '';
+  el.innerHTML = '<div class="row">' + t('哪个游戏？') + ' <b>' + title + '</b> '
+    + '<a href="#" id="bechange" style="color:#9fc1ff">' + t('改') + '</a></div>';
+  el.style.display = '';
+  const a = document.getElementById('bechange');
+  if (a) a.addEventListener('click', e => {
+    e.preventDefault();
+    detectForBestEffort();
+    maybeBestEffort(true).catch(() => {});
+  });
+}
+
+function detectForBestEffort() {
+  // The picker ranks by the family the ROM's header names; keep the guess even after a pick.
+  const code = gameCodeOf(romBytesCache);
+  const cands = candidatesFor(code);
+  if (cands.length && detected) detected = { ...detected, guessed: true };
+}
+
+function supportUrl() {
+  const file = (romInput.files && romInput.files[0]) ? romInput.files[0].name.replace(/\.[^.]+$/, '') : '';
+  const fields = {
+    game: file || (detected && detected.note) || '',
+    game_code: gameCodeOf(romBytesCache),
+    size: romBytesCache ? String(romBytesCache.length) : '',
+    sha1: '',
+  };
+  return 'https://pokedaisy.com/feedback/#' + Object.entries(fields).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+}
+
+async function adoptProfile(profile, picked) {
+  if (!M || !PROFILES[profile]) return;
+  try { localStorage.setItem('pd-best-' + currentCrc(), profile); } catch (e) {}
+  hideBestEffort();
+  const t2 = await loadTables(profile, !!(detected && detected.chinese));
+  tables = t2;
+  companion = makeCompanion(M, {
+    profile, species: t2.species, items: t2.items, maps: t2.maps, moves: t2.moves, types: t2.types, bosses: t2.bosses,
+  });
+  window.__companion = companion;
+  detected = { ...detected, name: profile, by: picked ? 'player pick' : 'best effort', picked: true, guessed: false };
+  window.__detected = detected;
+  if (romBytesCache) {
+    romCheck = checkRom(romBytesCache, detected, PROFILES);
+    renderRomCheck();
+  }
+  lastCompanionAt = 0;
+  renderCompanion();
+  showPickedLine();
+}
+
+romInput.addEventListener('change', async () => {
+  startAudio();
+  try {
+    const f = romInput.files[0];
+    if (f) { const bytes = await bytesFrom(f); romCheck = checkRom(bytes, profileForRom(bytes), PROFILES); renderRomCheck(); }
+  } catch (e) {}
+  boot().catch(e => { status.textContent = t('启动失败：') + String(e).slice(0, 160); console.error(e); });
+});
+
+// EXPAND's width is the stage's own room; a 340px column leaves a 16:10 window at 1.3:1,
+// where there is nothing to extend. Collapsing the column gives the picture the width.
+const sideEl = document.getElementById('side'), showSide = document.getElementById('showside');
+
+// Upright phone: the companion is docked under the picture and always up. Narrow landscape:
+// it's a drawer. Anything wider: a column beside the picture.
+let sideOpened = false;
+function layoutForScreen() {
+  const narrow = innerWidth < 1000, portrait = innerHeight > innerWidth;
+  if (narrow && portrait) {
+    sideEl.style.display = ''; sideEl.style.position = ''; sideEl.style.width = ''; sideEl.style.height = '';
+    showSide.style.display = 'none';
+  } else if (narrow) {
+    sideEl.style.position = 'absolute'; sideEl.style.height = ''; sideEl.style.width = '';
+    sideEl.style.display = sideOpened ? '' : 'none';
+    showSide.style.display = sideOpened ? 'none' : 'block';
+  } else {
+    sideEl.style.position = ''; sideEl.style.height = ''; sideEl.style.width = '';
+    sideEl.style.display = ''; showSide.style.display = 'none';
+  }
+  fit();
+}
+window.addEventListener('resize', layoutForScreen);
+document.getElementById('hideside').addEventListener('click', e => {
+  e.preventDefault();
+  sideEl.style.display = 'none';
+  showSide.style.display = 'block';
+  sideOpened = false;
+  fit();
+});
+showSide.addEventListener('click', () => {
+  sideEl.style.display = '';
+  showSide.style.display = 'none';
+  sideOpened = true;
+  fit();
+});
+
+const padBtn = document.getElementById('padbtn');
+function syncPadBtn() {
+  const on = pad.classList.contains('on');
+  document.getElementById('padstate').textContent = on ? '开' : '关';
+  translateDom(document.getElementById('padbtn'));
+}
+document.getElementById('padbtn').addEventListener('click', () => {
+  const on = !pad.classList.contains('on');
+  showPad(on);
+  setSetting('pad', on ? 'on' : 'off', currentCrc());
+  syncPadBtn();
+});
+
+document.getElementById('resetcache').addEventListener('click', async e => {
+  e.preventDefault();
+  try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } catch (err) {}
+  try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (err) {}
+  location.reload();
+});
+
+const ASPECT_ORDER = () => wideAvailable ? ['original', 'stretch', 'expand'] : ['original', 'stretch'];
+function updateAspectBtn() {
+  const b = document.getElementById('widebtn');
+  if (!b) return;
+  b.textContent = '画面：' + (aspect === 'original' ? '原始'
+    : aspect === 'stretch' ? '拉伸填满'
+    : '扩展（' + (canvas.width > videoW ? canvas.width + '×' + canvas.height : '窗口太窄') + '）');
+  translateDom(b);
+}
+document.getElementById('widebtn').addEventListener('click', () => {
+  const order = ASPECT_ORDER();
+  aspect = order[(order.indexOf(aspect) + 1) % order.length];
+  setSetting('aspect', aspect, currentCrc());
+  if (M && wideCrc) call('pk_api_wide_configure', 'number', ['number'], [aspect === 'expand' ? wideCrc : 0], 0);
+  updateAspectBtn();
+  fit();
+});
+
+// 每帧：跑一帧模拟，画 RGBA buffer（EXPAND 开着时画 pk_api_wide_video 的宽画面）。
+function drawFrame(buf, w, h) {
+  if (!frameImg || frameW !== w || frameH !== h) {
+    canvas.width = w; canvas.height = h;
+    frameImg = ctx.createImageData(w, h);
+    frameW = w; frameH = h;
+    fit();
+  }
+  const d = frameImg.data;
+  for (let i = 0; i < w * h; i++) {
+    d[i*4] = buf[i*4]; d[i*4+1] = buf[i*4+1]; d[i*4+2] = buf[i*4+2]; d[i*4+3] = 255;
+  }
+  ctx.putImageData(frameImg, 0, 0);
+}
+
+// EXPAND's window: as wide as the picture's room asks (16:9 -> 284x160, 20:9 -> 356x160),
+// centred on the game's own 240x160 so its middle is the real frame, pixel for pixel.
+function drawWide() {
+  const stage = document.getElementById('stage');
+  const aspect = Math.max(1.5, Math.min(3, stage.clientWidth / Math.max(1, stage.clientHeight)));
+  const margin = Math.max(0, Math.min(96, Math.round((videoH * aspect - videoW) / 2)));
+  call('pk_api_wide_set_view', 'null', ['number', 'number', 'number', 'number'],
+    [-margin, 0, videoW + 2 * margin, videoH], undefined);
+  call('pk_api_wide_set_draw', 'null', ['number'], [1], undefined);
+  const p = call('pk_api_wide_video', 'number', [], [], 0);
+  const w = call('pk_api_wide_width', 'number', [], [], 0);
+  const h = call('pk_api_wide_height', 'number', [], [], 0);
+  if (!p || !w || !h) return false;
+  drawFrame(new Uint8ClampedArray(M.HEAPU8.buffer, p, w * h * 4), w, h);
+  return true;
+}
+
+function loop() {
+  if (!running) return;
+  speedAcc += fastForward ? Math.max(speed, 2) : speed;
+  let steps = 0;
+  while (speedAcc >= 1 && steps < 8) { speedAcc -= 1; steps++; }
+  for (let i = 0; i < steps; i++) { M._pk_api_run_frame(); frames++; pushAudio(); }
+  if ((frames & 31) === 0) {
+    wakeAudio();
+    const tip = document.getElementById('soundtip');
+    if (tip) tip.classList.toggle('on', !!audioCtx && audioCtx.state !== 'running');
+  }
+
+  let drew = false;
+  if (aspect === 'expand' && wideAvailable) drew = drawWide();
+  if (!drew) {
+    const vp = M.ccall('pk_api_video', 'number', [], []);
+    if (vp) drawFrame(new Uint8ClampedArray(M.HEAPU8.buffer, vp, videoW * videoH * 4), videoW, videoH);
+  }
+
+  // fps
+  const now = performance.now();
+  if (now - lastFpsAt >= 1000) {
+    fpsShown = Math.round(frames * 1000 / (now - lastFpsAt));
+    frames = 0; lastFpsAt = now;
+    document.getElementById('fps').textContent = fpsShown;
+    updateAspectBtn();
+    const ad = document.getElementById('audiodiag');
+    if (ad) ad.textContent = (audioCtx ? audioCtx.state : t('未启动'))
+      + (audioCtx ? ' · ' + audioCallbacks + t('次回调 · 队列 ') + ringLen : '');
+  }
+  hud.textContent = fpsShown + ' fps' + (speed !== 1 ? ' · ' + speed + 'x' : '') + (aspect === 'expand' && wideAvailable ? ' · 扩展' : '');
+  const d = document.getElementById('diag');
+  if (d) d.textContent = t('按键 0x') + keys.toString(16) + (platform === 1 ? ' · GB' : '');
+  if (companion && now - lastCompanionAt > 400) { lastCompanionAt = now; renderCompanion(); }
+  requestAnimationFrame(loop);
+}
+
+const STAT_NAMES = ['HP', '攻击', '防御', '特攻', '特防', '速度'];
+const GAME_ZH = { emerald: '绿宝石', firered: '火红', crystal: '水晶', polishedcrystal: '抛光水晶',
+  wishes: '明日之愿', mercury: '水银', teamrocket: '火箭队' };
+// Type names are the UI's words (the app's Chinese names), keyed by the table's English name.
+const TYPE_ZH = { Normal: '一般', Fighting: '格斗', Flying: '飞行', Poison: '毒', Ground: '地面',
+  Rock: '岩石', Bug: '虫', Ghost: '幽灵', Steel: '钢', '???': '？？？', Fire: '火', Water: '水',
+  Grass: '草', Electric: '电', Psychic: '超能力', Ice: '冰', Dragon: '龙', Dark: '恶', Fairy: '妖精' };
+const NATURES_ZH = ['勤奋', '怕寂寞', '勇敢', '固执', '顽皮', '大胆', '坦率', '悠闲', '淘气', '乐天',
+  '胆小', '急躁', '认真', '爽朗', '天真', '内敛', '慢吞吞', '冷静', '害羞', '马虎',
+  '沉着', '温和', '温顺', '慎重', '浮躁'];
+const STATUS_TEXT = ['', '睡眠', '睡眠', '睡眠', '睡眠', '睡眠', '睡眠', '睡眠',
+  '中毒', '剧毒', '灼伤', '冰冻', '麻痹'];
+
+// A key press for a game action: hold it a few frames, then let go.
+function tapKey(bit, ms = 140) {
+  keys |= bit; sendKeys();
+  setTimeout(() => { keys &= ~bit; sendKeys(); }, ms);
+}
+
+let mapSel = -1, mapSelAuto = true;
+
+// A simple region map: each map section drawn at its own tile rect (the same x / y / w / h the
+// app's MapSecData carries), the current one highlighted, a pick-list to find any of them.
+let dexSel = 0;
+
+let boxSel = 0, boxOpen = false;
+let stateInfo = null;   // {key, savedAt} of the last state
+
+// IndexedDB: a browser has no files, so a savestate lives here (one per ROM for now).
+const IDB_NAME = 'pokedaisy-web', IDB_STORE = 'states';
+function idb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function idbGet(key) {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+    t.onsuccess = () => { db.close(); resolve(t.result || null); };
+    t.onerror = () => { db.close(); reject(t.error); };
+  });
+}
+async function idbPut(key, value) {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(value, key);
+    t.onsuccess = () => { db.close(); resolve(); };
+    t.onerror = () => { db.close(); reject(t.error); };
+  });
+}
+const stateKey = () => 'state-' + ((detected && detected.crc32) || 0);
+
+async function saveStateNow() {
+  if (!M || !hasFn('pk_api_save_state')) return '这个 wasm 还没有存档接口';
+  const path = '/pokedaisy-state.ss';
+  const ok = call('pk_api_save_state', 'number', ['string'], [path], 0);
+  if (!ok) return '存档失败';
+  const bytes = M.FS.readFile(path);
+  try { M.FS.unlink(path); } catch (e) {}
+  await idbPut(stateKey(), { bytes, at: Date.now() });
+  stateInfo = { savedAt: Date.now() };
+  return '已存档（' + Math.round(bytes.length / 1024) + ' KB）';
+}
+
+async function loadStateNow() {
+  if (!M || !hasFn('pk_api_load_state')) return '这个 wasm 还没有读档接口';
+  const rec = await idbGet(stateKey());
+  if (!rec || !rec.bytes) return '还没有存档';
+  const path = '/pokedaisy-state.ss';
+  M.FS.writeFile(path, rec.bytes);
+  const ok = call('pk_api_load_state', 'number', ['string'], [path], 0);
+  try { M.FS.unlink(path); } catch (e) {}
+  return ok ? '已读档' : '读档失败';
+}
+
+function statesHtml() {
+  return '<div class="row" style="margin-top:8px">即时存档</div>'
+    + '<div class="row"><button id="statesave">存档</button> <button id="stateload">读档</button>'
+    + ' <button id="rewind">倒带</button>'
+    + (stateMsg ? ' <span style="color:#ffcf6e">' + stateMsg + '</span>' : '') + '</div>'
+    + '<div class="row">速度 <button id="sphalf">0.5x</button> <button id="sp1">1x</button>'
+    + ' <button id="sp2">2x</button> <button id="sp4">4x</button></div>';
+}
+
+function boxesHtml() {
+  if (!companion.pcBoxes) return '';
+  const b = companion.pcBoxes(boxSel);
+  if (!b) return '';
+  let h = '<div class="row" style="margin-top:8px">电脑盒子 '
+    + '<button id="boxprev">◀</button> ' + (b.box + 1) + ' <button id="boxnext">▶</button>'
+    + ' <span style="color:#6b7280">' + b.mons.length + '/30</span></div>';
+  if (b.mons.length) {
+    h += '<div class="bag-list">';
+    for (const m of b.mons) {
+      h += '<div class="bag-item"><b>' + m.name + '</b><span>#' + (m.slot + 1) + '</span>'
+        + (companion.withdrawFromBox ? '<button data-withdraw="' + m.slot + '">' + t('取出') + '</button>' : '')
+        + '</div>';
+    }
+    h += '</div>';
+  }
+  return h;
+}
+
+function renderHud() {
+  const el = document.getElementById('hudoverlay');
+  if (!el) return;
+  if (!running || !companion || platform === 1) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  const p = companion.party();
+  const map = companion.mapSection();
+  let balls = 0;
+  try {
+    for (const pocket of companion.bag()) {
+      if (!/BALL/i.test(pocket.name)) continue;
+      for (const it of pocket.items) balls += it.qty;
+    }
+  } catch (e) {}
+  let h = '<div class="hud-party">';
+  for (const m of p) {
+    const pct = m.maxHp ? Math.max(0, Math.min(100, Math.round(m.hp * 100 / m.maxHp))) : 0;
+    const col = pct > 50 ? '#6ee7a0' : pct > 20 ? '#ffcf6e' : '#ff7a7a';
+    h += '<div class="hud-mon"><div class="nm">' + m.name + '</div>'
+      + '<div class="hp"><i style="width:' + pct + '%;background:' + col + '"></i></div></div>';
+  }
+  h += '</div>';
+  h += '<div class="hud-map">' + (map && map.name ? map.name : '') + (balls ? ' · ' + t('球') + ' ' + balls : '') + '</div>';
+  h += '<button class="hud-menu" id="hudmenu">' + t('菜单') + '</button>';
+  el.innerHTML = h;
+  translateDom(el);
+  const menuBtn = document.getElementById('hudmenu');
+  if (menuBtn) menuBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    const q = document.getElementById('quickmenu');
+    q.classList.toggle('on');
+    if (q.classList.contains('on')) renderQuickMenu();
+  });
+}
+
+function renderQuickMenu() {
+  const q = document.getElementById('quickmenu');
+  if (!q) return;
+  const info = companion.flyInfo ? companion.flyInfo() : null;
+  let h = '';
+  h += '<button data-q="repel">用驱虫喷雾</button>';
+  h += '<button data-q="save">存档</button>';
+  h += '<button data-q="load">读档</button>';
+  if (info && info.dests && info.dests.length) {
+    h += '<div style="color:#8b93a3;font-size:11px;margin:2px 0">飞翔</div>';
+    for (const d of info.dests.slice(0, 6)) h += '<button data-fly="' + d.mapsec + '">' + d.name + '</button>';
+  }
+  q.innerHTML = h;
+  translateDom(q);
+  q.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', async () => {
+    const what = b.dataset.q;
+    if (what === 'repel') {
+      let used = null;
+      for (const pocket of companion.bag()) {
+        for (const it of pocket.items) {
+          if (!companion.canUse(it.id)) continue;
+          const r = companion.useRepel(it.id);
+          used = r.ok ? ('用了 ' + it.name) : ('不能现在用：' + r.why);
+          break;
+        }
+        if (used) break;
+      }
+      stateMsg = used || '背包里没有驱虫喷雾';
+    } else if (what === 'save') {
+      stateMsg = await saveStateNow();
+    } else if (what === 'load') {
+      stateMsg = await loadStateNow();
+    }
+    renderCompanion();
+  }));
+  q.querySelectorAll('[data-fly]').forEach(b => b.addEventListener('click', () => {
+    companion.flyTo(Number(b.dataset.fly));
+    document.getElementById('quickmenu').classList.remove('on');
+  }));
+}
+
+function cardHtml() {
+  const c = companion.trainerCard ? companion.trainerCard() : null;
+  if (!c) return '';
+  const pad = n => (n < 10 ? '0' : '') + n;
+  return '<div class="row" style="margin-top:8px">训练家卡</div>'
+    + '<div class="row"><b>' + c.name + '</b> · 编号 ' + c.id + '</div>'
+    + '<div class="row">游戏时间 <b>' + c.hours + ':' + pad(c.minutes) + ':' + pad(c.seconds) + '</b></div>'
+    + '<div class="row">徽章 <b>' + (c.badges.length ? c.badges.join(' · ') : '无') + '</b></div>'
+    + '<div class="row">图鉴 <b>' + c.owned + '</b> 抓 / <b>' + c.seen + '</b> 见</div>';
+}
+
+let guidePage = 'HERE', guideStage = {};
+
+function guideHaveMet(have) {
+  if (!have || !have.values || !have.values.length) return false;
+  try {
+    if (have.kind === 'flag') return have.values.every(id => companion.flag(id));
+    if (have.kind === 'item') {
+      const ids = new Set();
+      for (const p of companion.bag()) for (const it of p.items) ids.add(it.id);
+      return have.values.some(id => ids.has(id));
+    }
+    if (have.kind === 'caught') {
+      const owned = companion.ownedSpecies();
+      return have.values.every(id => owned.includes(id));
+    }
+  } catch (e) {}
+  return false;
+}
+
+function guideEntryHtml(e, key) {
+  const stage = guideStage[key] || 0;
+  const have = guideHaveMet(e.have);
+  let h = '<div class="guide-entry" data-guide="' + key + '">'
+    + '<div class="mon-top"><b>' + (have ? '✓ ' : '') + e.title + '</b>'
+    + (e.hint && stage === 0 ? '<span style="color:#6b7280;font-size:11px">' + t('点一下看提示') + '</span>' : '')
+    + '</div>';
+  if (stage >= 1 && e.hint) h += '<div class="row" style="font-size:11px;color:#8b93a3">' + e.hint + '</div>';
+  if (stage >= 2 || (stage === 1 && !e.hint)) h += '<div class="row" style="font-size:11px;color:#c9d1e0">' + e.text + '</div>';
+  return h + '</div>';
+}
+
+function guidePagesHtml(pageName, map) {
+  const pages = (tables.guidePages && tables.guidePages.pages) || [];
+  const page = pages.find(p => p.name === pageName);
+  if (!page) return '';
+  const mapName = (map && map.name ? map.name : '').toUpperCase();
+  let h = '';
+  for (const sec of page.sections) {
+    const todo = pageName !== 'HERE' && mapName && sec.entries.some(e => (e.areas || []).some(a => a.toUpperCase() === mapName));
+    h += '<div class="row" style="margin-top:6px">' + sec.name + (todo ? ' <span style="color:#ffcf6e;font-size:11px">' + t('本区域') + '</span>' : '') + '</div>';
+    sec.entries.forEach((e, i) => {
+      const key = pageName + ':' + sec.name + ':' + i;
+      h += guideEntryHtml(e, key);
+    });
+  }
+  return h;
+}
+
+function guideHereThings(map) {
+  const things = (tables.guideAreas || []).filter(x => x.area === (map ? map.id : -1));
+  if (!things.length) return '';
+  const kinds = { ITEM: '道具', HIDDEN: '隐藏道具', GIFT: '礼物', KEY: '重要物品', MON: '赠送宝可梦', EGG: '蛋', TRADE: '交换' };
+  let h = '<div class="row" style="margin-top:6px">' + t('道具与人物') + '</div>';
+  for (const x of things) {
+    let name;
+    if (x.kind === 'MON' || x.kind === 'EGG') name = tables.species[x.id] || ('#' + x.id);
+    else if (x.kind === 'TRADE') name = (tables.species[x.id] || ('#' + x.id)) + ' ← ' + (tables.species[x.wants] || ('#' + x.wants));
+    else name = tables.items[x.id] || ('#' + x.id);
+    const done = x.flag && companion.flag(x.flag);
+    h += '<div class="move"><b>' + (done ? '✓ ' : '') + name + (x.qty > 1 ? ' ×' + x.qty : '') + '</b><span>'
+      + t(kinds[x.kind] || x.kind) + (x.where ? ' · ' + x.where : '') + '</span></div>';
+  }
+  return h;
+}
+
+function guideHereTodo(map) {
+  const pages = (tables.guidePages && tables.guidePages.pages) || [];
+  const mapName = (map && map.name ? map.name : '').toUpperCase();
+  if (!mapName) return '';
+  const rows = [];
+  for (const p of pages) for (const sec of p.sections) for (const e of sec.entries) {
+    if ((e.areas || []).some(a => a.toUpperCase() === mapName)) rows.push([p.name, sec.name, e]);
+  }
+  if (!rows.length) return '';
+  let h = '<div class="row" style="margin-top:6px">' + t('待办') + '</div>';
+  rows.forEach(([pn, sn, e], i) => { h += guideEntryHtml(e, 'TODO:' + i); });
+  return h;
+}
+
+function guideHtml() {
+  const here = companion.wildHere ? companion.wildHere() : null;
+  const boss = companion.nextBoss ? companion.nextBoss() : null;
+  const map = companion.mapSection ? companion.mapSection() : null;
+  const pages = (tables.guidePages && tables.guidePages.pages) || [];
+  const pageNames = ['HERE', 'NEXT BOSS', 'EVOLUTIONS'].concat(pages.map(p => p.name));
+  if (!pageNames.includes(guidePage)) guidePage = 'HERE';
+  let h = '<div class="row" style="margin-top:8px">' + t('攻略') + '</div><div class="shortcuts">'
+    + pageNames.map(n => '<button data-guidepage="' + n + '" class="' + (guidePage === n ? 'on' : '') + '">'
+      + t(n) + '</button>').join('') + '</div>';
+  if (guidePage === 'NEXT BOSS') {
+    if (!boss) return h + '<div class="row">' + t('没有下一个头目') + '</div>';
+    h += '<div class="row"><b>' + boss.title + '</b></div>'
+      + '<div class="row" style="color:#8b93a3">' + boss.where + '</div>';
+    for (const m of boss.team) {
+      h += '<div class="move"><b>' + (tables.species[m.species] || ('#' + m.species)) + '</b><span>Lv' + m.level + '</span></div>';
+    }
+    return h;
+  }
+  if (guidePage === 'EVOLUTIONS') {
+    const team = companion.party();
+    const evos = team.map(m => ({ m, evo: companion.evolutions(m.species) })).filter(x => x.evo.length);
+    h += '<div class="row" style="margin-top:6px">' + t('进化') + '</div>';
+    if (!evos.length) return h + '<div class="row">' + t('队伍里没有能进化的') + '</div>';
+    for (const e of evos) {
+      h += '<div class="row">' + e.m.name + ' Lv' + e.m.level + '</div>';
+      for (const x of e.evo) h += '<div class="move"><b>' + x.name + '</b><span>' + x.targetName + '</span></div>';
+    }
+    return h;
+  }
+  if (guidePage === 'HERE') {
+    h += '<div class="row" style="margin-top:6px">' + t('此处') + ' <b>' + (map && map.name ? map.name : '') + '</b></div>';
+    h += guideHereThings(map);
+    h += guideHereTodo(map);
+    const kinds = [['land', '草地'], ['water', '水面'], ['rock', '碎岩'], ['fishing', '钓鱼']];
+    let any = false;
+    for (const [k, label] of kinds) {
+      const tt = here && here[k];
+      if (!tt) continue;
+      any = true;
+      h += '<div class="row" style="margin-top:6px">' + t(label) + ' <span style="color:#6b7280">' + tt.rate + '%</span></div>';
+      for (const s of tt.slots) {
+        h += '<div class="move"><b>' + (tables.species[s.species] || ('#' + s.species))
+          + '</b><span>Lv' + s.min + (s.max > s.min ? '-' + s.max : '') + '</span></div>';
+      }
+    }
+    if (!any) h += '<div class="row">' + t('这里没有野生宝可梦') + '</div>';
+    return h;
+  }
+  return h + guidePagesHtml(guidePage, map);
+}
+
+let dexType = -1, dexName = '', dexSort = '', dexHold = false, dexRegion = true;
+
+function dexHtml() {
+  const names = tables.species || {};
+  // The DEX lists national dex numbers; the game's tables are by species id (Hoenn's ids aren't in
+  // national order), so every species lookup goes through the game's own map (Gen 3).
+  const spOf = id => (companion.speciesOfNational ? companion.speciesOfNational(id) : id);
+  const natOf = sp => (companion.nationalOfSpecies ? companion.nationalOfSpecies(sp) : sp);
+  const natName = id => names[spOf(id)] || ('#' + id);
+  const seen = companion.seenSpecies();
+  const owned = companion.ownedSpecies();
+  const regional = companion.regionalDex ? companion.regionalDex() : null;
+  const nat = companion.nationalDexUnlocked ? companion.nationalDexUnlocked() : true;
+  const useRegional = !!(regional && (dexRegion || !nat));
+  let all = [];
+  if (platform === 1 && Array.isArray(tables.gen2dex)) all = tables.gen2dex.slice();
+  else for (let n = 1; n <= 1025; n++) if (names[spOf(n)]) all.push(n);
+  let ids = (useRegional ? regional.slice() : all).filter(id => id >= 1 && id <= 1025);
+  const typesOf = id => (tables.types && tables.types.species && tables.types.species[spOf(id)]) || [];
+  if (dexType >= 0) ids = ids.filter(id => typesOf(id).includes(dexType));
+  if (dexName) { const q = dexName.toLowerCase(); ids = ids.filter(id => natName(id).toLowerCase().includes(q)); }
+  if (dexHold && companion.heldSpecies) {
+    const held = new Set(companion.heldSpecies().map(natOf));
+    ids = ids.filter(id => held.has(id));
+  }
+  if (dexSort !== '' && companion.baseStats) {
+    const k = Number(dexSort);
+    ids = ids.slice().sort((a, b) => {
+      const A = companion.baseStats(spOf(a)) || [], B = companion.baseStats(spOf(b)) || [];
+      return (B[k] || 0) - (A[k] || 0) || a - b;
+    });
+  }
+  if (!ids.includes(dexSel)) dexSel = ids.length ? ids[0] : dexSel;
+  const seenIn = useRegional && regional ? regional.filter(id => seen.includes(id)).length : seen.length;
+  const ownedIn = useRegional && regional ? regional.filter(id => owned.includes(id)).length : owned.length;
+  const total = useRegional && regional ? regional.length : all.length;
+  let h = '<div class="row" style="margin-top:8px">' + t('图鉴') + ' <span style="color:#6b7280">'
+    + t('已见') + ' ' + seenIn + (useRegional ? '/' + total : '') + ' · ' + t('已抓') + ' ' + ownedIn + '</span>'
+    + (regional && nat ? ' <button id="dexregion">' + (useRegional ? t('全国图鉴') : t('地区图鉴')) + '</button>' : '')
+    + '</div>';
+  // filters: type, name, sort, party + PC
+  const typeOpts = ['<option value="-1"' + (dexType < 0 ? ' selected' : '') + '>' + t('全部类型') + '</option>'];
+  for (let k = 0; k <= 17; k++) {
+    if (k === 9) continue;
+    typeOpts.push('<option value="' + k + '"' + (dexType === k ? ' selected' : '') + '>' + typeLabelOf(k) + '</option>');
+  }
+  const sortOpts = ['<option value=""' + (dexSort === '' ? ' selected' : '') + '>' + t('不排序') + '</option>']
+    .concat(STAT_NAMES.map((n, k) => '<option value="' + k + '"' + (dexSort === String(k) ? ' selected' : '') + '>'
+      + t(n) + '</option>'));
+  h += '<div class="dex-filters"><select id="dextype">' + typeOpts.join('') + '</select>'
+    + '<input id="dexname" placeholder="' + t('名字') + '" value="' + dexName.replace(/"/g, '&quot;') + '">'
+    + '<select id="dexsort">' + sortOpts.join('') + '</select>'
+    + '<label class="dexhold"><input type="checkbox" id="dexhold"' + (dexHold ? ' checked' : '') + '> '
+    + t('队伍+PC') + '</label></div>';
+  const opts = ids.map(id => '<option value="' + id + '"' + (id === dexSel ? ' selected' : '') + '>'
+    + natName(id) + '</option>');
+  h += '<select id="dexsel">' + opts.join('') + '</select>';
+  h += '<div class="row" style="font-size:11px;color:#6b7280">' + ids.length + ' ' + t('种') + '</div>';
+  const species = spOf(dexSel);
+  const st = tables.types && tables.types.species && tables.types.species[species];
+  const bs = platform === 1 && tables.gen2stats ? tables.gen2stats[species] : companion.baseStats(species);
+  const ownedNow = owned.includes(dexSel);
+  h += '<div class="dex-entry"><div><b>' + natName(dexSel) + '</b> #' + dexSel
+    + (ownedNow ? ' <span style="color:#6ee7a0">' + t('已抓') + '</span>' : (seen.includes(dexSel) ? ' <span style="color:#8b93a3">' + t('已见') + '</span>' : ''))
+    + '</div>';
+  if (st) h += '<div class="types">' + [typeLabelOf(st[0]), typeLabelOf(st[1])].filter(Boolean).join(' / ') + '</div>';
+  if (bs) {
+    h += '<table>';
+    for (let k = 0; k < 6; k++) h += '<tr><td>' + t(STAT_NAMES[k]) + '</td><td>' + bs[k] + '</td></tr>';
+    h += '</table>';
+  } else {
+    h += '<div class="row" style="color:#6b7280">' + (platform === 1
+      ? '这个 GB 版本的种族值表还没导出'
+      : '这个改版的种族值表还没定位') + '</div>';
+  }
+  const evo = companion.evolutions(species);
+  if (evo.length) {
+    h += '<div class="row" style="margin-top:4px">' + t('进化') + '</div>';
+    for (const e of evo) h += '<div class="move"><b>' + e.name + '</b><span>' + e.targetName + '</span></div>';
+  }
+  const places = companion.wildPlaces(species);
+  if (places.length) {
+    h += '<div class="row" style="margin-top:4px">' + t('分布') + '</div>';
+    for (const p of places.slice(0, 12)) {
+      h += '<div class="move"><b>' + p.name + '</b><span>Lv' + p.min
+        + (p.max > p.min ? '-' + p.max : '') + ' · ' + (p.kind === 'land' ? t('草地') : p.kind === 'water' ? t('水面') : p.kind === 'rock' ? t('碎岩') : t('钓鱼')) + '</span></div>';
+    }
+  }
+  const ls = companion.learnset(species);
+  if (ls.length) {
+    h += '<div class="row" style="margin-top:4px">' + t('升级技能') + '</div>';
+    for (const x of ls.slice(0, 10)) {
+      const mv = tables.moves && tables.moves[x.move];
+      h += '<div class="move"><b>' + (mv ? mv.name : ('#' + x.move)) + '</b><span>Lv' + x.level + '</span></div>';
+    }
+  }
+  h += '</div>';
+  return h;
+}
+
+function regionMapHtml(activeId) {
+  const maps = tables.maps || {};
+  const ids = Object.keys(maps).map(Number).filter(id => {
+    const m = maps[id];
+    return m && m.w > 0 && m.h > 0 && m.region === 0;
+  });
+  if (!ids.length) return '';
+  if (mapSelAuto && activeId >= 0) mapSel = activeId;
+  if (mapSel < 0) { mapSel = activeId >= 0 ? activeId : ids[0]; mapSelAuto = true; }
+  const opts = ids.sort((a, b) => a - b).map(id =>
+    '<option value="' + id + '"' + (id === mapSel ? ' selected' : '') + '>'
+    + (maps[id].name || ('#' + id)) + '</option>').join('');
+  return '<div class="row" style="margin-top:8px">地图</div>'
+    + '<canvas id="regionmap"></canvas>'
+    + '<select id="places">' + opts + '</select>'
+    + '<button id="flybtn">飞翔</button>'
+    + flyListHtml();
+}
+
+function drawRegionMap() {
+  const cv = document.getElementById('regionmap');
+  if (!cv) return;
+  const maps = tables.maps || {};
+  const list = Object.keys(maps).map(Number).map(id => ({ id, ...maps[id] }))
+    .filter(m => m.w > 0 && m.h > 0 && m.region === 0);
+  if (!list.length) return;
+  const maxX = Math.max(...list.map(m => m.x + m.w));
+  const maxY = Math.max(...list.map(m => m.y + m.h));
+  const S = 6;
+  cv.width = maxX * S;
+  cv.height = maxY * S;
+  cv.style.width = '100%';
+  const g = cv.getContext('2d');
+  g.fillStyle = '#0b0d12';
+  g.fillRect(0, 0, cv.width, cv.height);
+  for (const m of list) {
+    const sel = m.id === mapSel;
+    g.fillStyle = sel ? '#3d6fe0' : (m.w > 1 || m.h > 1 ? '#24304a' : '#1a2233');
+    g.fillRect(m.x * S, m.y * S, m.w * S, m.h * S);
+  }
+  // the player's own map, outlined
+  const cur = list.find(m => m.id === mapSel);
+  if (cur) {
+    g.strokeStyle = '#9fc1ff';
+    g.lineWidth = 1;
+    g.strokeRect(cur.x * S + 0.5, cur.y * S + 0.5, cur.w * S - 1, cur.h * S - 1);
+  }
+}
+
+let flyOpen = false;
+
+function flyListHtml() {
+  if (!flyOpen) return '';
+  const f = companion.flyInfo ? companion.flyInfo() : null;
+  if (!f) return '<div class="row">（这个游戏没有 FLY 表）</div>';
+  if (!f.hasFly) return '<div class="row">队伍里没有会飞的宝可梦</div>';
+  if (!f.allowed) return '<div class="row">这里不能起飞（室内，或现在不能飞）</div>';
+  if (!f.dests.length) return '<div class="row">还没有去过能飞的城市</div>';
+  return '<div class="fly-list">' + f.dests.map(d =>
+    '<div class="move"><b>' + d.name + '</b><span>#' + d.mapsec + '</span></div>').join('') + '</div>';
+}
+
+function wireRegionMap() {
+  const sel = document.getElementById('places');
+  if (sel) sel.addEventListener('change', () => { mapSel = Number(sel.value); mapSelAuto = false; drawRegionMap(); });
+  const flyBtn = document.getElementById('flybtn');
+  if (flyBtn) flyBtn.addEventListener('click', () => { flyOpen = !flyOpen; renderCompanion(); });
+  const cv = document.getElementById('regionmap');
+  if (cv) cv.addEventListener('click', e => {
+    const r = cv.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / r.width * cv.width / 6);
+    const y = Math.floor((e.clientY - r.top) / r.height * cv.height / 6);
+    const maps = tables.maps || {};
+    for (const id of Object.keys(maps).map(Number)) {
+      const m = maps[id];
+      if (!m || m.region !== 0 || !(m.w > 0)) continue;
+      if (x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h) {
+        mapSel = id;
+        mapSelAuto = false;
+        const s = document.getElementById('places');
+        if (s) s.value = String(id);
+        drawRegionMap();
+        break;
+      }
+    }
+  });
+}
+
+function typeLabelOf(t) {
+  const n = tables.types && tables.types.names[t];
+  if (!n || n === '???') return '';
+  const key = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
+  if (language() === 'en') return key;
+  return TYPE_ZH[key] || n;
+}
+
+function battleCard(tag, m, you) {
+  if (!m) return '';
+  const pct = m.maxHp ? Math.max(0, Math.min(100, Math.round(m.hp * 100 / m.maxHp))) : 0;
+  const color = pct > 50 ? '#6ee7a0' : pct > 20 ? '#ffcf6e' : '#ff7a7a';
+  const types = [typeLabelOf(m.type1), typeLabelOf(m.type2)].filter(Boolean).join(' / ');
+  return '<div class="mon"><div class="mon-top"><b>' + tag + ' ' + m.name + '</b><span>Lv' + m.level + '</span></div>'
+    + (types ? '<div class="row" style="font-size:11px">' + types + '</div>' : '')
+    + '<div class="bar"><i style="width:' + pct + '%;background:' + color + '"></i></div>'
+    + '<div class="mon-hp">' + m.hp + ' / ' + m.maxHp
+    + (m.status ? ' · ' + (STATUS_TEXT[m.status & 0xff] || ('状态 ' + m.status)) : '') + '</div></div>';
+}
+
+const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+const tapKeyAsync = (bit, ms = 120) => new Promise(r => { tapKey(bit, ms); setTimeout(r, ms + 180); });
+
+function partySlotNow() {
+  try {
+    const f = companion.addr && companion.addr.battleInput;
+    if (!f || !f.partyMenu) return -1;
+    return companion.read(f.partyMenu + 9, 1)[0];
+  } catch (e) { return -1; }
+}
+
+/** DOWN or UP, the shorter way round a Gen 1 party list of [count] (no CANCEL row; it wraps). */
+function gen1ListKey(slot, want, count) {
+  const down = ((want - slot) + count) % count;
+  return down <= count - down ? KEY.DOWN : KEY.UP;
+}
+
+/**
+ * Gen 1's POKéMON switch (the app's BattleInputController.driveGbSwitchLocked / GbPartySwitch): the game's
+ * own party menu, read through gen1PartyMenu() every step. Yellow's list wraps with no CANCEL row; after A on
+ * the mon, SWITCH is the submenu's first item, and after a faint the A sends it out. The menus drop presses
+ * for a few frames after drawing the cursor (Delay3), so an unmoved cursor is pressed again, never twice before
+ * it could have been taken (a taken pick turns the ▶ hollow at once).
+ */
+async function gen1SwitchToParty(index, press = tapKeyAsync) {
+  if (switching) return;
+  const team = companion.party();
+  const target = team[index];
+  if (!target || target.hp <= 0) { switchMsg = t('不能换上这只'); renderCompanion(); return; }
+  let out = -1;
+  try { out = companion.read(companion.addr.playerMonNumber, 1)[0]; } catch (e) {}
+  if (index === out) { switchMsg = t('它已经在场上'); renderCompanion(); return; }
+  switching = true; switchMsg = t('换人中…'); renderCompanion();
+  try {
+    let menu = companion.gen1PartyMenu();
+    if (!menu) {
+      if (companion.battleState() === 'action' && companion.battlePick('action', 2)) await press(KEY.A);
+      for (let i = 0; i < 40 && !menu; i++) { await sleepMs(100); menu = companion.gen1PartyMenu(); }
+    }
+    if (!menu) { switchMsg = t('没有打开队伍菜单'); return; }
+    let lastSlot = -1, presses = 0, picked = false, switchPressed = false, aPresses = 0;
+    for (let step = 0; step < 240; step++) {
+      menu = companion.gen1PartyMenu();
+      if (!menu) {
+        if (picked) { switchMsg = t('换人完成'); return; }   // after a faint A sends it out with no SWITCH menu
+        await sleepMs(100);
+        continue;
+      }
+      if (menu.submenu) {
+        if (menu.cursor !== 0) { await press(KEY.UP, 50); await sleepMs(110); continue; }
+        if (aPresses++ > 8) { switchMsg = t('换人失败'); return; }
+        await press(KEY.A, 50); await sleepMs(220); switchPressed = true;
+        continue;
+      }
+      if (switchPressed) { switchMsg = t('游戏拒绝换人'); return; }   // back on the list after SWITCH
+      const slot = menu.cursor;
+      if (slot !== lastSlot) { if (lastSlot >= 0) presses++; lastSlot = slot; }
+      if (slot === index) {
+        await press(KEY.A, 50); await sleepMs(320); picked = true;
+        continue;
+      }
+      if (presses > 10) { switchMsg = t('没有移到这只'); return; }
+      await press(gen1ListKey(slot, index, team.length), 50); await sleepMs(130);
+    }
+    switchMsg = t('换人超时');
+  } catch (e) { switchMsg = t('换人失败'); } finally { switching = false; renderCompanion(); }
+}
+
+window.__gen1SwitchTest = gen1SwitchToParty;
+window.__switchState = () => switchMsg;
+
+/**
+ * Switches to party[index] through the game's own POKéMON menu (M2). The battle
+ * menu reorders gPlayerParty, so the target is found again by personality once
+ * the menu is open; DOWN is pressed until gPartyMenu.slotId is its slot, then A
+ * (the mon) and A (SHIFT). A fainted or already-out mon is refused before a key.
+ */
+async function switchToParty(index) {
+  if (companion.addr && companion.addr.gen1) return gen1SwitchToParty(index);
+  if (switching) return;
+  const team = companion.party();
+  const target = team[index];
+  if (!target || target.hp <= 0) { switchMsg = t('不能换上这只'); renderCompanion(); return; }
+  const bt = companion.battle();
+  if (bt && bt.you && target.personality && bt.you.personality === target.personality) {
+    switchMsg = t('它已经在场上'); renderCompanion(); return;
+  }
+  const f = companion.addr && companion.addr.battleInput;
+  if (!f || !f.partyMenu) { switchMsg = t('这个游戏还没有换人映射'); renderCompanion(); return; }
+  switching = true; switchMsg = t('换人中…'); renderCompanion();
+  try {
+    let state = companion.battleState ? companion.battleState() : null;
+    for (let i = 0; i < 60 && state !== 'action' && state !== 'party'; i++) {
+      await sleepMs(250);
+      state = companion.battleState ? companion.battleState() : null;
+    }
+    if (state === 'action') {
+      if (companion.battlePick('action', 2)) await tapKeyAsync(KEY.A);
+      for (let i = 0; i < 16 && companion.battleState() !== 'party'; i++) await sleepMs(250);
+    }
+    if (companion.battleState() !== 'party') { switchMsg = t('没有打开队伍菜单'); return; }
+    // The game reorders gPlayerParty to battle order while the menu is up: find it again there.
+    await sleepMs(500);
+    const shown = companion.party();
+    let want = shown.findIndex(m => m.personality && m.personality === target.personality);
+    if (want < 0) want = index;
+    let moved = 0;
+    for (let i = 0; i < 12; i++) {
+      const slot = partySlotNow();
+      if (slot === want) break;
+      if (slot < 0) break;
+      await tapKeyAsync(KEY.DOWN);
+      moved++;
+      if (moved > 10) break;
+    }
+    if (partySlotNow() !== want) { switchMsg = t('没有移到这只'); return; }
+    await tapKeyAsync(KEY.A);      // the mon -> SHIFT / SUMMARY / CANCEL
+    await sleepMs(450);
+    await tapKeyAsync(KEY.A);      // SHIFT
+    await sleepMs(1400);
+    switchMsg = t('换人完成');
+  } catch (e) {
+    switchMsg = t('换人失败');
+  } finally {
+    switching = false;
+    renderCompanion();
+  }
+}
+
+// The foe's whole team (gEnemyParty), each tap opening that Pokémon's facts; the one
+// on the field also has its battle stats, stages, ability and moves (vs. you).
+function foeTeamHtml(bt) {
+  const team = companion.foeParty ? companion.foeParty() : [];
+  if (!team.length) return '';
+  let h = '<div class="row" style="margin-top:6px">' + t('对手队伍') + '（' + t('点击查看') + '）</div>';
+  team.forEach((m, i) => {
+    const tags = [];
+    if (m.active) tags.push(t('场上'));
+    else if (m.next) tags.push(t('下一个'));
+    if (m.hp <= 0) tags.push(t('已倒'));
+    h += '<div class="move' + (foeOpen === i ? ' open' : '') + '" data-foe="' + i + '">'
+      + '<b>' + m.name + ' Lv' + m.level + '</b><span>' + (m.hp <= 0 ? '0' : m.hp) + ' / ' + m.maxHp
+      + (tags.length ? ' · ' + tags.join(' · ') : '') + '</span></div>';
+    if (foeOpen === i) h += foeFactsHtml(m, bt);
+  });
+  return h;
+}
+
+function stageText(v) { return v > 0 ? '+' + v : (v < 0 ? String(v) : ''); }
+
+function foeFactsHtml(m, bt) {
+  const active = m.active && bt.foe ? bt.foe : null;
+  const types = active ? [active.type1, active.type2] : (m.types || []);
+  let h = '<div class="mon-detail">';
+  const tl = types.map(typeLabelOf).filter(Boolean).join(' / ');
+  if (tl) h += '<div class="row" style="font-size:11px">' + tl + '</div>';
+  // The active foe's ability comes from gBattleMons (the party record's slot says which of the two).
+  const ab = active && active.ability ? companion.abilityName(active.ability) : null;
+  if (ab) h += '<div class="kv"><span>' + t('特性') + '</span><b>' + ab + '</b></div>';
+  const item = active ? active.item : m.item;
+  h += '<div class="kv"><span>' + t('携带物') + '</span><b>'
+    + (item ? ((tables.items && tables.items[item]) || ('#' + item)) : t('无')) + '</b></div>';
+  if (active) {
+    h += '<table class="stats"><tr><th></th><th>' + t('能力') + '</th><th></th></tr>';
+    const order = [[1, 0], [2, 1], [3, 3], [4, 4], [5, 2]];   // ATK, DEF, SP.A, SP.D, SPE in battleMon.stats
+    for (const [slot, k] of order) {
+      h += '<tr><td>' + STAT_NAMES[slot] + '</td><td>' + active.stats[k] + '</td><td>'
+        + stageText((active.stages[k] || 6) - 6) + '</td></tr>';
+    }
+    h += '</table>';
+  } else {
+    const hp = m.maxHp ? Math.round(m.hp * 100 / m.maxHp) : 0;
+    h += '<div class="kv"><span>' + t('HP') + '</span><b>' + m.hp + ' / ' + m.maxHp + ' (' + hp + '%)</b></div>';
+  }
+  const moves = active ? active.moves : (m.moves || []);
+  h += '<div class="row" style="font-size:11px;color:#6b7280">' + t('技能（对你）') + '</div>';
+  let any = false;
+  for (const id of moves) {
+    if (!id) continue;
+    any = true;
+    const mv = tables.moves && tables.moves[id];
+    const ty = companion.moveType(id);
+    const pct = bt.you && ty != null ? companion.effectiveness(ty, [bt.you.type1, bt.you.type2]) : null;
+    const parts = [];
+    if (ty != null) parts.push(typeLabelOf(ty));
+    if (mv && (mv.power || 0) > 0) parts.push('PWR ' + mv.power);
+    if (pct != null) parts.push(pct + '%');
+    h += '<div class="move"><b>' + (mv ? mv.name : ('#' + id)) + '</b><span>' + parts.join(' · ') + '</span></div>';
+  }
+  if (!any) h += '<div class="row">' + t('（没有技能）') + '</div>';
+  return h + '</div>';
+}
+
+function renderBattle(bt) {
+  const st = companion.battleState ? companion.battleState() : null;
+  let h = tabBarHtml('BATTLE', true) + '<h2>战斗</h2>' + (bt.trainer ? '<div class="row">训练家战</div>' : '');
+  h += battleCard('对手', bt.foe, false);
+  h += foeTeamHtml(bt);
+  h += battleCard('我方', bt.you, true);
+  if (bt.you && (bt.you.ability || bt.you.item)) {
+    const ab = bt.you.ability ? companion.abilityName(bt.you.ability) : null;
+    h += '<div class="row" style="font-size:11px">'
+      + (ab ? t('特性') + ' ' + ab + ' · ' : '')
+      + t('携带物') + ' ' + (bt.you.item ? ((tables.items && tables.items[bt.you.item]) || ('#' + bt.you.item)) : t('无'))
+      + '</div>';
+  }
+  // The player's battler's own stats with their stage changes (the summary has the full IV / EV page).
+  if (bt.you && bt.you.stats) {
+    const order = [0, 1, 3, 4, 2];   // battleMon.stats: ATK, DEF, SPE, SP.A, SP.D
+    h += '<div class="row" style="font-size:11px">' + order.map((k, i) => t(STAT_NAMES[i + 1]) + ' '
+      + bt.you.stats[k] + stageText((bt.you.stages[k] || 6) - 6)).join(' · ') + '</div>';
+  }
+  if (bt.you) {
+    h += '<div class="row" style="margin-top:6px">技能（对手的倍数）</div>';
+    const stForMoves = companion.battleState ? companion.battleState() : null;
+    let any = false;
+    for (let idx = 0; idx < bt.you.moves.length; idx++) {
+      const id = bt.you.moves[idx];
+      if (!id) continue;
+      any = true;
+      const mv = tables.moves && tables.moves[id];
+      const t = companion.moveType(id);
+      const pct = bt.foe && t != null ? companion.effectiveness(t, [bt.foe.type1, bt.foe.type2]) : null;
+      const kind = mv && (mv.power || 0) === 0 ? '变化' : (pct == null ? '' : pct + '%');
+      const canPress = stForMoves === 'move' || stForMoves === null;
+      h += '<div class="move' + (canPress ? ' clickable' : '') + '" data-move="' + (idx) + '">'
+        + '<b>' + (mv ? mv.name : ('#' + id)) + '</b><span>' + kind + '</span></div>';
+    }
+    if (!any) h += '<div class="row">（没有技能）</div>';
+    const sg = companion.suggestions ? companion.suggestions() : [];
+    if (sg.length) {
+      h += '<div class="row" style="margin-top:6px">建议</div>';
+      sg.forEach((x, i) => {
+        const label = x.kind === 'move' ? x.name : ('换 ' + x.name + ' Lv' + x.level + '（' + x.move + '）');
+        h += '<div class="move"><b>' + (i + 1) + '. ' + label + '</b><span>' + x.score + '</span></div>';
+      });
+    }
+  }
+  const team = companion.party();
+  const gbSwitch = companion.addr && (companion.addr.gen1 || (companion.addr.battleInput && companion.addr.battleInput.partyMenu));
+  if ((st === 'action' || st === 'party') && team.length && gbSwitch) {
+    h += '<div class="row" style="margin-top:6px">' + t('队伍') + '（' + t('点击换人') + '）</div>';
+    const gbOut = companion.addr && companion.addr.gen1 ? companion.read(companion.addr.playerMonNumber, 1)[0] : -1;
+    team.forEach((mon, i) => {
+      const active = companion.addr && companion.addr.gen1 ? i === gbOut
+        : (bt.you && mon.personality && bt.you.personality === mon.personality);
+      const off = mon.hp <= 0 || active || switching;
+      h += '<div class="move"><b>' + mon.name + ' Lv' + mon.level + '</b><span>' + mon.hp + '/' + mon.maxHp + '</span>'
+        + (off ? '' : '<button data-switch="' + i + '" style="margin-left:6px">' + t('换') + '</button>') + '</div>';
+    });
+  }
+  if (switchMsg) h += '<div class="row" style="color:#ffcf6e">' + switchMsg + '</div>';
+  h += '<div class="battle-keys">'
+    + [(language() === 'en' ? 'Fight' : '战斗'), (language() === 'en' ? 'Bag' : '背包'),
+       (language() === 'en' ? 'Pokémon' : '宝可梦'), (language() === 'en' ? 'Run' : '逃跑')].map((k, i) =>
+      '<button data-act="' + i + '">' + k + '</button>').join('')
+    + '</div>';
+  document.getElementById('companion').innerHTML = h;
+  const dl = document.getElementById('dexlist'); if (dl) dl.textContent = '';
+  wireCompanionTabs();
+  document.querySelectorAll('#companion [data-act]').forEach(b => {
+    b.addEventListener('click', () => {
+      const i = Number(b.dataset.act);
+      if (companion.battlePick('action', i)) tapKey(KEY.A);
+      bagMsg = '';
+    });
+  });
+  document.querySelectorAll('#companion .move.clickable').forEach(el => {
+    el.addEventListener('click', () => {
+      if (companion.battlePick('move', Number(el.dataset.move))) tapKey(KEY.A);
+    });
+  });
+  document.querySelectorAll('#companion [data-switch]').forEach(el => {
+    el.addEventListener('click', (e) => { e.stopPropagation(); switchToParty(Number(el.dataset.switch)); });
+  });
+  document.querySelectorAll('#companion [data-foe]').forEach(el => {
+    el.addEventListener('click', () => {
+      const i = Number(el.dataset.foe);
+      foeOpen = foeOpen === i ? -1 : i;
+      renderCompanion();
+    });
+  });
+}
+
+// M2: USE / GIVE / TAKE on the bag and the party, through the game's own functions.
+function itemResultText(r) {
+  switch (r.result) {
+    case 'USED': return t('使用了');
+    case 'GIVEN': return t('交给了它') + (r.swapped ? '（' + t('换下') + ' ' + ((tables.items && tables.items[r.swapped]) || ('#' + r.swapped)) + '）' : '');
+    case 'TAKEN': return t('拿走了') + ' ' + ((tables.items && tables.items[r.swapped]) || ('#' + r.swapped));
+    case 'NONE_LEFT': return t('袋子里没有');
+    case 'NOT_NOW': return t('现在不能用（菜单或战斗中）');
+    case 'NO_EFFECT': return t('没有效果');
+    case 'BAG_FULL': return t('袋子满了');
+    case 'HOLDS_MAIL': return t('它还拿着邮件');
+    case 'HOLDS_IT': return t('已经拿着它');
+    case 'EGG': return t('蛋不能使用');
+    case 'PARTY_CHANGED': return t('队伍变了');
+    case 'DEPOSITED': return t('已存入电脑');
+    case 'WITHDRAWN': return t('已取到队伍');
+    case 'LAST_MON': return t('这是最后一只可以战斗的');
+    case 'BOX_FULL': return t('盒子满了');
+    case 'PARTY_FULL': return t('队伍满了（先用交换）');
+    case 'CHANGED': return t('队伍或盒子变了');
+    default: return t('游戏拒绝了');
+  }
+}
+
+function takeButtonHtml(slot) {
+  if (!companion.takeTargets) return '';
+  const tg = companion.takeTargets().find(x => x.slot === slot);
+  if (!tg || !tg.held) return '';
+  if (tg.verdict === 'OK') return '<button data-take="' + slot + '">' + t('拿取') + '</button>';
+  return '<div class="row" style="font-size:11px;color:#ffcf6e">' + itemResultText({ result: tg.verdict }) + '</div>';
+}
+
+function itemPickHtml(p) {
+  if (!itemPick) return '';
+  const name = (tables.items && tables.items[itemPick.id]) || ('#' + itemPick.id);
+  let h = '<div class="bag-detail"><div class="row"><b>' + (itemPick.give ? t('给予') : t('使用')) + ' · ' + name + '</b></div>';
+  if (itemPick.moves) {
+    const mon = p[itemPick.slot];
+    const pp = mon ? mon.pp : [];
+    h += '<div class="row" style="font-size:11px">' + (mon ? mon.name : '') + '</div>';
+    for (let k = 0; k < 4; k++) {
+      if (!itemPick.moves[k]) continue;
+      const id = mon ? mon.moves[k] : 0;
+      const mv = id && tables.moves && tables.moves[id];
+      h += '<div class="bag-item" data-pickmove="' + k + '"><b>' + (mv ? mv.name : ('#' + id)) + '</b><span>PP '
+        + (pp[k] == null ? '?' : pp[k]) + (itemPick.boost ? ' · PP+' : '') + '</span></div>';
+    }
+  } else {
+    for (const tg of itemPick.targets || []) {
+      const mon = p[tg.slot];
+      const why = tg.verdict === 'OK' ? '' : ' · ' + itemResultText({ result: tg.verdict });
+      h += '<div class="bag-item' + (tg.verdict === 'OK' ? '' : ' off') + '" data-pickslot="' + tg.slot + '">'
+        + '<b>' + (mon ? mon.name : ('#' + (tg.slot + 1))) + '</b><span>' + why + '</span></div>';
+    }
+  }
+  h += '<button id="itempickcancel">' + t('取消') + '</button></div>';
+  return h;
+}
+
+// The app's TM row: who in the party can learn it (the cart's tmhm bits), or already knows it.
+function tmRowHtml(id) {
+  const rows = companion.tmLearners ? companion.tmLearners(id) : null;
+  if (!rows || !rows.length) return '';
+  const mv = tables.moves && tables.moves[rows[0].move];
+  let h = '<div class="row" style="margin-top:4px">' + t('TM 技能') + '：<b>' + (mv ? mv.name : ('#' + rows[0].move)) + '</b></div>';
+  for (const r of rows) {
+    h += '<div class="kv"><span>' + r.name + '</span><b style="color:'
+      + (r.known ? '#8b93a3' : r.able ? '#6ee7a0' : '#ff7a7a') + '">'
+      + (r.known ? t('已学会') : r.able ? t('可以学') : t('不能学')) + '</b></div>';
+  }
+  return h;
+}
+
+function startItemPick(id, give) {
+  if (!companion.partyTargets) return;
+  const r = companion.partyTargets(id, give);
+  if (r.result !== 'OK') { itemMsg = itemResultText(r); itemPick = null; renderCompanion(); return; }
+  itemPick = { id, give, targets: r.targets, slot: -1, personality: 0, moves: null };
+  itemMsg = '';
+  renderCompanion();
+}
+
+function pickItemSlot(slot) {
+  const tg = (itemPick.targets || []).find(x => x.slot === slot);
+  if (!tg) return;
+  if (tg.verdict !== 'OK') { itemMsg = itemResultText({ result: tg.verdict }); renderCompanion(); return; }
+  if (!itemPick.give && tg.moves) {
+    itemPick = { ...itemPick, slot, personality: tg.personality, moves: tg.moves };
+    itemMsg = '';
+    renderCompanion();
+    return;
+  }
+  finishItem(itemPick.give
+    ? companion.giveItemToMon(itemPick.id, tg.slot, tg.personality)
+    : companion.useItemOnMon(itemPick.id, tg.slot, tg.personality, 0));
+}
+
+function pickItemMove(k) {
+  finishItem(companion.useItemOnMon(itemPick.id, itemPick.slot, itemPick.personality, k));
+}
+
+function finishItem(r) {
+  itemMsg = itemResultText(r);
+  if (r.result === 'USED' || r.result === 'GIVEN' || r.result === 'TAKEN') itemPick = null;
+  renderCompanion();
+}
+
+// The app's summary page, in the web's own pieces: the six stats with their IVs and EVs, the
+// nature, the four moves with their PP, the held item.
+function monDetailHtml(m) {
+  let h = '<div class="mon-detail">';
+  const tags = [];
+  if (m.shiny) tags.push('★ 闪光');
+  if (m.egg) tags.push('蛋');
+  if (m.pokerus) tags.push('病毒');
+  if (tags.length) h += '<div class="badges">' + tags.map(t => '<span>' + t + '</span>').join('') + '</div>';
+  const gbMon = platform === 1;
+  h += '<div class="kv"><span>性格</span><b>' + (m.nature || '—') + '</b></div>'
+    + '<div class="kv"><span>特性</span><b>' + (gbMon ? '—' : (m.abilityNum ? '第二特性' : '第一特性')) + '</b></div>'
+    + '<table class="stats"><tr><th></th><th>能力</th><th>个体</th><th>努力</th></tr>';
+  for (let k = 0; k < 6; k++) {
+    h += '<tr><td>' + STAT_NAMES[k] + '</td><td>' + m.stats[k] + '</td><td>' + m.ivs[k] + '</td><td>' + m.evs[k] + '</td></tr>';
+  }
+  h += '</table><div class="row" style="font-size:11px;color:#6b7280">技能</div>';
+  let any = false;
+  for (let k = 0; k < 4; k++) {
+    if (!m.moves[k]) continue;
+    any = true;
+    const mv = tables.moves && tables.moves[m.moves[k]];
+    const name = mv ? mv.name : ('#' + m.moves[k]);
+    h += '<div class="move"><b>' + name + '</b><span>PP ' + m.pp[k] + '</span></div>';
+  }
+  if (!any) h += '<div class="row">（没有技能）</div>';
+  h += '<div class="kv" style="margin-top:6px"><span>携带物</span><b>'
+    + (m.item ? ((tables.items && tables.items[m.item]) || ('#' + m.item)) : '无') + '</b></div>'
+    + '<div class="kv"><span>亲密度</span><b>' + (gbMon ? '—' : m.friendship) + '</b></div>'
+    + '</div>';
+  return h;
+}
+
+// M2: the companion's tab bar and HOME. The five most-used panels sit on the
+// bar; the rest live under MORE. The page keeps one selected tab across samples.
+let selectedTab = 'HOME', battleWas = false;
+const TABS = [['HOME', '首页'], ['PARTY', '队伍'], ['BAG', '背包'], ['MAP', '地图'], ['BATTLE', '战斗']];
+const MORE_TABS_BASE = [['DEX', '图鉴'], ['GUIDE', '攻略'], ['CARD', '训练家卡'], ['BOXES', '电脑盒子'], ['STATES', '即时存档']];
+const moreTabs = () => MORE_TABS_BASE.concat(missionTable ? [['MISSIONS', '任务']] : []);
+
+function tabBarHtml(active, inBattle) {
+  const MORE_TABS = moreTabs();
+  const more = active === 'MORE' || MORE_TABS.map(x => x[0]).includes(active);
+  let h = '<div class="tabbar">';
+  for (const [id, label] of TABS) {
+    h += '<button data-tab="' + id + '" class="' + (active === id ? 'on' : '') + '"'
+      + (id === 'BATTLE' && !inBattle ? ' disabled' : '') + '>' + t(label) + '</button>';
+  }
+  h += '<button data-tab="MORE" class="' + (more ? 'on' : '') + '">' + t('更多') + '</button></div>';
+  return h;
+}
+
+function homeHtml(p, m, map, bt) {
+  let h = '';
+  const card = companion.trainerCard ? companion.trainerCard() : null;
+  if (card) {
+    h += '<div class="row">' + t('游戏时间') + ' <b>' + card.hours + ':' + String(card.minutes).padStart(2, '0')
+      + '</b> · ' + t('徽章') + ' <b>' + card.badges.length + '</b></div>';
+  }
+  if (bt) h += '<div class="row">' + (bt.trainer ? t('训练家战') : t('战斗中')) + '</div>';
+  h += '<div class="row" style="margin-top:6px">' + t('队伍') + '</div>';
+  if (!p.length) h += '<div class="row">' + t('（没有读到队伍）') + '</div>';
+  p.forEach((mon, i) => {
+    const pct = mon.maxHp ? Math.max(0, Math.min(100, Math.round(mon.hp * 100 / mon.maxHp))) : 0;
+    const color = pct > 50 ? '#6ee7a0' : pct > 20 ? '#ffcf6e' : '#ff7a7a';
+    h += '<div class="mon" data-i="' + i + '">'
+      + '<div class="mon-top"><b>' + mon.name + '</b><span>Lv' + mon.level + '</span></div>'
+      + '<div class="bar"><i style="width:' + pct + '%;background:' + color + '"></i></div>'
+      + '<div class="mon-hp">' + mon.hp + ' / ' + mon.maxHp + '</div></div>';
+  });
+  h += '<div class="row" style="margin-top:8px">' + t('快捷键') + '</div><div class="shortcuts">'
+    + [['PARTY', '队伍'], ['BAG', '背包'], ['MAP', '地图'], ['DEX', '图鉴'], ['GUIDE', '攻略'], ['BOXES', '电脑盒子']]
+      .map(([id, label]) => '<button data-tab="' + id + '">' + t(label) + '</button>').join('')
+    + '</div>';
+  return h;
+}
+
+function moreHtml() {
+  let h = '<div class="row">' + t('更多') + '</div><div class="shortcuts">';
+  for (const [id, label] of moreTabs()) h += '<button data-tab="' + id + '">' + t(label) + '</button>';
+  h += '<button data-settings="1">' + t('设置') + '</button></div>';
+  return h;
+}
+
+function wireCompanionTabs() {
+  document.querySelectorAll('#companion [data-tab]').forEach(b => b.addEventListener('click', () => {
+    if (b.disabled) return;
+    selectedTab = b.dataset.tab;
+    renderCompanion();
+  }));
+  document.querySelectorAll('#companion [data-settings]').forEach(b => b.addEventListener('click', () => openSettings()));
+}
+
+function mapPanelHtml(map) {
+  let h = '<div class="row">' + t('地图') + ' <b>' + (map && map.name ? map.name : '') + '</b></div>';
+  h += regionMapHtml(map ? map.id : -1);
+  return h;
+}
+
+function missionsHtml() {
+  const list = companion.missions ? companion.missions() : null;
+  if (!list) return '<div class="row">' + t('（没有任务表）') + '</div>';
+  if (!list.length) return '<div class="row">' + t('没有已开始的任务') + '</div>';
+  const stateText = { unlocked: '未开始', active: '进行中', reward: '可领奖', done: '已完成' };
+  return '<div class="row">' + t('任务') + ' <span style="color:#6b7280">' + list.length + '</span></div>'
+    + list.map(m => '<div class="mon"><div class="mon-top"><b>' + m.name + '</b><span>'
+      + (stateText[m.state] || m.state) + '</span></div>'
+      + (m.text ? '<div class="mon-hp">' + m.text.slice(0, 140) + '</div>' : '') + '</div>').join('');
+}
+
+function renderCompanion() {
+  // The name filter is a live input; a sample's re-render would take the caret away mid-word.
+  if (document.activeElement && document.activeElement.id === 'dexname') return;
+  try {
+    const btNow = companion.battle();
+    const inBattle = !!(btNow && (btNow.you || btNow.foe));
+    if (inBattle && !battleWas) selectedTab = 'BATTLE';
+    if (!inBattle) {
+      battleWas = false;
+      if (selectedTab === 'BATTLE') selectedTab = 'HOME';
+    }
+    if (inBattle && selectedTab === 'BATTLE') { battleWas = true; renderBattle(btNow); return; }
+    battleWas = inBattle;
+    const p = companion.party();
+    const m = companion.money();
+    const map = companion.mapSection();
+    const bt = companion.battle();
+    let html = '<h2>伴侣</h2>' + tabBarHtml(selectedTab, inBattle);
+    const gameName = detected && detected.name
+      ? ((detected.chinese && detected.name === 'polishedcrystal') ? '抛光水晶' : (GAME_ZH[detected.name] || detected.name))
+      : (platform === 1 ? 'Game Boy' : '未识别');
+    html += '<div class="row">游戏 <b>' + gameName + '</b>'
+      + (detected && detected.guessed ? ' <span style="color:#ffcf6e">（按游戏代码猜的）</span>' : '')
+      + '</div>';
+    if (romCheck) html += '<div class="row">' + t('ROM 检查') + ' <b class="'
+      + (romCheck.status === 'supported' ? 'ok' : romCheck.status === 'partial' ? 'partial' : 'bad') + '">'
+      + statusText(romCheck) + '</b></div>';
+    html += '<div class="row">金钱 <b>' + (m == null ? '?' : m) + '</b>';
+    if (map) html += ' · 地图 <b>' + (map.name || ('0x' + map.id.toString(16))) + '</b>';
+    if (bt) html += ' · <b>' + (bt.trainer ? '训练家战' : '战斗中') + '</b>';
+    html += '</div>';
+    if (selectedTab === 'PARTY') {
+    html += '<div class="row" style="margin-top:6px">队伍</div>';
+    if (!p.length) html += '<div class="row">（没有读到队伍）</div>';
+    p.forEach((mon, i) => {
+      const pct = mon.maxHp ? Math.max(0, Math.min(100, Math.round(mon.hp * 100 / mon.maxHp))) : 0;
+      const color = pct > 50 ? '#6ee7a0' : pct > 20 ? '#ffcf6e' : '#ff7a7a';
+      html += '<div class="mon' + (openMon === i ? ' open' : '') + '" data-i="' + i + '">'
+        + '<div class="mon-top"><b>' + mon.name + '</b><span>Lv' + mon.level + '</span></div>'
+        + '<div class="bar"><i style="width:' + pct + '%;background:' + color + '"></i></div>'
+        + '<div class="mon-hp">' + mon.hp + ' / ' + mon.maxHp + '</div>'
+        + (openMon === i ? monDetailHtml(mon) + takeButtonHtml(i)
+          + (companion.depositToBox && companion.addr && companion.addr.boxes ? '<button data-deposit="' + i + '">' + t('存入电脑') + '</button>' : '') : '')
+        + '</div>';
+    });
+    }
+    if ((selectedTab === 'PARTY' || selectedTab === 'BOXES') && itemMsg) html += '<div class="row" style="color:#ffcf6e">' + itemMsg + '</div>';
+    const bg = selectedTab === 'BAG' ? companion.bag() : [];
+    if (selectedTab === 'BAG') {
+    if (bg.length) {
+      if (bagPocket >= bg.length) bagPocket = 0;
+      const cur = bg[bagPocket];
+      const sortLabel = { id: '编号', name: '名字', qty: '数量' }[bagSort] || '编号';
+      html += '<div class="bag-head"><div class="row" style="margin-top:8px">背包 <span style="color:#6b7280">'
+        + cur.items.length + '/' + cur.capacity + '</span></div><div>'
+        + '<button id="bagsort">排序：' + sortLabel + '</button> '
+        + '<button id="bagfav" class="' + (bagFavOnly ? 'on' : '') + '">★ 收藏</button></div></div>';
+      const left = companion.repelLeft ? companion.repelLeft() : 0;
+      if (left) html += '<div class="bag-left">驱虫喷雾还剩 ' + left + ' 步</div>';
+      html += '<div class="bag-tabs">'
+        + bg.map((p, i) => '<button class="' + (i === bagPocket ? 'on' : '') + '" data-bag="' + i + '">'
+          + ((tables.zh && tables.zh.pockets && tables.zh.pockets[p.name]) || p.name)
+          + '</button>').join('') + '</div>';
+      let items = cur.items.slice();
+      if (bagFavOnly) items = items.filter(x => bagFav.has(x.id));
+      items.sort((a, b) => bagSort === 'name' ? a.name.localeCompare(b.name)
+        : bagSort === 'qty' ? b.qty - a.qty || a.id - b.id
+        : a.id - b.id);
+      if (!items.length) {
+        html += '<div class="row">（空）</div>';
+      } else {
+        html += '<div class="bag-list">';
+        for (const it of items) {
+          html += '<div class="bag-item' + (openItem === it.id ? ' open' : '') + '" data-item="' + it.id + '">'
+            + '<span class="fav' + (bagFav.has(it.id) ? ' on' : '') + '" data-fav="' + it.id + '">★</span>'
+            + '<b>' + it.name + '</b><span>×' + it.qty + '</span></div>';
+        }
+        html += '</div>';
+        const sel = items.find(x => x.id === openItem);
+        if (sel) {
+          const usage = companion.itemUsage ? companion.itemUsage(sel.id) : { use: false, give: false };
+          html += '<div class="bag-detail"><div class="kv"><span>数量</span><b>' + sel.qty + '</b></div>'
+            + '<div class="kv"><span>编号</span><b>#' + sel.id + '</b></div>'
+            + (companion.canUse(sel.id) ? '<button id="useitem">' + t('使用') + '</button>' : '')
+            + (!companion.canUse(sel.id) && usage.use ? '<button data-pick="use">' + t('使用') + '</button>' : '')
+            + (usage.give ? '<button data-pick="give">' + t('给予') + '</button>' : '')
+            + tmRowHtml(sel.id)
+            + (bagMsg ? '<div class="bag-msg">' + bagMsg + '</div>' : '')
+            + (itemMsg ? '<div class="bag-msg">' + itemMsg + '</div>' : '')
+            + '</div>';
+        }
+        html += itemPickHtml(p);
+      }
+    }
+    }
+    if (selectedTab === 'HOME') html += homeHtml(p, m, map, bt);
+    if (selectedTab === 'MAP') html += mapPanelHtml(map);
+    if (selectedTab === 'DEX') html += dexHtml();
+    if (selectedTab === 'GUIDE') html += guideHtml();
+    if (selectedTab === 'CARD') html += cardHtml();
+    if (selectedTab === 'BOXES') html += boxesHtml();
+    if (selectedTab === 'STATES') html += statesHtml();
+    if (selectedTab === 'MISSIONS') html += missionsHtml();
+    if (selectedTab === 'MORE') html += moreHtml();
+    document.getElementById('companion').innerHTML = html;
+    wireCompanionTabs();
+    renderHud();
+    const bagSortBtn = document.getElementById('bagsort');
+    if (bagSortBtn) bagSortBtn.addEventListener('click', () => {
+      bagSort = bagSort === 'id' ? 'name' : bagSort === 'name' ? 'qty' : 'id';
+      try { localStorage.setItem('pd-bag-sort', bagSort); } catch (e) {}
+      renderCompanion();
+    });
+    const useBtn = document.getElementById('useitem');
+    if (useBtn) useBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const cur2 = companion.bag()[bagPocket];
+      const it = cur2 && cur2.items.find(x => x.id === openItem);
+      if (!it) return;
+      const r = companion.useRepel(it.id);
+      bagMsg = r.ok ? ('用了 ' + it.name + '：' + r.steps + ' 步') : ('不能现在用：' + r.why);
+      renderCompanion();
+    });
+    const bagFavBtn = document.getElementById('bagfav');
+    if (bagFavBtn) bagFavBtn.addEventListener('click', () => {
+      bagFavOnly = !bagFavOnly;
+      renderCompanion();
+    });
+    const setSpeed = (v) => { speed = v; setSetting('speed', v, currentCrc()); renderCompanion(); };
+    for (const [id, v] of [['sphalf', 0.5], ['sp1', 1], ['sp2', 2], ['sp4', 4]]) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', () => setSpeed(v));
+    }
+    const rewind = document.getElementById('rewind');
+    if (rewind) {
+      const on = e => { e.preventDefault(); call('pk_api_set_rewind', 'null', ['number'], [600], undefined);
+        call('pk_api_set_rewinding', 'null', ['number'], [1], undefined); };
+      const off = e => { e.preventDefault(); call('pk_api_set_rewinding', 'null', ['number'], [0], undefined); };
+      rewind.addEventListener('pointerdown', on);
+      rewind.addEventListener('pointerup', off);
+      rewind.addEventListener('pointercancel', off);
+      rewind.addEventListener('pointerleave', off);
+    }
+    const stateSave = document.getElementById('statesave');
+    if (stateSave) stateSave.addEventListener('click', async () => {
+      stateMsg = '存档中…'; renderCompanion();
+      stateMsg = await saveStateNow();
+      renderCompanion();
+    });
+    const stateLoad = document.getElementById('stateload');
+    if (stateLoad) stateLoad.addEventListener('click', async () => {
+      stateMsg = '读档中…'; renderCompanion();
+      stateMsg = await loadStateNow();
+      renderCompanion();
+    });
+    const boxPrev = document.getElementById('boxprev');
+    if (boxPrev) boxPrev.addEventListener('click', () => { boxSel = (boxSel + 13) % 14; renderCompanion(); });
+    const boxNext = document.getElementById('boxnext');
+    if (boxNext) boxNext.addEventListener('click', () => { boxSel = (boxSel + 1) % 14; renderCompanion(); });
+    const dexSelEl = document.getElementById('dexsel');
+    if (dexSelEl) dexSelEl.addEventListener('change', () => { dexSel = Number(dexSelEl.value); renderCompanion(); });
+    document.querySelectorAll('#companion [data-guidepage]').forEach(el => {
+      el.addEventListener('click', () => { guidePage = el.dataset.guidepage; renderCompanion(); });
+    });
+    document.querySelectorAll('#companion [data-guide]').forEach(el => {
+      el.addEventListener('click', () => {
+        const k = el.dataset.guide;
+        guideStage[k] = ((guideStage[k] || 0) + 1) % 3;
+        renderCompanion();
+      });
+    });
+    const dexRegionBtn = document.getElementById('dexregion');
+    if (dexRegionBtn) dexRegionBtn.addEventListener('click', () => { dexRegion = !dexRegion; renderCompanion(); });
+    const dexTypeEl = document.getElementById('dextype');
+    if (dexTypeEl) dexTypeEl.addEventListener('change', () => { dexType = Number(dexTypeEl.value); renderCompanion(); });
+    const dexNameEl = document.getElementById('dexname');
+    if (dexNameEl) {
+      dexNameEl.addEventListener('change', () => { dexName = dexNameEl.value.trim(); renderCompanion(); });
+      dexNameEl.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { dexName = dexNameEl.value.trim(); dexNameEl.blur(); renderCompanion(); }
+      });
+    }
+    const dexSortEl = document.getElementById('dexsort');
+    if (dexSortEl) dexSortEl.addEventListener('change', () => { dexSort = dexSortEl.value; renderCompanion(); });
+    const dexHoldEl = document.getElementById('dexhold');
+    if (dexHoldEl) dexHoldEl.addEventListener('change', () => { dexHold = dexHoldEl.checked; renderCompanion(); });
+    translateDom(document.getElementById('companion'));
+    drawRegionMap();
+    wireRegionMap();
+    document.querySelectorAll('#companion .bag-tabs button').forEach(el => {
+      el.addEventListener('click', () => {
+        bagPocket = Number(el.dataset.bag);
+        openItem = 0;
+        renderCompanion();
+      });
+    });
+    document.querySelectorAll('#companion .bag-item [data-fav]').forEach(el => {
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        const id = Number(el.dataset.fav);
+        if (bagFav.has(id)) bagFav.delete(id); else bagFav.add(id);
+        try { localStorage.setItem(favKey(), JSON.stringify([...bagFav])); } catch (err) {}
+        renderCompanion();
+      });
+    });
+    document.querySelectorAll('#companion .bag-item').forEach(el => {
+      el.addEventListener('click', () => {
+        if (el.dataset.item == null) return;
+        const id = Number(el.dataset.item);
+        openItem = openItem === id ? 0 : id;
+        renderCompanion();
+      });
+    });
+    document.querySelectorAll('#companion [data-pick]').forEach(el => {
+      el.addEventListener('click', e => { e.stopPropagation(); startItemPick(openItem, el.dataset.pick === 'give'); });
+    });
+    document.querySelectorAll('#companion [data-pickslot]').forEach(el => {
+      el.addEventListener('click', e => { e.stopPropagation(); pickItemSlot(Number(el.dataset.pickslot)); });
+    });
+    document.querySelectorAll('#companion [data-pickmove]').forEach(el => {
+      el.addEventListener('click', e => { e.stopPropagation(); pickItemMove(Number(el.dataset.pickmove)); });
+    });
+    document.querySelectorAll('#companion [data-deposit]').forEach(el => {
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        const i = Number(el.dataset.deposit);
+        const p3 = companion.party()[i];
+        if (p3) finishItem(companion.depositToBox(i, p3.personality, boxSel));
+      });
+    });
+    document.querySelectorAll('#companion [data-withdraw]').forEach(el => {
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        const slot = Number(el.dataset.withdraw);
+        const b2 = companion.pcBoxes(boxSel);
+        const m = b2 && b2.mons.find(x => x.slot === slot);
+        if (m) finishItem(companion.withdrawFromBox(boxSel, slot, m.personality));
+      });
+    });
+    document.querySelectorAll('#companion [data-take]').forEach(el => {
+      el.addEventListener('click', e => {
+        e.stopPropagation();
+        const slot = Number(el.dataset.take);
+        const p2 = companion.party()[slot];
+        if (!p2) return;
+        finishItem(companion.takeItemFromMon(slot, p2.personality));
+      });
+    });
+    const pickCancel = document.getElementById('itempickcancel');
+    if (pickCancel) pickCancel.addEventListener('click', () => { itemPick = null; itemMsg = ''; renderCompanion(); });
+    document.querySelectorAll('#companion .mon').forEach(el => {
+      el.addEventListener('click', () => {
+        const i = Number(el.dataset.i);
+        if (selectedTab === 'HOME') selectedTab = 'PARTY';
+        openMon = openMon === i ? -1 : i;
+        renderCompanion();
+      });
+    });
+  } catch (e) { /* the game may be mid-load */ }
+}
+window.renderCompanion = renderCompanion;
+
+// 输入
+function bitsFrom(e) {
+  switch (e.key) {
+    case 'ArrowUp': return KEY.UP;
+    case 'ArrowDown': return KEY.DOWN;
+    case 'ArrowLeft': return KEY.LEFT;
+    case 'ArrowRight': return KEY.RIGHT;
+    case 'x': case 'X': return KEY.A;
+    case 'z': case 'Z': return KEY.B;
+    case 'Enter': return KEY.START;
+    case 'Shift': return KEY.SELECT;
+    case 'a': case 'A': return KEY.L;
+    case 's': case 'S': return KEY.R;
+    default: return 0;
+  }
+}
+window.addEventListener('keydown', e => {
+  const b = bitsFrom(e);
+  if (b) { keys |= b; M && M.ccall('pk_api_set_keys', 'null', ['number'], [keys]); e.preventDefault(); }
+  if (e.code === 'Space') { fastForward = true; e.preventDefault(); }
+});
+window.addEventListener('keyup', e => {
+  const b = bitsFrom(e);
+  if (b) { keys &= ~b; M && M.ccall('pk_api_set_keys', 'null', ['number'], [keys]); e.preventDefault(); }
+  if (e.code === 'Space') { fastForward = false; e.preventDefault(); }
+});
+
+// 触屏：按住 = 按住那个键，松开 = 松开；一边一个手指。粗指针设备（手机 / 平板）自动出现，
+// 桌面可以在侧栏打开它试。
+const pad = document.getElementById('pad');
+function showPad(on) { pad.classList.toggle('on', !!on); }
+// on a phone / tablet it comes up with the game (not over the ROM picker); a desktop can ask for it
+const padWanted = () => {
+  const p = getSetting('pad', currentCrc());
+  return p === 'on' || (p === 'auto' && matchMedia('(pointer: coarse)').matches);
+};
+
+function sendKeys() { if (M) M.ccall('pk_api_set_keys', 'null', ['number'], [keys]); }
+pad.querySelectorAll('button').forEach(b => {
+  const bit = Number(b.dataset.k) || 0;
+  const isFf = b.dataset.ff === '1';
+  const down = e => {
+    e.preventDefault();
+    try { b.setPointerCapture(e.pointerId); } catch (err) {}
+    if (isFf) { fastForward = true; return; }
+    keys |= bit; sendKeys();
+  };
+  const up = e => {
+    e.preventDefault();
+    if (isFf) { fastForward = false; return; }
+    keys &= ~bit; sendKeys();
+  };
+  b.addEventListener('pointerdown', down);
+  b.addEventListener('pointerup', up);
+  b.addEventListener('pointercancel', up);
+  b.addEventListener('lostpointercapture', up);
+});
+
+// 简单自适应：canvas 放大到能放下的最大整数倍
+function applyLook() {
+  const crc = currentCrc();
+  const go = k => getSetting(k, crc);
+  document.body.dataset.theme = go('theme') === 'light' ? 'light' : 'dark';
+  document.body.dataset.font = go('font') || 'mono';
+  document.body.dataset.size = go('size') || 'normal';
+  if (platform === 1 && detected && detected.gen1) document.body.dataset.gen1 = '1';
+  else delete document.body.dataset.gen1;
+  const filter = go('filter') || 'none';
+  const fx = document.getElementById('screenfx');
+  if (fx) fx.className = filter === 'none' ? '' : 'fx-' + filter;
+  canvas.style.imageRendering = go('smoothing') === 'smooth' ? 'auto' : 'pixelated';
+  canvas.style.filter = go('colors') === 'on' ? 'saturate(1.35) contrast(1.06) brightness(1.02)' : '';
+  const stage = document.getElementById('stage');
+  if (stage) stage.classList.toggle('framed', go('frame') === 'on');
+  placeFx();
+}
+
+function placeFx() {
+  const fx = document.getElementById('screenfx'), stage = document.getElementById('stage');
+  if (!fx || !stage) return;
+  const s = stage.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+  fx.style.left = (c.left - s.left) + 'px';
+  fx.style.top = (c.top - s.top) + 'px';
+  fx.style.width = c.width + 'px';
+  fx.style.height = c.height + 'px';
+}
+
+async function loadSkins() {
+  try { skinList = await listSkins(); } catch (e) { skinList = []; }
+}
+
+async function importSkin(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const parsed = await readDeltaskin(bytes, innerWidth > innerHeight);   // validates (and refuses a PDF with the reason)
+  const id = parsed.identifier || ('skin-' + Date.now());
+  await putSkin(id, parsed.name, bytes);
+  await loadSkins();
+  skinMsg = '';
+  setSetting('skin', id);
+  await applySkinById(id);
+  renderSettings();
+}
+
+async function applySkinById(id) {
+  if (!id) { clearSkin(); return; }
+  try {
+    const rec = await getSkin(id);
+    if (!rec) { clearSkin(); return; }
+    skin = await readDeltaskin(rec.bytes, innerWidth > innerHeight);
+    skin.id = id;
+    skinMsg = '';
+    renderSkin();
+  } catch (e) {
+    skin = null; clearSkin(); skinMsg = String(e.message || e);
+  }
+}
+
+function renderSkin() {
+  const stage = document.getElementById('stage');
+  if (!skin || !stage) return;
+  if (!skinLayer) {
+    skinLayer = document.createElement('div');
+    skinLayer.id = 'skinlayer';
+    skinImg = document.createElement('img');
+    skinLayer.appendChild(skinImg);
+    stage.insertBefore(skinLayer, canvas);
+  }
+  if (!skinTouch) {
+    skinTouch = document.createElement('div');
+    skinTouch.id = 'skintouch';
+    stage.appendChild(skinTouch);
+  }
+  if (skinUrl) URL.revokeObjectURL(skinUrl);
+  skinUrl = URL.createObjectURL(new Blob([skin.asset], { type: 'image/png' }));
+  skinImg.src = skinUrl;
+  window.__skin = skin;
+  applySkinLayout();
+}
+
+function skinInputs(inputs) {
+  const names = [];
+  if (Array.isArray(inputs)) names.push(...inputs);
+  else if (inputs && typeof inputs === 'object') names.push(...Object.values(inputs));
+  let bits = 0;
+  for (const n of names) { const b = SKIN_BITS[String(n).toLowerCase()]; if (b) bits |= b; }
+  return bits;
+}
+
+function applySkinLayout() {
+  if (!skin || !skinLayer) return;
+  const stage = document.getElementById('stage');
+  const W = Math.max(1, stage.clientWidth), H = Math.max(1, stage.clientHeight);
+  const mw = skin.mapping.w || 240, mh = skin.mapping.h || 160;
+  const scale = Math.min(W / mw, H / mh);
+  const lw = mw * scale, lh = mh * scale;
+  const left = (W - lw) / 2, top = (H - lh) / 2;
+  Object.assign(skinLayer.style, { left: left + 'px', top: top + 'px', width: lw + 'px', height: lh + 'px' });
+  const scr = skin.screen || { x: (mw - 240) / 2, y: (mh - 160) / 2, w: 240, h: 160 };
+  Object.assign(canvas.style, {
+    position: 'absolute',
+    left: (left + scr.x * scale) + 'px', top: (top + scr.y * scale) + 'px',
+    width: (scr.w * scale) + 'px', height: (scr.h * scale) + 'px',
+  });
+  skinTouch.innerHTML = '';
+  for (const it of skin.items) {
+    const bits = skinInputs(it.inputs);
+    if (!bits) continue;
+    const z = document.createElement('div');
+    z.className = 'zone';
+    Object.assign(z.style, { left: (left + it.frame.x * scale) + 'px', top: (top + it.frame.y * scale) + 'px',
+      width: (it.frame.w * scale) + 'px', height: (it.frame.h * scale) + 'px' });
+    const down = e => { e.preventDefault(); keys |= bits; sendKeys(); z.setPointerCapture && z.setPointerCapture(e.pointerId); };
+    const up = e => { keys &= ~bits; sendKeys(); };
+    z.addEventListener('pointerdown', down);
+    z.addEventListener('pointerup', up);
+    z.addEventListener('pointercancel', up);
+    z.addEventListener('lostpointercapture', up);
+    skinTouch.appendChild(z);
+  }
+  placeFx();
+}
+
+function clearSkin() {
+  if (skinLayer) { skinLayer.remove(); skinLayer = null; skinImg = null; }
+  if (skinTouch) { skinTouch.remove(); skinTouch = null; }
+  if (skinUrl) { URL.revokeObjectURL(skinUrl); skinUrl = null; }
+  skin = null;
+  Object.assign(canvas.style, { position: '', left: '', top: '', width: '', height: '' });
+  fit();
+}
+
+function fit() {
+  if (skin && skinLayer) { applySkinLayout(); return; }
+  const stage = document.getElementById('stage');
+  if (aspect === 'stretch') {
+    canvas.style.width = Math.max(1, stage.clientWidth) + 'px';
+    canvas.style.height = Math.max(1, stage.clientHeight) + 'px';
+    placeFx();
+    return;
+  }
+  const W = canvas.width || 240, H = canvas.height || 160;
+  const maxW = Math.max(W, stage.clientWidth - 20), maxH = Math.max(H, stage.clientHeight - 20);
+  const scale = Math.max(0.5, Math.floor(Math.min(maxW / W, maxH / H) * 2) / 2);
+  canvas.style.width = (W * scale) + 'px';
+  canvas.style.height = (H * scale) + 'px';
+  placeFx();
+}
+window.addEventListener('resize', fit); setTimeout(fit, 50);
+
+// 音频：ScriptProcessor 从 pk_api_audio 取 PCM
+// 声音：核每帧给一段（pk_api_audio 是"上一帧"，约 800 个立体声样本），而音频回调每
+// 2048 帧才来一次，所以先堆进环形缓冲，回调再从缓冲里取——直接读"上一帧"只有 1/3 的数据，
+// 听起来就是没声 / 断续。
+let audioCtx = null, audioNode = null, cntPtr = 0, audioCallbacks = 0;
+const RING = 48000 * 2 * 4;            // 4 s of interleaved stereo, int16
+const ring = new Int16Array(RING);
+let ringPos = 0, ringLen = 0;
+
+function pushAudio() {
+  if (!M) return;
+  if (!cntPtr) cntPtr = M._malloc(4);
+  const p = M.ccall('pk_api_audio', 'number', ['number'], [cntPtr]);
+  const n = M.HEAP32[cntPtr >> 2];
+  if (!p || n <= 0) return;
+  const src = new Int16Array(M.HEAP16.buffer, p, n);
+  // Keep at most a quarter second queued: fast forward makes more than is played.
+  const maxLen = audioCtx ? Math.round(audioCtx.sampleRate * 2 * 0.25) : 24000;
+  if (ringLen + n > maxLen) {
+    const drop = ringLen + n - maxLen;
+    ringPos = (ringPos + drop) % RING;
+    ringLen -= drop;
+  }
+  const at = ringPos + ringLen;
+  for (let i = 0; i < n; i++) ring[(at + i) % RING] = src[i];
+  ringLen += n;
+}
+
+function startAudio() {
+  if (audioCtx) { wakeAudio(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try { audioCtx = new AC({ sampleRate: 48000 }); } catch (e) { audioCtx = new AC(); }
+  // The core resamples to whatever the device gives us (48 kHz normally).
+  if (M) call('pk_api_set_audio_rate', 'null', ['number'], [audioCtx.sampleRate], undefined);
+  // 1 input channel: iOS / Safari have been seen to leave a 0-input processor silent.
+  audioNode = audioCtx.createScriptProcessor(4096, 1, 2);
+  audioNode.onaudioprocess = ev => {
+    audioCallbacks++;
+    const left = ev.outputBuffer.getChannelData(0);
+    const right = ev.outputBuffer.getChannelData(1);
+    const n = Math.min(left.length, ringLen >> 1);
+    for (let i = 0; i < n; i++) {
+      left[i] = ring[ringPos] / 32768;
+      right[i] = ring[(ringPos + 1) % RING] / 32768;
+      ringPos = (ringPos + 2) % RING;
+    }
+    ringLen -= n * 2;
+    for (let i = n; i < left.length; i++) { left[i] = 0; right[i] = 0; }
+  };
+  audioNode.connect(audioCtx.destination);
+  try { const p = audioCtx.resume?.(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+}
+
+// Safari keeps a context suspended until a gesture reaches it: nudge it on every frame while it's not running.
+function wakeAudio() {
+  if (audioCtx && audioCtx.state !== 'running') try { const p = audioCtx.resume?.(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+}
+// Probe hooks.
+window.__keys = () => keys;
+window.__tap = (bit, ms) => tapKey(bit, ms);
+window.__state = { save: () => saveStateNow(), load: () => loadStateNow() };
+
+// M1: settings and the continue prompt
+document.getElementById('settingsbtn').addEventListener('click', openSettings);
+document.getElementById('settingsclose').addEventListener('click', e => { e.preventDefault(); document.getElementById('settingsmodal').classList.remove('on'); });
+document.getElementById('settingsmodal').addEventListener('click', e => { if (e.target.id === 'settingsmodal') e.target.classList.remove('on'); });
+document.getElementById('continueyes').addEventListener('click', async () => {
+  document.getElementById('continuemodal').classList.remove('on');
+  const msg = await loadStateNow(); stateMsg = msg; renderCompanion();
+});
+document.getElementById('continueno').addEventListener('click', async () => {
+  document.getElementById('continuemodal').classList.remove('on');
+  await deleteMeta('last-' + currentCrc());
+  lastSession = null;
+});
+window.__m1 = {
+  save: () => storeCurrentSave(false),
+  list: () => listSaves(currentCrc()),
+  check: () => romCheck,
+  settings: () => getSetting('language'),
+  snapshot: () => autoSnapshot(),
+  offer: () => maybeOfferContinue(),
+  bytes: () => { const b = readMemSave(); return b ? b.length : 0; },
+  meta: () => getMeta('last-' + currentCrc()),
+  speed: () => speed,
+  aspect: () => aspect,
+  pad: () => pad.classList.contains('on'),
+  saveDirty: () => hasFn('pk_api_save_dirty'),
+  kotlin: () => window.__kotlinCore || null,
+};
+window.__padShown = () => document.getElementById('pad').classList.contains('on');
+// Probe hook: what the page is feeding the speakers (the headless checks read it).
+window.__audioStats = () => {
+  let peak = 0;
+  const n = Math.min(ringLen, 4096);
+  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(ring[(ringPos + i) % RING]));
+  return { len: ringLen, peak, rate: audioCtx ? audioCtx.sampleRate : 0, state: audioCtx ? audioCtx.state : 'none',
+    callbacks: audioCallbacks };
+};
+document.addEventListener('pointerdown', () => wakeAudio());
+document.addEventListener('keydown', () => wakeAudio());
+</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=29').catch(() => {});
+</script>
+</html>
