@@ -236,14 +236,20 @@
     --pd-shadow: #C4C8D9;
     --pd-blue: #577DCD;
     --pd-blue2: #7A9FEB;
+    /* Default theme: POKéDAISY (id 8) tokens from the app's Theme.kt - never the December captures' seasonal skin. */
+    --pd-red: #CB0707;
+    --pd-red-night: #FF6A5C;
+    --pd-page: #F7F6FB;
   }
+  body { accent-color: var(--pd-red); }
   html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #000; }
   #shell { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; overflow: hidden; background: #000; z-index: 0; }
   #stage { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; padding: 0; display: block; background: #000; overflow: hidden; z-index: 1; box-sizing: border-box; }
   #stage canvas { position: absolute; left: 0; top: 0; display: block; background: #000; }
   #stage.framed canvas { border: 0; border-radius: 0; box-shadow: none; }
-  #pick { position: fixed; inset: 0; z-index: 90; background: rgba(11,13,18,.96); overflow: auto;
-    padding: 24px 16px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  /* The picker sits at the top level (outside #stage's stacking context) so it covers the whole Game Screen. */
+  #pick { position: fixed; inset: 0; z-index: 90; background: rgba(11,13,18,.99); overflow: auto; box-sizing: border-box;
+    padding: calc(24px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); }
   #hud { position: absolute; left: 8px; top: 6px; font-size: calc(var(--u) * 8); color: rgba(230,235,243,.65); z-index: 5; }
   #soundtip { bottom: 10px; font-size: calc(var(--u) * 8); }
   #hudoverlay { left: calc(var(--u) * 6); top: calc(var(--u) * 14); max-width: 50%; }
@@ -389,14 +395,6 @@
     <div id="hudoverlay"></div>
     <div id="quickmenu"></div>
     <div id="soundtip">点一下画面开启声音</div>
-    <div id="pick">
-      <h1>PokeDaisy Web</h1>
-      <p>选 ROM（.gba / .gbc）和存档（.sav / .srm，可选）。全部在本机读，不上传。<br>先选存档再选 ROM，或者玩着换存档也行。</p>
-      <input type="file" id="rom" accept=".gba,.gbc,.gb">
-      <input type="file" id="save" accept=".sav,.srm,.dsv">
-      <div id="romcheck"></div>
-      <p id="status"></p>
-    </div>
   </div>
   <div id="pad" aria-label="触屏手柄"></div>
   <div id="grip" aria-label="调整伴侣面板"><i class="gripvis"><span></span></i></div>
@@ -432,6 +430,14 @@
     <div id="companion"></div>
   </div>
 </div>
+    <div id="pick">
+      <h1>PokeDaisy Web</h1>
+      <p>选 ROM（.gba / .gbc）和存档（.sav / .srm，可选）。全部在本机读，不上传。<br>先选存档再选 ROM，或者玩着换存档也行。</p>
+      <input type="file" id="rom" accept=".gba,.gbc,.gb">
+      <input type="file" id="save" accept=".sav,.srm,.dsv">
+      <div id="romcheck"></div>
+      <p id="status"></p>
+    </div>
 <div id="settingsmodal" class="modal"><div class="card">
   <h3 id="settingstitle">设置 <a href="#" id="settingsclose">关闭</a></h3>
   <div id="settingsbody"></div>
@@ -1103,6 +1109,9 @@ const layoutState = { floating: false, closed: false, ratio: 1080 / 1240, last: 
 // env() is resolved only in computed style on a real element, not when read back from a custom
 // property: a zero-size probe carrying the padding-environment values gives the insets in CSS px.
 function readSafeInsets() {
+  // A test (or a host embedding the page) may supply the insets instead of the environment.
+  const forced = window.__pdSafeInsets;
+  if (forced) return { top: +forced.top || 0, bottom: +forced.bottom || 0, left: +forced.left || 0, right: +forced.right || 0 };
   let p = document.getElementById('safeprobe');
   if (!p) {
     p = document.createElement('div'); p.id = 'safeprobe'; p.setAttribute('aria-hidden', 'true');
@@ -1125,9 +1134,13 @@ function layoutForScreen() {
   if (!shell || !stage || !pad) return;
   const dpr = window.devicePixelRatio || 1;
   const vv = window.visualViewport;
-  const wCss = Math.max(1, Math.round(vv ? vv.width : innerWidth));
-  const hCss = Math.max(1, Math.round(vv ? vv.height : innerHeight));
   const ins = readSafeInsets();
+  const vw = Math.max(1, Math.round(vv ? vv.width : innerWidth));
+  const hCss = Math.max(1, Math.round(vv ? vv.height : innerHeight));
+  // Left / right safe areas (a phone's notch or rounded corner turned sideways) inset the whole
+  // Game Screen horizontally; up / down insets are passed to layout.js, which shifts every frame.
+  shell.style.left = ins.left + 'px'; shell.style.right = ins.right + 'px'; shell.style.width = 'auto';
+  const wCss = Math.max(1, vw - Math.round(ins.left) - Math.round(ins.right));
   const wide = aspect === 'expand' && wideAvailable;
   const gameBoy = platform === 1;
   const lay = computeLayout({ wCss, hCss, dpr, safeTop: ins.top, safeBottom: ins.bottom,
@@ -1356,9 +1369,7 @@ if (floatClose) floatClose.addEventListener('click', () => {
     if (!drag || e.pointerId !== drag.id) return;
     const lay = layoutState.last;
     if (!lay || lay.form !== 'portrait') return;
-    const vv = window.visualViewport;
-    const wCss = Math.max(1, Math.round(vv ? vv.width : innerWidth));
-    const hCss = Math.max(1, Math.round(vv ? vv.height : innerHeight));
+    const wCss = lay.css.w, hCss = lay.css.h;
     const gameBottom = lay.css.game[3];
     // The touch pad's own height (naturalHeight) is fixed; the strip it sits in shrinks with the companion.
     const padStrip = Math.min(lay.css.padStrip || 0, Math.floor(hCss / 3));
