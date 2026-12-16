@@ -1,7 +1,7 @@
 // P4: cache the app shell (not ROMs or saves: those are the player's own files).
-const CACHE = 'pokedaisy-web-v29';
+const CACHE = 'pokedaisy-web-v30';
 const SHELL = [
-  './player.html', './pk_web.js', './pk_web.wasm', './companion.js', './besteffort.js', './skins.js', './skinstore.js', './vendor/pdfjs/pdf.min.mjs', './vendor/pdfjs/pdf.worker.min.mjs', './shared-js.js', './shared-js-stdlib.js',
+  './player.html', './pk_web.js', './pk_web.wasm', './companion.js', './besteffort.js', './skins.js', './skinstore.js', './vendor/pdfjs/pdf.min.mjs', './vendor/pdfjs/pdf.worker.min.mjs', './shared-js.js', './shared-js-stdlib.js', './layout.js',
   './store.js', './settings.js', './i18n.js', './romcheck.js', './manifest.json', './icon.svg',
   // the companion's name tables: a game works offline the first time it is played
   './data/species-emerald.json', './data/species-wishes.json', './data/species-teamrocket.json',
@@ -46,10 +46,10 @@ self.addEventListener('fetch', e => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
       return res;
-    }).catch(() => caches.match(e.request)));
+    }).catch(() => caches.match(e.request, { ignoreSearch: true })));
     return;
   }
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(res => {
     const copy = res.clone();
     caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
     return res;

@@ -221,39 +221,174 @@
   #skintouch { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
   #skintouch .zone { position: absolute; background: transparent; pointer-events: auto; }
   #skintouch .zone:active { background: rgba(255,255,255,.12); }
+
+  /* ===== v30: PokeDaisy Game Screen layout (pokedaisy-design-spec) ===== */
+  :root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+    --u: 1.5px;
+    --pd-ink: #232B40;
+    --pd-dim: #57627A;
+    --pd-line: #D5DCEA;
+    --pd-card: #FFFFFF;
+    --pd-shadow: #C4C8D9;
+    --pd-blue: #577DCD;
+    --pd-blue2: #7A9FEB;
+  }
+  html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #000; }
+  #shell { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; overflow: hidden; background: #000; z-index: 0; }
+  #stage { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; padding: 0; display: block; background: #000; overflow: hidden; z-index: 1; box-sizing: border-box; }
+  #stage canvas { position: absolute; left: 0; top: 0; display: block; background: #000; }
+  #stage.framed canvas { border: 0; border-radius: 0; box-shadow: none; }
+  #pick { position: fixed; inset: 0; z-index: 90; background: rgba(11,13,18,.96); overflow: auto;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  #hud { position: absolute; left: 8px; top: 6px; font-size: calc(var(--u) * 8); color: rgba(230,235,243,.65); z-index: 5; }
+  #soundtip { bottom: 10px; font-size: calc(var(--u) * 8); }
+  #hudoverlay { left: calc(var(--u) * 6); top: calc(var(--u) * 14); max-width: 50%; }
+  #quickmenu { left: calc(var(--u) * 6); top: calc(var(--u) * 34); z-index: 8; }
+  #scrim { position: absolute; display: none; z-index: 18; background: rgba(0,0,0,.56); pointer-events: none; }
+  .side { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; margin: 0; padding: 0; border: 0; overflow: hidden; z-index: 20;
+    background: linear-gradient(180deg, #D9E3F9 0%, #E4ECFB 48%, #EAF0FC 100%); color: var(--pd-ink);
+    font-family: 'PixelOperator', ui-monospace, Menlo, monospace; font-size: calc(var(--u) * 9.5); line-height: 1.35; }
+  .side::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background: repeating-linear-gradient(45deg, rgba(255,255,255,.22) 0 1px, transparent 1px 7px),
+      radial-gradient(circle at 86% 16%, rgba(233,225,233,.9), transparent 46%); }
+  .side > * { position: relative; z-index: 1; }
+  .side.floating { border-radius: calc(var(--u) * 8); box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+  #floatClose { display: none; }
+  .side.floating #floatClose { display: flex; position: absolute; right: calc(var(--u) * 4); top: calc(var(--u) * 4); z-index: 5;
+    width: calc(var(--u) * 18); height: calc(var(--u) * 18); align-items: center; justify-content: center; border: 2px solid #181818;
+    border-radius: 4px; background: #fff; color: var(--pd-ink); font: 700 calc(var(--u) * 12)/1 'PixelOperator', monospace;
+    box-shadow: 0 2px 0 #9aa3b5; padding: 0; }
+  #companion { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  #compcontent { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: calc(var(--u) * 7) calc(var(--u) * 9);
+    box-sizing: border-box; -webkit-overflow-scrolling: touch; }
+  #compcontent h2 { font-size: calc(var(--u) * 11); color: var(--pd-ink); margin: 0 0 calc(var(--u) * 4); }
+  /* Tab bar: sizes follow --tab, which applyLayout() derives from the viewport (see layoutForScreen). */
+  .tabbar { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: calc(var(--tab) * 0.02);
+    padding: 0 calc(var(--tab) * 0.22) calc(var(--tab) * 0.22); box-sizing: border-box; }
+  #shell[data-form="portrait"] .tabbar { padding: 0 calc(var(--u) * 2.7) calc(var(--u) * 2.7); }
+  .tabbar button { appearance: none; -webkit-appearance: none; box-sizing: border-box; border: 2px solid #181818;
+    border-radius: calc(var(--tab) * 0.13);
+    min-width: 0; flex: 0 1 calc(var(--tab) * 1.52); height: var(--tab); padding: 0 calc(var(--tab) * 0.08);
+    font: 700 calc(var(--tab) * 0.34) / 1 'PixelOperator', ui-monospace, monospace; letter-spacing: 0.02em;
+    color: var(--pd-ink); background: linear-gradient(180deg, #FFFFFF 0%, #F2F3F4 100%);
+    box-shadow: inset 0 2px 0 #fff, inset 0 -2px 0 #cfd4dd, 0 2px 0 #9aa3b5; white-space: nowrap; }
+  .tabbar button.on { color: #fff; background: linear-gradient(180deg, #7A9FEB 0%, #577DCD 100%);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.18), 0 2px 0 #2c4a94; }
+  .tabbar button:disabled { opacity: .45; }
+  .tabbar button[data-tab="HOME"], .tabbar button[data-tab="MORE"], .tabbar button[data-settings] {
+    padding: 0; flex: 0 0 var(--tab); width: var(--tab); font-size: calc(var(--tab) * 0.5); }
+  #compcontent > .homecard { background: #FFFFFF; border: 2px solid var(--pd-line); border-radius: calc(var(--u) * 6);
+    box-shadow: 0 calc(var(--u) * 2) 0 var(--pd-shadow); padding: calc(var(--u) * 5) calc(var(--u) * 6); box-sizing: border-box; }
+  #compcontent .homecard .mon { border-color: #E3E8F2; box-shadow: none; }
+  #compcontent .homecard .mon:first-of-type { margin-top: calc(var(--u) * 3); }
+  #compcontent .row { color: var(--pd-dim); margin: calc(var(--u) * 2) 0; white-space: normal; }
+  #compcontent .row b { color: var(--pd-ink); }
+  #compcontent .mon { background: var(--pd-card); border: 2px solid var(--pd-line); border-radius: 6px; padding: calc(var(--u) * 5) calc(var(--u) * 6); margin: calc(var(--u) * 4) 0;
+    box-shadow: 0 2px 0 var(--pd-shadow); color: var(--pd-ink); cursor: pointer; }
+  #compcontent .mon.open { border-color: var(--pd-blue); }
+  #compcontent .mon-top { display: flex; justify-content: space-between; gap: 6px; font-size: calc(var(--u) * 9.5); }
+  #compcontent .mon-top b { color: var(--pd-ink); }
+  #compcontent .mon-top span { color: var(--pd-dim); margin-left: auto; }
+  #compcontent .bar { height: calc(var(--u) * 4); background: #E3E8F2; border-radius: 2px; margin: calc(var(--u) * 3) 0 calc(var(--u) * 2); overflow: hidden; }
+  #compcontent .bar i { display: block; height: 100%; border-radius: 2px; }
+  #compcontent .mon-hp { color: var(--pd-dim); font-size: calc(var(--u) * 8.5); text-align: right; }
+  #compcontent .mon-detail { border-top: 1px solid var(--pd-line); margin-top: calc(var(--u) * 4); padding-top: calc(var(--u) * 4); }
+  #compcontent .kv { display: flex; justify-content: space-between; gap: 6px; font-size: calc(var(--u) * 8.5); }
+  #compcontent .kv span { color: var(--pd-dim); }
+  #compcontent table.stats { width: 100%; border-collapse: collapse; margin: calc(var(--u) * 3) 0; font-size: calc(var(--u) * 8.5); }
+  #compcontent table.stats th, #compcontent table.stats td { text-align: right; padding: 1px 2px; font-weight: 400; }
+  #compcontent table.stats th:first-child, #compcontent table.stats td:first-child { text-align: left; color: var(--pd-dim); }
+  #compcontent .move { display: flex; justify-content: space-between; gap: 6px; padding: calc(var(--u) * 2) 0; border-bottom: 1px solid var(--pd-line); font-size: calc(var(--u) * 8.5); }
+  #compcontent .move span { color: var(--pd-dim); }
+  #compcontent .move b { color: var(--pd-ink); }
+  #compcontent .bag-tabs { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 3); margin: calc(var(--u) * 3) 0; }
+  #compcontent .bag-tabs button, #compcontent .bag-head button, #compcontent .bag-detail button,
+  #compcontent .shortcuts button, #compcontent .row button, #compcontent .battle-keys button {
+    appearance: none; -webkit-appearance: none; font: 700 calc(var(--u) * 8) / 1 'PixelOperator', ui-monospace, monospace;
+    padding: calc(var(--u) * 3) calc(var(--u) * 5); border: 2px solid #181818; border-radius: 3px; color: var(--pd-ink);
+    background: linear-gradient(180deg, #fff 0%, #F2F3F4 100%); box-shadow: inset 0 1px 0 #fff, 0 1px 0 #9aa3b5; }
+  #compcontent .bag-tabs button.on, #compcontent .shortcuts button.on { color: #fff; background: linear-gradient(180deg, #7A9FEB, #577DCD); }
+  #compcontent .bag-list { border: 2px solid var(--pd-line); border-radius: 6px; background: #fff; overflow: hidden; }
+  #compcontent .bag-item { display: flex; justify-content: space-between; gap: 6px; padding: calc(var(--u) * 3) calc(var(--u) * 5); font-size: calc(var(--u) * 8.5);
+    cursor: pointer; border-bottom: 1px solid var(--pd-line); color: var(--pd-ink); }
+  #compcontent .bag-item:last-child { border-bottom: 0; }
+  #compcontent .bag-item.open { background: #E8EEFC; }
+  #compcontent .bag-item span { color: var(--pd-dim); }
+  #compcontent .bag-detail { font-size: calc(var(--u) * 8.5); margin-top: calc(var(--u) * 3); }
+  #compcontent .bag-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  #compcontent .bag-detail button:disabled { opacity: .5; }
+  #compcontent .bag-msg { margin-top: calc(var(--u) * 3); font-size: calc(var(--u) * 8.5); color: #A05A00; white-space: normal; }
+  #compcontent #regionmap { width: 100%; height: auto; image-rendering: pixelated; display: block; border: 2px solid var(--pd-line); border-radius: 6px; margin-top: calc(var(--u) * 3); background: #0b0d12; }
+  #compcontent #places, #compcontent #dexsel { width: 100%; font: inherit; font-size: calc(var(--u) * 8.5); padding: calc(var(--u) * 3) calc(var(--u) * 4);
+    border-radius: 4px; border: 2px solid var(--pd-line); background: #fff; color: var(--pd-ink); margin-top: calc(var(--u) * 3); box-sizing: border-box; }
+  #compcontent .dex-entry { margin-top: calc(var(--u) * 3); font-size: calc(var(--u) * 8.5); }
+  #compcontent .dex-entry .types { color: var(--pd-blue); }
+  #compcontent .dex-entry table { width: 100%; border-collapse: collapse; }
+  #compcontent .dex-entry td { padding: 1px 2px; }
+  #compcontent .dex-entry td:first-child { color: var(--pd-dim); }
+  #compcontent .shortcuts { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 3); margin-top: calc(var(--u) * 3); }
+  #compcontent .badges span { display: inline-block; padding: 0 calc(var(--u) * 3); border-radius: 3px; background: #E3E9F8; color: #34508f; font-size: calc(var(--u) * 8); margin-right: calc(var(--u) * 3); }
+  #compcontent .bag-left { font-size: calc(var(--u) * 8); color: var(--pd-dim); margin-top: calc(var(--u) * 3); }
+  #compcontent .battle-keys { display: flex; gap: calc(var(--u) * 3); margin-top: calc(var(--u) * 5); flex-wrap: wrap; }
+  #compcontent .bag-detail button, #compcontent .row button { margin-top: calc(var(--u) * 2); }
+  #compcontent .row a { color: var(--pd-blue); }
+  #grip { position: absolute; z-index: 23; display: none; cursor: ns-resize; touch-action: none; background: transparent; }
+  #grip .gripvis { position: absolute; display: flex; align-items: center; justify-content: center; background: #FFFFFF; border-radius: 999px;
+    box-shadow: 0 2px 0 #C4C8D9; }
+  #grip .gripvis span { width: 18%; height: 34%; position: relative; display: block; }
+  #grip .gripvis span::before, #grip .gripvis span::after { content: ''; position: absolute; left: 50%; width: 70%; height: 70%;
+    border-left: 2px solid #41485A; border-top: 2px solid #41485A; transform: translateX(-50%) rotate(45deg); }
+  #grip .gripvis span::before { top: 8%; }
+  #grip .gripvis span::after { bottom: 8%; transform: translateX(-50%) rotate(225deg); }
+  #handles { position: absolute; inset: 0; z-index: 30; pointer-events: none; display: none; }
+  #handles button { position: absolute; pointer-events: auto; box-sizing: border-box; background: #fff; border: 0; border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.35); padding: 0; }
+  #handles button#hClose { background: rgba(255,255,255,.55); }
+  #handles button#hClose:hover, #handles button#hClose:active { background: rgba(255,255,255,.92); }
+  #hUnlock::before { content: ''; position: absolute; left: 50%; top: 50%; width: 34%; height: 28%; transform: translate(-50%, -40%);
+    border: 3px solid #B8860B; border-radius: 3px; box-sizing: border-box; }
+  #hUnlock::after { content: ''; position: absolute; left: 50%; top: 34%; width: 22%; height: 22%; transform: translateX(-50%);
+    border: 3px solid #B8860B; border-bottom: 0; border-radius: 50% 50% 0 0; box-sizing: border-box; }
+  #hClose::before, #hClose::after { content: ''; position: absolute; left: 50%; top: 50%; width: 46%; height: 3px; background: #41485A; border-radius: 2px; }
+  #hClose::before { transform: translate(-50%, -50%) rotate(45deg); }
+  #hClose::after { transform: translate(-50%, -50%) rotate(-45deg); }
+  #showside { position: absolute; inset: auto; display: none; z-index: 31; box-sizing: border-box; background: #fff; border: 0; border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.35); padding: 0; }
+  #showside::before { content: ''; position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; border-left: 3px solid #41485A;
+    border-bottom: 3px solid #41485A; transform: translate(-30%, -50%) rotate(45deg); }
+  #pad { position: absolute; inset: auto; display: none; pointer-events: none; z-index: 15; box-sizing: border-box; padding: 0; margin: 0; }
+  #pad.on { display: block; }
+  #pad .pbtn { position: absolute; pointer-events: auto; touch-action: none; box-sizing: border-box; margin: 0; padding: 0;
+    display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden;
+    border: 2px solid #595959; background: rgba(7,9,12,.72); color: #727375;
+    font-family: 'PixelOperator', ui-monospace, monospace; font-weight: 700; line-height: 1; text-shadow: none; -webkit-tap-highlight-color: transparent; }
+  #pad .pbtn.round { border-radius: 50%; }
+  #pad .pbtn.pill { border-radius: calc(var(--u) * 5); }
+  #pad .pbtn.down, #pad .pbtn:active { background: rgba(38,48,70,.92); color: #dfe3ea; border-color: #9aa3b5; }
+  #pad .pbtn.dpad { border: 0; background: transparent; overflow: visible; }
+  #pad .dpad-ring, #pad .dpad-cross { position: absolute; background: #595959;
+    clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); }
+  #pad .dpad-ring { inset: 0; }
+  #pad .dpad-cross { inset: 3px; background: rgba(7,9,12,.82); }
+  #pad .pbtn.dpad.down .dpad-cross, #pad .pbtn.dpad:active .dpad-cross { background: rgba(38,48,70,.92); }
+  #sidetools { display: none !important; }
+  @media (max-width: 520px) {
+    #pick h1 { font-size: 18px; }
+    #pick p { font-size: 12px; }
+  }
 </style>
 <div id="shell">
   <div id="stage">
     <canvas id="screen" width="240" height="160"></canvas>
     <div id="screenfx"></div>
     <div id="hud"></div>
-    <button id="showside">伴侣</button>
     <div id="hudoverlay"></div>
     <div id="quickmenu"></div>
     <div id="soundtip">点一下画面开启声音</div>
-    <div id="pad">
-      <div class="pad-side">
-        <button class="shoulder" data-k="512">L</button>
-        <div class="cluster">
-          <button class="up" data-k="64">▲</button>
-          <button class="left" data-k="32">◀</button>
-          <button class="down" data-k="128">▼</button>
-          <button class="right" data-k="16">▶</button>
-        </div>
-      </div>
-      <div class="pad-side">
-        <button class="shoulder" data-k="256">R</button>
-        <div class="ab">
-          <button class="b" data-k="2">B</button>
-          <button class="a" data-k="1">A</button>
-        </div>
-        <div class="meta">
-          <button data-k="4">SELECT</button>
-          <button data-k="8">START</button>
-          <button class="ff" data-ff="1">快进</button>
-        </div>
-      </div>
-    </div>
     <div id="pick">
       <h1>PokeDaisy Web</h1>
       <p>选 ROM（.gba / .gbc）和存档（.sav / .srm，可选）。全部在本机读，不上传。<br>先选存档再选 ROM，或者玩着换存档也行。</p>
@@ -263,27 +398,38 @@
       <p id="status"></p>
     </div>
   </div>
+  <div id="pad" aria-label="触屏手柄"></div>
+  <div id="grip" aria-label="调整伴侣面板"><i class="gripvis"><span></span></i></div>
+  <div id="scrim"></div>
+  <div id="handles">
+    <button id="hUnlock" type="button" title="解锁伴侣窗口" aria-label="解锁伴侣窗口"></button>
+    <button id="hClose" type="button" title="收起伴侣" aria-label="收起伴侣"></button>
+  </div>
+  <button id="showside" type="button" title="打开伴侣" aria-label="打开伴侣"></button>
   <div class="side" id="side" style="display:none">
-    <h2>PokeDaisy Web <a href="#" id="hideside">收起</a></h2>
-    <div class="row">版本：<b id="ver">-</b> · <a href="#" id="resetcache" style="color:#9fc1ff">更新/清缓存</a></div>
-    <div id="besteffort" style="display:none"></div>
-    <div class="row">声音：<b id="audiodiag">-</b></div>
-    <div class="row">帧：<b id="fps">0</b></div>
-    <div class="row">速度：<b id="speed">1x</b></div>
+    <button id="floatClose" type="button" title="关闭伴侣" aria-label="关闭伴侣">×</button>
+    <div id="sidetools" hidden>
+      <h2>PokeDaisy Web <a href="#" id="hideside">收起</a></h2>
+      <div class="row">版本：<b id="ver">-</b> · <a href="#" id="resetcache" style="color:#9fc1ff">更新/清缓存</a></div>
+      <div id="besteffort" style="display:none"></div>
+      <div class="row">声音：<b id="audiodiag">-</b></div>
+      <div class="row">帧：<b id="fps">0</b></div>
+      <div class="row">速度：<b id="speed">1x</b></div>
+      <div class="row" style="margin-top:8px"><b id="savetitle">存档库</b> <button id="settingsbtn">设置</button></div>
+      <div id="savebox"></div>
+      <div class="row" style="margin-top:8px">按键：方向键 / X=A / Z=B / Enter=START / Shift=SELECT / A=L / S=R</div>
+      <div class="row">空格：快速前进（按住）</div>
+      <div class="row" style="margin-top:6px">
+        <button id="padbtn">触屏手柄：<span id="padstate">关</span></button>
+      </div>
+      <div class="row" id="widerow" style="margin-top:6px">
+        <button id="widebtn">画面：原始</button>
+        <div class="row" id="whynot" style="display:none"></div>
+      </div>
+      <div class="row" style="margin-top:8px"><b>图鉴</b>（已见）</div>
+      <div class="row" id="diag"></div>
+    </div>
     <div id="companion"></div>
-    <div class="row" style="margin-top:8px"><b id="savetitle">存档库</b> <button id="settingsbtn">设置</button></div>
-    <div id="savebox"></div>
-    <div class="row" style="margin-top:8px">按键：方向键 / X=A / Z=B / Enter=START / Shift=SELECT / A=L / S=R</div>
-    <div class="row">空格：快速前进（按住）</div>
-    <div class="row" style="margin-top:6px">
-      <button id="padbtn">触屏手柄：<span id="padstate">关</span></button>
-    </div>
-    <div class="row" id="widerow" style="margin-top:6px">
-      <button id="widebtn">画面：原始</button>
-      <div class="row" id="whynot" style="display:none"></div>
-    </div>
-    <div class="row" style="margin-top:8px"><b>图鉴</b>（已见）</div>
-    <div class="row" id="diag"></div>
   </div>
 </div>
 <div id="settingsmodal" class="modal"><div class="card">
@@ -298,18 +444,19 @@
   </div>
 </div></div>
 <link rel="manifest" href="./manifest.json">
-<script src="shared-js-stdlib.js?v=28"></script>
-<script src="shared-js.js?v=28"></script>
-<script src="pk_web.js?v=28"></script>
+<script src="shared-js-stdlib.js?v=30"></script>
+<script src="shared-js.js?v=30"></script>
+<script src="pk_web.js?v=30"></script>
 <script type="module">
-import { makeCompanion, profileForRom, PROFILES } from './companion.js?v=28';
-import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=28';
-import { putSave, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=28';
-import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=28';
-import { language, setLanguage, t, translateDom } from './i18n.js?v=28';
-import { checkRom, GAME_NAMES } from './romcheck.js?v=28';
-import { readDeltaskin, SKIN_BITS } from './skins.js?v=28';
-import { putSkin, listSkins, getSkin } from './skinstore.js?v=28';
+import { makeCompanion, profileForRom, PROFILES } from './companion.js?v=30';
+import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=30';
+import { putSave, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=30';
+import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=30';
+import { language, setLanguage, t, translateDom } from './i18n.js?v=30';
+import { checkRom, GAME_NAMES } from './romcheck.js?v=30';
+import { readDeltaskin, SKIN_BITS } from './skins.js?v=30';
+import { putSkin, listSkins, getSkin } from './skinstore.js?v=30';
+import { computeLayout } from './layout.js?v=30';
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
 const hud = document.getElementById('hud');
@@ -349,9 +496,9 @@ function call(name, ret, args, vals, fallback) {
   if (!hasFn(name)) return fallback;
   try { return M.ccall(name, ret, args, vals); } catch (e) { return fallback; }
 }
-const WEB_VERSION = 'v29';
+const WEB_VERSION = 'v30';
 
-createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=28' }).then(m => { M = m; window.Module = m; status.textContent = t('就绪，选 ROM'); });
+createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=30' }).then(m => { M = m; window.Module = m; status.textContent = t('就绪，选 ROM'); });
 
 async function bytesFrom(file) { return new Uint8Array(await file.arrayBuffer()); }
 
@@ -648,7 +795,7 @@ const TABLES_FOR = {
 const GAME_BOY_GAMES = new Set(['crystal', 'polishedcrystal']);
 async function loadTables(game, chinese) {
   const [sp, it, mp] = TABLES_FOR[game] || TABLES_FOR.emerald;
-  const get = name => fetch('./data/' + name + '.json?v=28').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const get = name => fetch('./data/' + name + '.json?v=30').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   const gen1 = game === 'yellow' || game === 'red' || game === 'blue';
   const gb = GAME_BOY_GAMES.has(game) || gen1;
   // The guide's data: Emerald's bosses / pages / areas, or Polished Crystal's own.
@@ -769,6 +916,7 @@ async function boot() {
   speed = Number(getSetting('speed', detected.crc32 || 0)) || 1;
   document.getElementById('ver').textContent = WEB_VERSION;
   showPad(padWanted());
+  layoutForScreen();
   syncPadBtn();
   // The context was made in the picker's gesture; the core needs the device's rate now that it is up.
   if (audioCtx && M) call('pk_api_set_audio_rate', 'null', ['number'], [audioCtx.sampleRate], undefined);
@@ -816,7 +964,7 @@ async function boot() {
 // against every profile its base game has here. See besteFFORT.js.
 async function fetchJson(name) {
   try {
-    const r = await fetch('./data/' + name + '.json?v=28');
+    const r = await fetch('./data/' + name + '.json?v=30');
     return r.ok ? await r.json() : {};
   } catch (e) { return {}; }
 }
@@ -946,42 +1094,286 @@ romInput.addEventListener('change', async () => {
   boot().catch(e => { status.textContent = t('启动失败：') + String(e).slice(0, 160); console.error(e); });
 });
 
-// EXPAND's width is the stage's own room; a 340px column leaves a 16:10 window at 1.3:1,
-// where there is nothing to extend. Collapsing the column gives the picture the width.
+// v30: dynamic Game Screen layout (pokedaisy-design-spec). All frames come from layout.js in
+// physical px (CSS px * devicePixelRatio) and are written back to the DOM in CSS px.
 const sideEl = document.getElementById('side'), showSide = document.getElementById('showside');
-
-// Upright phone: the companion is docked under the picture and always up. Narrow landscape:
-// it's a drawer. Anything wider: a column beside the picture.
 let sideOpened = false;
-function layoutForScreen() {
-  const narrow = innerWidth < 1000, portrait = innerHeight > innerWidth;
-  if (narrow && portrait) {
-    sideEl.style.display = ''; sideEl.style.position = ''; sideEl.style.width = ''; sideEl.style.height = '';
-    showSide.style.display = 'none';
-  } else if (narrow) {
-    sideEl.style.position = 'absolute'; sideEl.style.height = ''; sideEl.style.width = '';
-    sideEl.style.display = sideOpened ? '' : 'none';
-    showSide.style.display = sideOpened ? 'none' : 'block';
-  } else {
-    sideEl.style.position = ''; sideEl.style.height = ''; sideEl.style.width = '';
-    sideEl.style.display = ''; showSide.style.display = 'none';
+const layoutState = { floating: false, closed: false, ratio: 1080 / 1240, last: null };
+
+// env() is resolved only in computed style on a real element, not when read back from a custom
+// property: a zero-size probe carrying the padding-environment values gives the insets in CSS px.
+function readSafeInsets() {
+  let p = document.getElementById('safeprobe');
+  if (!p) {
+    p = document.createElement('div'); p.id = 'safeprobe'; p.setAttribute('aria-hidden', 'true');
+    p.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;'
+      + 'padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);'
+      + 'padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);';
+    document.body.appendChild(p);
   }
+  const cs = getComputedStyle(p);
+  return { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0,
+    left: parseFloat(cs.paddingLeft) || 0, right: parseFloat(cs.paddingRight) || 0 };
+}
+function currentGameAspect() {
+  if (videoW > 0 && videoH > 0) return videoW / videoH;
+  return 160 / 144;
+}
+
+function layoutForScreen() {
+  const shell = document.getElementById('shell'), stage = document.getElementById('stage'), pad = document.getElementById('pad');
+  if (!shell || !stage || !pad) return;
+  const dpr = window.devicePixelRatio || 1;
+  const vv = window.visualViewport;
+  const wCss = Math.max(1, Math.round(vv ? vv.width : innerWidth));
+  const hCss = Math.max(1, Math.round(vv ? vv.height : innerHeight));
+  const ins = readSafeInsets();
+  const wide = aspect === 'expand' && wideAvailable;
+  const gameBoy = platform === 1;
+  const lay = computeLayout({ wCss, hCss, dpr, safeTop: ins.top, safeBottom: ins.bottom,
+    gameAspect: currentGameAspect(), gameBoy, wide, floating: layoutState.floating,
+    closed: layoutState.closed, ratio: layoutState.ratio });
+  layoutState.last = lay;
+  const c = lay.css;
+  shell.dataset.form = lay.form;
+  shell.style.setProperty('--u', (Math.max(1, Math.round(20 * dpr / 16)) / dpr) + 'px');
+  // Tab chips: a share of the portrait width, or of the companion's own column when sideways.
+  const tabW = lay.form === 'portrait'
+    ? (0.0479 * wCss + 0.0168 * hCss)
+    : (c.companion ? (c.companion[2] - c.companion[0]) * (lay.form === 'landscape-floating' ? 0.095 : 0.104) : wCss * 0.073);
+  shell.style.setProperty('--tab', (Math.round(tabW * 4) / 4) + 'px');
+  if (ins.top || ins.bottom || ins.left || ins.right) shell.dataset.insets = [ins.top, ins.right, ins.bottom, ins.left].join(',');
+  window.__layout = lay;
+  const rect = (el, r) => { if (!el) return; el.style.left = r[0] + 'px'; el.style.top = r[1] + 'px';
+    el.style.width = Math.max(0, r[2] - r[0]) + 'px'; el.style.height = Math.max(0, r[3] - r[1]) + 'px'; };
+  rect(stage, c.stage);
+  rect(pad, c.controls);
+  if (c.companion) {
+    sideEl.style.display = '';
+    rect(sideEl, c.companion);
+    sideEl.classList.toggle('floating', lay.form === 'landscape-floating');
+    sideEl.classList.toggle('docked', lay.form === 'landscape-docked');
+    sideEl.classList.toggle('portrait', lay.form === 'portrait');
+    showSide.style.display = 'none';
+  } else {
+    sideEl.style.display = 'none';
+    showSide.style.display = 'block';
+    const box = Math.max(24, Math.round(48 * dpr)) / dpr;
+    showSide.style.width = box + 'px'; showSide.style.height = box + 'px';
+    showSide.style.right = '0px';
+    showSide.style.bottom = (Math.round(12 * dpr) / dpr) + 'px';
+  }
+  const scrim = document.getElementById('scrim');
+  if (scrim) {
+    if (lay.form === 'landscape-floating') { scrim.style.display = 'block'; rect(scrim, c.stage); }
+    else scrim.style.display = 'none';
+  }
+  const grip = document.getElementById('grip');
+  if (c.grip && lay.form === 'portrait') {
+    grip.style.display = 'block';
+    grip.style.left = c.grip.hitX + 'px'; grip.style.top = c.grip.hitY + 'px';
+    grip.style.width = c.grip.hitW + 'px'; grip.style.height = c.grip.hitH + 'px';
+    const vis = grip.querySelector('.gripvis');
+    if (vis) { vis.style.left = (c.grip.x - c.grip.hitX) + 'px'; vis.style.top = (c.grip.y - c.grip.hitY) + 'px';
+      vis.style.width = c.grip.w + 'px'; vis.style.height = c.grip.h + 'px'; }
+  } else if (grip) grip.style.display = 'none';
+  const handles = document.getElementById('handles');
+  if (handles) {
+    if (c.handles) {
+      handles.style.display = 'block';
+      rect(document.getElementById('hUnlock'), c.handles.unlock);
+      rect(document.getElementById('hClose'), c.handles.close);
+    } else handles.style.display = 'none';
+  }
+  buildPad(lay);
   fit();
+  maybeReloadSkinForDirection();
+}
+
+// A Delta skin ships a representation per window shape: turning the device reloads the other
+// one (when the zip has it; otherwise the same picture stays and only its frame is recomputed).
+let skinDirBusy = false;
+function maybeReloadSkinForDirection() {
+  const dir = innerWidth > innerHeight ? 'landscape' : 'portrait';
+  if (!skin || !skin.id || !skin.loadedDir || skin.loadedDir === dir || skinDirBusy) return;
+  skinDirBusy = true;
+  applySkinById(skin.id).catch(() => {}).finally(() => { skinDirBusy = false; });
+}
+
+// Touch pad: the buttons and their positions come from layout.js (TouchGeometry CLASSIC).
+// GLASS + DARK look; the D-pad is one 8-way area, A/B/X/Y the DS diamond, the rest pills.
+let dpadBits = 0;
+function setDpadBits(bits) {
+  if (bits === dpadBits) return;
+  keys = (keys & ~(KEY.UP | KEY.DOWN | KEY.LEFT | KEY.RIGHT)) | bits;
+  dpadBits = bits;
+  sendKeys();
+}
+function dpadBitsAt(el, e) {
+  const r = el.getBoundingClientRect();
+  const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+  const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+  if (Math.hypot(dx, dy) < 0.2) return 0;
+  let a = Math.atan2(-dy, dx) * 180 / Math.PI; if (a < 0) a += 360;
+  const m = ((a % 90) + 90) % 90;
+  if (Math.abs(m - 45) <= 15) {
+    const k = Math.round(a / 45) % 8;
+    return ({ 1: KEY.RIGHT | KEY.UP, 3: KEY.LEFT | KEY.UP, 5: KEY.LEFT | KEY.DOWN, 7: KEY.RIGHT | KEY.DOWN })[k] || 0;
+  }
+  return [KEY.RIGHT, KEY.UP, KEY.LEFT, KEY.DOWN][Math.round(a / 90) % 4];
+}
+function toggleQuickMenu() {
+  const q = document.getElementById('quickmenu');
+  if (!q) return;
+  q.classList.toggle('on');
+  if (q.classList.contains('on')) renderQuickMenu();
+}
+function buildPad(lay) {
+  const pad = document.getElementById('pad');
+  const items = lay.css.pad || [];
+  const sig = items.map(it => it.button).join(',') + '|' + (lay.css.padScale || 0).toFixed(4);
+  if (pad.dataset.built !== sig) {
+    pad.dataset.built = sig;
+    pad.innerHTML = '';
+    for (const it of items) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pbtn ' + it.shape.toLowerCase() + ' b-' + it.button.toLowerCase() + ' ' + it.button.toLowerCase();
+      b.dataset.btn = it.button;
+      if (it.button === 'DPAD') {
+        b.classList.add('dpad');
+        b.innerHTML = '<span class="dpad-ring"></span><span class="dpad-cross"></span>';
+      } else {
+        b.textContent = ({ QUICK_MENU: 'MENU', REWIND: 'REWIND', FF: 'FF' })[it.button] || it.button;
+        if (it.button === 'FF') b.dataset.ff = '1';
+        if (it.button === 'A') b.dataset.k = String(KEY.A);
+        if (it.button === 'B') b.dataset.k = String(KEY.B);
+        if (it.button === 'SELECT') b.dataset.k = String(KEY.SELECT);
+        if (it.button === 'START') b.dataset.k = String(KEY.START);
+        if (it.button === 'L') b.dataset.k = String(KEY.L);
+        if (it.button === 'R') b.dataset.k = String(KEY.R);
+      }
+      pad.appendChild(b);
+    }
+    wirePad();
+  }
+  pad.querySelectorAll('.pbtn').forEach(el => {
+    const it = items.find(x => x.button === el.dataset.btn);
+    if (!it) return;
+    el.style.left = it.x + 'px'; el.style.top = it.y + 'px';
+    el.style.width = it.w + 'px'; el.style.height = it.h + 'px';
+    if (el.dataset.btn !== 'DPAD') {
+      const chars = Math.max(1, (el.textContent || '').length);
+      const fs = Math.max(7, Math.min(it.h * 0.42, it.w / chars * 1.25));
+      el.style.fontSize = fs.toFixed(1) + 'px';
+    }
+  });
+}
+function wirePad() {
+  const pad = document.getElementById('pad');
+  pad.querySelectorAll('.pbtn').forEach(b => {
+    const btn = b.dataset.btn;
+    const bit = Number(b.dataset.k) || 0;
+    if (btn === 'DPAD') {
+      const move = e => setDpadBits(dpadBitsAt(b, e));
+      const up = () => { b.classList.remove('down'); setDpadBits(0); };
+      b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (err) {}
+        b.classList.add('down'); move(e); });
+      b.addEventListener('pointermove', e => { if (e.buttons || (b.hasPointerCapture && b.hasPointerCapture(e.pointerId))) move(e); });
+      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+      b.addEventListener('lostpointercapture', up);
+      return;
+    }
+    const down = e => {
+      e.preventDefault();
+      try { b.setPointerCapture(e.pointerId); } catch (err) {}
+      b.classList.add('down');
+      if (btn === 'FF') { fastForward = true; paintHudNow(); return; }
+      if (btn === 'QUICK_MENU') { toggleQuickMenu(); return; }
+      if (btn === 'REWIND') { call('pk_api_set_rewind', 'null', ['number'], [600], undefined);
+        call('pk_api_set_rewinding', 'null', ['number'], [1], undefined); return; }
+      if (btn === 'X') { saveStateNow().then(m => { stateMsg = m; renderCompanion(); }); return; }
+      if (btn === 'Y') { loadStateNow().then(m => { stateMsg = m; renderCompanion(); }); return; }
+      if (btn === 'ZOOM') return;
+      if (bit) { keys |= bit; sendKeys(); }
+    };
+    const up = e => {
+      e.preventDefault();
+      b.classList.remove('down');
+      if (btn === 'FF') { fastForward = false; paintHudNow(); return; }
+      if (btn === 'REWIND') { call('pk_api_set_rewinding', 'null', ['number'], [0], undefined); return; }
+      if (btn === 'QUICK_MENU' || btn === 'X' || btn === 'Y' || btn === 'ZOOM') return;
+      if (bit) { keys &= ~bit; sendKeys(); }
+    };
+    b.addEventListener('pointerdown', down);
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+    b.addEventListener('lostpointercapture', up);
+  });
 }
 window.addEventListener('resize', layoutForScreen);
+window.addEventListener('orientationchange', () => setTimeout(layoutForScreen, 80));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', layoutForScreen);
 document.getElementById('hideside').addEventListener('click', e => {
   e.preventDefault();
-  sideEl.style.display = 'none';
-  showSide.style.display = 'block';
-  sideOpened = false;
-  fit();
+  layoutState.closed = true; layoutState.floating = false;
+  layoutForScreen();
 });
 showSide.addEventListener('click', () => {
-  sideEl.style.display = '';
-  showSide.style.display = 'none';
-  sideOpened = true;
-  fit();
+  layoutState.closed = false; layoutState.floating = false;
+  layoutForScreen();
 });
+const hUnlock = document.getElementById('hUnlock'), hClose = document.getElementById('hClose');
+if (hUnlock) hUnlock.addEventListener('click', () => {
+  layoutState.floating = !layoutState.floating; layoutState.closed = false;
+  layoutForScreen();
+});
+if (hClose) hClose.addEventListener('click', () => {
+  layoutState.closed = true; layoutState.floating = false;
+  layoutForScreen();
+});
+const floatClose = document.getElementById('floatClose');
+if (floatClose) floatClose.addEventListener('click', () => {
+  layoutState.closed = true; layoutState.floating = false;
+  layoutForScreen();
+});
+
+// The upright grip resizes the companion (PortraitPanel's drag): the companion grows as the
+// pointer moves down, within layout.js' own limits, and the game / controls take the rest.
+// A double click puts back the default shape (the Thor bottom screen's 1080:1240).
+(function wireGrip() {
+  const el = document.getElementById('grip');
+  if (!el) return;
+  let drag = null;
+  el.addEventListener('pointerdown', e => {
+    const lay = layoutState.last;
+    if (!lay || lay.form !== 'portrait' || !lay.css.grip) return;
+    e.preventDefault();
+    try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    drag = { id: e.pointerId, visH: lay.css.grip.h };
+    el.classList.add('drag');
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const lay = layoutState.last;
+    if (!lay || lay.form !== 'portrait') return;
+    const vv = window.visualViewport;
+    const wCss = Math.max(1, Math.round(vv ? vv.width : innerWidth));
+    const hCss = Math.max(1, Math.round(vv ? vv.height : innerHeight));
+    const gameBottom = lay.css.game[3];
+    // The touch pad's own height (naturalHeight) is fixed; the strip it sits in shrinks with the companion.
+    const padStrip = Math.min(lay.css.padStrip || 0, Math.floor(hCss / 3));
+    const minC = 0.6 * wCss;
+    const upper = Math.max(minC, hCss - gameBottom - drag.visH - padStrip);
+    const c = Math.max(minC, Math.min(upper, e.clientY - gameBottom - drag.visH / 2));
+    layoutState.ratio = c / wCss;
+    layoutForScreen();
+  });
+  const end = e => { if (drag && (!e || e.pointerId === drag.id)) { drag = null; el.classList.remove('drag'); } };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('lostpointercapture', end);
+  el.addEventListener('dblclick', () => { layoutState.ratio = 1080 / 1240; layoutForScreen(); });
+})();
 
 const padBtn = document.getElementById('padbtn');
 function syncPadBtn() {
@@ -1003,7 +1395,8 @@ document.getElementById('resetcache').addEventListener('click', async e => {
   location.reload();
 });
 
-const ASPECT_ORDER = () => wideAvailable ? ['original', 'stretch', 'expand'] : ['original', 'stretch'];
+// EXPAND first (it is the 16:9 picture), STRETCH last (it fills the room, aspect lost).
+const ASPECT_ORDER = () => wideAvailable ? ['original', 'expand', 'stretch'] : ['original', 'stretch'];
 function updateAspectBtn() {
   const b = document.getElementById('widebtn');
   if (!b) return;
@@ -1038,9 +1431,17 @@ function drawFrame(buf, w, h) {
 
 // EXPAND's window: as wide as the picture's room asks (16:9 -> 284x160, 20:9 -> 356x160),
 // centred on the game's own 240x160 so its middle is the real frame, pixel for pixel.
+function hudText() {
+  return fpsShown + ' fps' + (fastForward ? ' · FF' : '') + (speed !== 1 ? ' · ' + speed + 'x' : '')
+    + (aspect === 'expand' && wideAvailable ? ' · 扩展' : '');
+}
+function paintHudNow() { const h = document.getElementById('hud'); if (h) h.textContent = hudText(); }
+
 function drawWide() {
   const stage = document.getElementById('stage');
-  const aspect = Math.max(1.5, Math.min(3, stage.clientWidth / Math.max(1, stage.clientHeight)));
+  // EXPAND always reaches 16:9 (and the room's wider shape when there is one).
+  const room = stage.clientWidth / Math.max(1, stage.clientHeight);
+  const aspect = Math.max(16 / 9, Math.min(3, room));
   const margin = Math.max(0, Math.min(96, Math.round((videoH * aspect - videoW) / 2)));
   call('pk_api_wide_set_view', 'null', ['number', 'number', 'number', 'number'],
     [-margin, 0, videoW + 2 * margin, videoH], undefined);
@@ -1078,12 +1479,13 @@ function loop() {
     fpsShown = Math.round(frames * 1000 / (now - lastFpsAt));
     frames = 0; lastFpsAt = now;
     document.getElementById('fps').textContent = fpsShown;
+    const hudEl = document.getElementById('hud'); if (hudEl) hudEl.textContent = hudText();
     updateAspectBtn();
     const ad = document.getElementById('audiodiag');
     if (ad) ad.textContent = (audioCtx ? audioCtx.state : t('未启动'))
       + (audioCtx ? ' · ' + audioCallbacks + t('次回调 · 队列 ') + ringLen : '');
   }
-  hud.textContent = fpsShown + ' fps' + (speed !== 1 ? ' · ' + speed + 'x' : '') + (aspect === 'expand' && wideAvailable ? ' · 扩展' : '');
+  hud.textContent = hudText();
   const d = document.getElementById('diag');
   if (d) d.textContent = t('按键 0x') + keys.toString(16) + (platform === 1 ? ' · GB' : '');
   if (companion && now - lastCompanionAt > 400) { lastCompanionAt = now; renderCompanion(); }
@@ -1818,7 +2220,7 @@ function foeFactsHtml(m, bt) {
 
 function renderBattle(bt) {
   const st = companion.battleState ? companion.battleState() : null;
-  let h = tabBarHtml('BATTLE', true) + '<h2>战斗</h2>' + (bt.trainer ? '<div class="row">训练家战</div>' : '');
+  let h = '<h2>战斗</h2>' + (bt.trainer ? '<div class="row">训练家战</div>' : '');
   h += battleCard('对手', bt.foe, false);
   h += foeTeamHtml(bt);
   h += battleCard('我方', bt.you, true);
@@ -1880,7 +2282,7 @@ function renderBattle(bt) {
        (language() === 'en' ? 'Pokémon' : '宝可梦'), (language() === 'en' ? 'Run' : '逃跑')].map((k, i) =>
       '<button data-act="' + i + '">' + k + '</button>').join('')
     + '</div>';
-  document.getElementById('companion').innerHTML = h;
+  paintCompanion('BATTLE', h, true);
   const dl = document.getElementById('dexlist'); if (dl) dl.textContent = '';
   wireCompanionTabs();
   document.querySelectorAll('#companion [data-act]').forEach(b => {
@@ -2050,19 +2452,23 @@ function monDetailHtml(m) {
 // M2: the companion's tab bar and HOME. The five most-used panels sit on the
 // bar; the rest live under MORE. The page keeps one selected tab across samples.
 let selectedTab = 'HOME', battleWas = false;
-const TABS = [['HOME', '首页'], ['PARTY', '队伍'], ['BAG', '背包'], ['MAP', '地图'], ['BATTLE', '战斗']];
-const MORE_TABS_BASE = [['DEX', '图鉴'], ['GUIDE', '攻略'], ['CARD', '训练家卡'], ['BOXES', '电脑盒子'], ['STATES', '即时存档']];
+const TABS = [['HOME', '首页'], ['PARTY', '队伍'], ['DEX', '图鉴'], ['MAP', '地图'], ['BAG', '背包']];
+const MORE_TABS_BASE = [['GUIDE', '攻略'], ['CARD', '训练家卡'], ['BOXES', '电脑盒子'], ['STATES', '即时存档']];
 const moreTabs = () => MORE_TABS_BASE.concat(missionTable ? [['MISSIONS', '任务']] : []);
 
 function tabBarHtml(active, inBattle) {
   const MORE_TABS = moreTabs();
   const more = active === 'MORE' || MORE_TABS.map(x => x[0]).includes(active);
+  // During a battle the BATTLE tab takes the last tab's place (BAG, here), as on the app.
+  const bar = TABS.map(([id, label]) => (inBattle && id === 'BAG') ? ['BATTLE', '战斗'] : [id, label]);
+  const icon = { HOME: '⌂', MORE: '⋯' };
   let h = '<div class="tabbar">';
-  for (const [id, label] of TABS) {
+  for (const [id, label] of bar) {
     h += '<button data-tab="' + id + '" class="' + (active === id ? 'on' : '') + '"'
-      + (id === 'BATTLE' && !inBattle ? ' disabled' : '') + '>' + t(label) + '</button>';
+      + (id === 'BATTLE' && !inBattle ? ' disabled' : '') + '>' + (icon[id] || t(label)) + '</button>';
   }
-  h += '<button data-tab="MORE" class="' + (more ? 'on' : '') + '">' + t('更多') + '</button></div>';
+  h += '<button data-tab="MORE" class="' + (more ? 'on' : '') + '">' + icon.MORE + '</button>';
+  h += '<button data-settings="1" class="tab-settings" title="' + t('设置') + '" aria-label="' + t('设置') + '">⚙</button></div>';
   return h;
 }
 
@@ -2096,6 +2502,21 @@ function moreHtml() {
   for (const [id, label] of moreTabs()) h += '<button data-tab="' + id + '">' + t(label) + '</button>';
   h += '<button data-settings="1">' + t('设置') + '</button></div>';
   return h;
+}
+
+// The content pane scrolls on its own. A live sample re-renders the pane every moment, so keep each
+// tab's scroll position across renders (the same state the app keeps per tab).
+const compScroll = {};
+let compTabShown = '';
+function paintCompanion(tab, html, inBattle) {
+  const old = document.getElementById('compcontent');
+  if (old && compTabShown) compScroll[compTabShown] = old.scrollTop;
+  // HOME is a single white card on the blue backdrop, like the app's companion.
+  const body = (tab === 'HOME' && !inBattle) ? '<div class="homecard">' + html + '</div>' : html;
+  document.getElementById('companion').innerHTML = '<div id="compcontent">' + body + '</div>' + tabBarHtml(tab, inBattle);
+  compTabShown = tab;
+  const nc = document.getElementById('compcontent');
+  if (nc) nc.scrollTop = compScroll[tab] || 0;
 }
 
 function wireCompanionTabs() {
@@ -2141,7 +2562,7 @@ function renderCompanion() {
     const m = companion.money();
     const map = companion.mapSection();
     const bt = companion.battle();
-    let html = '<h2>伴侣</h2>' + tabBarHtml(selectedTab, inBattle);
+    let html = '';
     const gameName = detected && detected.name
       ? ((detected.chinese && detected.name === 'polishedcrystal') ? '抛光水晶' : (GAME_ZH[detected.name] || detected.name))
       : (platform === 1 ? 'Game Boy' : '未识别');
@@ -2228,7 +2649,7 @@ function renderCompanion() {
     if (selectedTab === 'STATES') html += statesHtml();
     if (selectedTab === 'MISSIONS') html += missionsHtml();
     if (selectedTab === 'MORE') html += moreHtml();
-    document.getElementById('companion').innerHTML = html;
+    paintCompanion(selectedTab, html, inBattle);
     wireCompanionTabs();
     renderHud();
     const bagSortBtn = document.getElementById('bagsort');
@@ -2494,8 +2915,10 @@ async function applySkinById(id) {
   try {
     const rec = await getSkin(id);
     if (!rec) { clearSkin(); return; }
-    skin = await readDeltaskin(rec.bytes, innerWidth > innerHeight);
+    const dir = innerWidth > innerHeight ? 'landscape' : 'portrait';
+    skin = await readDeltaskin(rec.bytes, dir === 'landscape');
     skin.id = id;
+    skin.loadedDir = dir;
     skinMsg = '';
     renderSkin();
   } catch (e) {
@@ -2525,6 +2948,11 @@ function renderSkin() {
   applySkinLayout();
 }
 
+function stageIsLandscape() {
+  const st = document.getElementById('stage');
+  return st ? st.clientWidth >= st.clientHeight : innerWidth > innerHeight;
+}
+
 function skinInputs(inputs) {
   const names = [];
   if (Array.isArray(inputs)) names.push(...inputs);
@@ -2537,7 +2965,8 @@ function skinInputs(inputs) {
 function applySkinLayout() {
   if (!skin || !skinLayer) return;
   const stage = document.getElementById('stage');
-  const W = Math.max(1, stage.clientWidth), H = Math.max(1, stage.clientHeight);
+  const sr = stage.getBoundingClientRect();
+  const W = Math.max(1, sr.width), H = Math.max(1, sr.height);
   const mw = skin.mapping.w || 240, mh = skin.mapping.h || 160;
   const scale = Math.min(W / mw, H / mh);
   const lw = mw * scale, lh = mh * scale;
@@ -2578,19 +3007,21 @@ function clearSkin() {
 }
 
 function fit() {
-  if (skin && skinLayer) { applySkinLayout(); return; }
   const stage = document.getElementById('stage');
+  if (!stage) return;
+  if (skin && skinLayer) { applySkinLayout(); return; }
+  const sr = stage.getBoundingClientRect();
+  const sw = Math.max(1, sr.width), sh = Math.max(1, sr.height);
   if (aspect === 'stretch') {
-    canvas.style.width = Math.max(1, stage.clientWidth) + 'px';
-    canvas.style.height = Math.max(1, stage.clientHeight) + 'px';
+    Object.assign(canvas.style, { position: 'absolute', left: '0px', top: '0px', width: sw + 'px', height: sh + 'px' });
     placeFx();
     return;
   }
   const W = canvas.width || 240, H = canvas.height || 160;
-  const maxW = Math.max(W, stage.clientWidth - 20), maxH = Math.max(H, stage.clientHeight - 20);
-  const scale = Math.max(0.5, Math.floor(Math.min(maxW / W, maxH / H) * 2) / 2);
-  canvas.style.width = (W * scale) + 'px';
-  canvas.style.height = (H * scale) + 'px';
+  const scale = Math.min(sw / W, sh / H);
+  const cw = W * scale, ch = H * scale;
+  Object.assign(canvas.style, { position: 'absolute', left: ((sw - cw) / 2) + 'px', top: ((sh - ch) / 2) + 'px',
+    width: cw + 'px', height: ch + 'px' });
   placeFx();
 }
 window.addEventListener('resize', fit); setTimeout(fit, 50);
@@ -2697,8 +3128,11 @@ window.__audioStats = () => {
 };
 document.addEventListener('pointerdown', () => wakeAudio());
 document.addEventListener('keydown', () => wakeAudio());
+layoutForScreen();
+window.addEventListener('load', layoutForScreen);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutForScreen());
 </script>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=29').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=30').catch(() => {});
 </script>
 </html>
