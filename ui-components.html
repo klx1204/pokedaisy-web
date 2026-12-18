@@ -1,0 +1,87 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="./app-tokens.css"><link rel="stylesheet" href="./app-ui.css">
+<style>
+body{margin:0;background:#10151f}
+#stage{width:1180px;box-sizing:border-box;padding:26px 28px 30px;background:linear-gradient(180deg,var(--view-page-top),var(--view-page-low));color:var(--view-ink);font-family:var(--font-modern)}
+#stage h1{margin:0 0 4px;font-size:26px;font-weight:800}
+#stage .lead{font-size:14px;color:var(--view-ink-dim);margin-bottom:16px}
+.cols{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:start}
+.block + .block{margin-top:16px}
+.lbl{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--view-ink-dim);margin:0 0 6px 4px}
+.moregrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pxrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 4px;font-size:24px;color:var(--view-ink)}
+.sample{font-size:15px;color:var(--view-ink-dim);margin-top:10px;line-height:1.5}
+</style>
+<div id="stage">
+  <h1 id="demo-title">PokeDaisy 组件 · MODERN / 浅色</h1>
+  <div class="lead">v1.7.2-beta.3 外观组件（app-tokens.css + app-ui.css + 从 TabIcons / PixelIcons 导出的 app-icons.js）</div>
+  <div class="ui-tabs" id="tabs" style="margin-bottom:14px"></div>
+  <div class="cols">
+    <div>
+      <div class="block"><div class="lbl">窗口 · LABEL / VALUE 行 · 分组标题</div>
+        <div class="ui-panel">
+          <div class="ui-panel-head"><span id="hd-ico"></span><span>设置 · 画面与存档</span><span class="ui-head-actions"><button class="ui-btn icon small" id="hb1"></button><button class="ui-btn icon small" id="hb2"></button></span></div>
+          <div class="ui-panel-body" style="padding:0">
+            <div class="ui-row selected"><span class="ui-label">游戏画面<span class="ui-sub">原始 / 拉伸填满 / 扩展</span></span><span class="ui-value">扩展</span></div>
+            <div class="ui-row"><span class="ui-label">主题</span><span class="ui-value">POKéDAISY</span></div>
+            <div class="ui-row"><span class="ui-label">FF / SPEED</span><span class="ui-value">2x</span></div>
+            <div class="ui-section-title"><span>QUALITY OF LIFE</span><span>5 ON</span></div>
+            <div class="ui-row"><span class="ui-label">自动奔跑</span><span class="ui-value">开</span></div>
+            <div class="ui-row"><span class="ui-label">即时文字</span><span class="ui-value">关</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="block"><div class="lbl">按钮 / CHIP / 键帽 / 开关 / 滑块</div>
+        <div class="ui-panel"><div class="ui-panel-body">
+          <div class="ui-btn-row"><button class="ui-btn primary">打开游戏画面</button><button class="ui-btn">选择 ROM</button><button class="ui-btn danger">删除存档</button><button class="ui-btn ghost">取消</button><button class="ui-btn icon" id="bico"></button><button class="ui-btn small">SMALL</button></div>
+          <div class="ui-btn-row" style="margin-top:12px"><span class="ui-chip on">类型</span><span class="ui-chip">名字</span><span class="ui-chip">排序</span><span class="ui-chip">★ 收藏</span><span class="ui-badge new">NEW</span><span class="ui-badge">BETA</span><span class="ui-kbd">A</span><span class="ui-kbd">START</span></div>
+          <div class="ui-btn-row" style="margin-top:12px"><span style="font-size:13px;font-weight:700">自动奔跑</span><button class="ui-switch" aria-checked="true" aria-label="switch"></button><span style="font-size:13px;font-weight:700">即时文字</span><button class="ui-switch" aria-checked="false" aria-label="switch"></button></div>
+          <div style="margin-top:12px"><div style="font-size:13px;font-weight:700;margin-bottom:6px">字号 <span style="color:var(--pd-red);font-weight:800">125%</span></div><input class="ui-slider" type="range" min="50" max="200" value="125" style="--pct:62%"></div>
+        </div></div>
+      </div>
+      <div class="block"><div class="lbl">类型标签 / 空态 / 分隔线</div>
+        <div class="ui-panel"><div class="ui-panel-body" style="padding-top:10px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:15px"><span class="ui-tag tone-fire">FIRE</span><span class="ui-tag tone-water">WATER</span><span class="ui-tag tone-grass">GRASS</span><span class="ui-tag tone-electric">ELECTRIC</span><span class="ui-tag tone-ghost">GHOST</span><span class="ui-tag tone-dragon">DRAGON</span><span class="ui-tag tone-fairy">FAIRY</span><span class="ui-tag tone-normal">NORMAL</span></div>
+          <hr class="ui-divider"><div class="ui-empty"><span id="empico"></span>这里还没有内容</div>
+        </div></div>
+      </div>
+    </div>
+    <div>
+      <div class="block"><div class="lbl">MORE 网格 · 彩色 TabIcons（16px 位图）</div>
+        <div class="ui-panel"><div class="ui-panel-body"><div class="moregrid" id="moregrid"></div></div></div>
+      </div>
+      <div class="block"><div class="lbl">单色 PixelIcons（currentColor）</div>
+        <div class="ui-panel"><div class="ui-panel-body"><div class="pxrow" id="pxrow"></div></div></div>
+      </div>
+      <div class="block"><div class="lbl">选择器弹层（OptionOverlay 视觉）</div>
+        <div class="ui-panel"><div class="ui-panel-body" style="padding:14px"><div class="ui-btn-row"><button class="ui-btn" id="open-sheet">打开“选择画面比例”弹层</button><button class="ui-btn" id="open-confirm">测试确认弹层</button><button class="ui-btn" id="show-toast">测试提示</button></div><div class="sample">点开：标题带、选中行左侧像素光标、说明副标题、确认与 toast；全部由 app-ui.js 实时驱动。</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { injectAppIcons, appIcon } from './app-icons.js';
+import { openPicker, confirmSheet, toast, syncSlider } from './app-ui.js';
+injectAppIcons();
+document.getElementById('tabs').innerHTML = [['ti-home','首页'],['ti-party','队伍'],['ti-dex','图鉴'],['ti-map','地图'],['ti-bag','背包'],['px-more',''],['px-gear','']].map(([ic,lb],i)=>`<button class="ui-tab${i===0?' on':''}">${appIcon(ic)}${lb}</button>`).join('');
+document.getElementById('hd-ico').innerHTML = appIcon('px-gear');
+document.getElementById('hb1').innerHTML = appIcon('px-arrowBack'); document.getElementById('hb2').innerHTML = appIcon('px-close');
+document.getElementById('bico').innerHTML = appIcon('px-star'); document.getElementById('empico').innerHTML = appIcon('ti-party','');
+const grid=[['ti-party','队伍'],['ti-dex','图鉴'],['ti-map','地图'],['ti-bag','背包'],['ti-guide','攻略'],['ti-boxes','盒子'],['ti-card','训练家卡'],['ti-states','即时存档'],['ti-missions','任务'],['ti-battle','战斗'],['ti-home','首页'],['ti-sparkles','刷闪'],['ti-achievements','成就'],['ti-dungeon','地下城'],['ti-jobs','委托'],['ti-grave','Nuzlocke']];
+document.getElementById('moregrid').innerHTML = grid.map(([ic,lb])=>`<button class="ui-icon-tile">${appIcon(ic)}<span>${lb}</span></button>`).join('');
+document.getElementById('pxrow').innerHTML = ['px-gear','px-home','px-more','px-arrowBack','px-close','px-star','px-pin','px-sparkle','px-clock','px-search','px-zoomIn','px-zoomOut','px-expand','px-shrink','px-lockClosed','px-lockOpen','px-check','px-trophy','px-filter','px-rotate'].map(ic=>`<span title="${ic}">${appIcon(ic)}</span>`).join('');
+document.querySelectorAll('.ui-switch').forEach(b=>b.addEventListener('click',()=>b.setAttribute('aria-checked', b.getAttribute('aria-checked')==='true'?'false':'true')));
+document.querySelectorAll('.ui-slider').forEach(sl=>{syncSlider(sl); sl.addEventListener('input',()=>syncSlider(sl));});
+const aspectOpts=[
+  {label:'原始', value:'original', sub:'游戏自己的 240×160（Game Boy 160×144）', icon:'px-disc'},
+  {label:'扩展', value:'expand', sub:'EXPAND：重建画面周围的地图，至少 16:9', icon:'px-expand'},
+  {label:'拉伸填满', value:'stretch', sub:'画面铺满整个舞台（形状会变）', icon:'px-rotate'},
+];
+let demoAspect='expand';
+document.getElementById('open-sheet').onclick=()=>openPicker({title:'画面比例', options:aspectOpts, value:demoAspect, onPick:(v,o)=>{demoAspect=v; toast('已选择：'+o.label);}});
+document.getElementById('open-confirm').onclick=async()=>{ const yes=await confirmSheet({title:'删除存档', message:'删除后无法恢复。要删除这个存档吗？', okLabel:'删除', danger:true}); toast(yes?'已确认':'已取消'); };
+document.getElementById('show-toast').onclick=()=>toast('已保存到本机');
+window.__setDemo=(scheme,view,title)=>{document.body.dataset.scheme=scheme;document.body.dataset.view=view;document.getElementById('demo-title').textContent=title;};
+window.__demoAspect=()=>demoAspect;
+</script>

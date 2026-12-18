@@ -1,0 +1,138 @@
+/* PokeDaisy app tokens (v1.7.2-beta.3): fonts, POKéDAISY theme, light/dark, VIEW MODERN/RETRO, semantic --pd-* / --view-*.
+   Shared by player.html and the component style page; keep in step with docs/plans/web-app-tokens.md. */
+/* App fonts (v1.7.2-beta.3): Pixel Operator with the app's pixel CJK faces, PixelSmall, Nunito (MODERN view),
+   Atkinson Hyperlegible (smooth / reading). The fallback ORDER follows the UI language (PixelTypeface.kt): on a
+   Chinese screen PixelCJK comes first, otherwise after Japanese / Korean; Cyrillic is last either way. */
+@font-face { font-family: 'PixelOperator'; src: url('./fonts/PixelOperator.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'PixelSmall'; src: url('./fonts/PixelSmall.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'PixelMplusJP'; src: url('./fonts/PixelMplusJP.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'GalmuriKO'; src: url('./fonts/GalmuriKO.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'PixelCJK'; src: url('./fonts/PixelCJK.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'GalmuriCYR'; src: url('./fonts/GalmuriCYR.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Nunito'; font-weight: 500; src: url('./fonts/Nunito-Medium.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Nunito'; font-weight: 600; src: url('./fonts/Nunito-SemiBold.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Nunito'; font-weight: 700 800; src: url('./fonts/Nunito-ExtraBold.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Atkinson'; font-style: normal; font-weight: 400; src: url('./fonts/AtkinsonHyperlegible-Regular.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Atkinson'; font-style: normal; font-weight: 700; src: url('./fonts/AtkinsonHyperlegible-Bold.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Atkinson'; font-style: italic; font-weight: 400; src: url('./fonts/AtkinsonHyperlegible-Italic.ttf') format('truetype'); font-display: swap; }
+:root {
+  --font-pixel: 'PixelOperator', 'PixelMplusJP', 'GalmuriKO', 'PixelCJK', 'GalmuriCYR', ui-monospace, monospace;
+  --font-small: 'PixelSmall', 'PixelOperator', 'PixelMplusJP', 'GalmuriKO', 'PixelCJK', 'GalmuriCYR', ui-monospace, monospace;
+  --font-modern: 'Nunito', 'Atkinson', system-ui, -apple-system, sans-serif;
+  --font-smooth: 'Atkinson', 'PixelCJK', 'PixelMplusJP', 'GalmuriKO', 'GalmuriCYR', ui-monospace, monospace;
+  --font-reading: 'Atkinson', 'PixelCJK', 'PixelMplusJP', 'GalmuriKO', 'GalmuriCYR', sans-serif;
+}
+html[lang="zh-CN"], html[lang="zh"] {
+  --font-pixel: 'PixelOperator', 'PixelCJK', 'PixelMplusJP', 'GalmuriKO', 'GalmuriCYR', ui-monospace, monospace;
+  --font-small: 'PixelSmall', 'PixelOperator', 'PixelCJK', 'PixelMplusJP', 'GalmuriKO', 'GalmuriCYR', ui-monospace, monospace;
+  --font-smooth: 'Atkinson', 'PixelCJK', 'PixelMplusJP', 'GalmuriKO', 'GalmuriCYR', ui-monospace, monospace;
+  --font-reading: 'Atkinson', 'PixelCJK', 'PixelMplusJP', 'GalmuriKO', 'GalmuriCYR', sans-serif;
+}
+:root { --bg:#0b0d12; --panel:#151a23; --ink:#dfe3ea; --dim:#8b93a3; --line:#2b3342; --accent:#3d6fe0;
+  --fs:14px; --font: ui-monospace, SFMono-Regular, Menlo, monospace; }
+body { background: var(--bg); color: var(--ink); font-size: var(--fs); font-family: var(--font); }
+body[data-theme="light"] { --bg:#f3f2ec; --panel:#ffffff; --ink:#1b1b1b; --dim:#6b6b6b; --line:#cfcabc; --accent:#2f5fd0; }
+body[data-gen1="1"] { --bg:#f7f7ee; --panel:#ffffff; --ink:#111111; --dim:#555555; --line:#111111; --accent:#111111; }
+body[data-font="pixel"] { --font: var(--font-pixel); }
+body[data-font="pixel-small"] { --font: var(--font-small); }
+body[data-font="smooth"] { --font: var(--font-smooth); }
+body[data-font="smooth-bold"] { --font: var(--font-smooth); font-weight: 700; }
+body[data-font="modern"] { --font: var(--font-modern); }
+body[data-font="system"] { --font: system-ui, -apple-system, sans-serif; }
+body[data-size="small"] { --fs: 12px; }
+body[data-size="large"] { --fs: 17px; }
+.side, .side .mon, .side .bag-item, .side button, .setrow select, #pick input, .modal .card { background: var(--panel); color: var(--ink); border-color: var(--line); }
+.side .mon-hp, .side .row, .side .setrow span { color: var(--ink); }
+#screenfx { position: absolute; pointer-events: none; display: none; z-index: 3; }
+#screenfx.fx-scanlines { display: block; background: repeating-linear-gradient(to bottom, rgba(0,0,0,.24) 0 1px, transparent 1px 3px); }
+#screenfx.fx-lcd { display: block; background: repeating-linear-gradient(to bottom, rgba(0,0,0,.16) 0 1px, transparent 1px 3px), repeating-linear-gradient(to right, rgba(0,0,0,.12) 0 1px, transparent 1px 3px); }
+#screenfx.fx-crt { display: block; background: repeating-linear-gradient(to bottom, rgba(0,0,0,.3) 0 1px, transparent 1px 2px); box-shadow: inset 0 0 70px rgba(0,0,0,.6); }
+#stage.framed canvas { border: 6px solid #2a2a2a; border-radius: 8px; box-shadow: 0 0 0 2px #555, 0 8px 30px rgba(0,0,0,.6); }
+#skinlayer { position: absolute; pointer-events: none; z-index: 0; }
+#skinlayer img { width: 100%; height: 100%; display: block; }
+#skintouch { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+#skintouch .zone { position: absolute; background: transparent; pointer-events: auto; }
+#skintouch .zone:active { background: rgba(255,255,255,.12); }
+
+/* ===== v30: PokeDaisy Game Screen layout (pokedaisy-design-spec) ===== */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --u: 1.5px;
+  /* PokeDaisy (id 8) theme tokens (Theme.kt, v1.7.2): the default look, never the December captures' seasonal skin. */
+  --pd-red: #CB0707;
+  --pd-red-night: #FF6A5C;
+  --pd-page: #F7F6FB;
+  --pd-blob-1: #FFD2CC;
+  --pd-blob-2: #FFF0B0;
+  --pd-blob-3: #D6E2FF;
+  /* semantic tokens: POKéDAISY light + VIEW MODERN (the app's default new-install look) */
+  --pd-ink: #232B40;
+  --pd-dim: #57627A;
+  --pd-line: #D5DCEA;
+  --pd-line-soft: #E3E8F2;
+  --pd-card: #FFFFFF;
+  --pd-shadow: #C4C8D9;
+  --pd-panel-top: #D9E3F9;
+  --pd-panel-mid: #E4ECFB;
+  --pd-panel-low: #EAF0FC;
+  --pd-stripe: rgba(255,255,255,.22);
+  --pd-glow: rgba(233,225,233,.9);
+  --pd-blue: #577DCD;
+  --pd-blue2: #7A9FEB;
+  --pd-blue-deep: #2c4a94;
+  --pd-on-accent: #FFFFFF;
+  --pd-btn-low: #F2F3F4;
+  --pd-btn-inset: #cfd4dd;
+  --pd-btn-shadow: #9aa3b5;
+  --pd-btn-outline: #181818;
+  --pd-row-open: #E8EEFC;
+  --pd-chip-bg: #E3E9F8;
+  --pd-chip-text: #34508f;
+  --pd-warn: #A05A00;
+  --pd-hp-hi: #3DBB7A;
+  --pd-hp-mid: #F2B630;
+  --pd-hp-low: #EE5240;
+  --pd-hp-track: #E3E8F2;
+  /* VIEW tokens: MODERN (1.7.2 ModernButtons / ModernLook) */
+  --view-accent: #3D6FE0;
+  --view-accent-hi: #6C93F2;
+  --view-accent-low: #2B55B8;
+  --view-rim: #FFFFFF;
+  --view-lift: 2px;
+  --view-page-top: #EAF0FF;
+  --view-page-low: #DDE6FA;
+  --view-glow-a: #5585EE;
+  --view-glow-b: #FF9474;
+  --view-ink: #1E2230;
+  --view-ink-dim: #57627A;
+  --view-card: #FFFFFF;
+}
+/* DARK MODE / night tokens (1.7.2 OptionColors dark & ModernBackdrop dark). */
+body[data-scheme="dark"] {
+  --pd-ink: #E3E6EC; --pd-dim: #A7AFBD; --pd-line: #3A4252; --pd-line-soft: #2A3140;
+  --pd-card: #262B34; --pd-shadow: #05070c;
+  --pd-panel-top: #151B2B; --pd-panel-mid: #0E1320; --pd-panel-low: #0B0F1A;
+  --pd-stripe: rgba(255,255,255,.05); --pd-glow: rgba(85,133,238,.10);
+  --pd-blue: #4F79CC; --pd-blue2: #6C93F2; --pd-blue-deep: #24408A;
+  --pd-btn-low: #1D2430; --pd-btn-inset: #3A4354; --pd-btn-shadow: #05070c; --pd-btn-outline: #0A0E15;
+  --pd-row-open: #2E3A52; --pd-chip-bg: #2A3348; --pd-chip-text: #A9C2FF; --pd-warn: #FFB45C;
+  --pd-hp-track: #2E374C;
+  --view-accent: #5B86F0; --view-accent-hi: #7FA3F6; --view-accent-low: #3A5DB8; --view-rim: #B8C4DE;
+  --view-page-top: #151B2B; --view-page-low: #0E1320; --view-glow-a: #3556A8; --view-glow-b: #8A4A3A;
+  --view-ink: #E3E6EC; --view-ink-dim: #9AA3B5; --view-card: #262B34;
+}
+/* RETRO view: FireRed OPTION / GbaMenu (OptionColors), POKéDAISY colour values. */
+body[data-view="retro"] {
+  --view-accent: var(--pd-red); --view-accent-hi: #E0453A; --view-accent-low: #8F0A0A;
+  --view-rim: var(--pd-btn-outline); --view-lift: 0px;
+  --view-page-top: #FFFFFF; --view-page-low: #E0DFDF; --view-glow-a: #FFD2CC; --view-glow-b: #FFF0B0;
+  --view-ink: #1B1B1B; --view-ink-dim: #575656; --view-card: #FFFFFF;
+}
+body[data-view="retro"][data-scheme="dark"] {
+  --view-page-top: #262B34; --view-page-low: #1D2128; --view-glow-a: #3B2A34; --view-glow-b: #2A3348;
+  --view-ink: #E3E6EC; --view-ink-dim: #CDD1D9; --view-card: #262B34; --view-rim: #CDD1D9;
+}
+body { accent-color: var(--pd-red); }

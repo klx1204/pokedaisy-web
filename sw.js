@@ -1,8 +1,14 @@
 // P4: cache the app shell (not ROMs or saves: those are the player's own files).
-const CACHE = 'pokedaisy-web-v30';
+const CACHE = 'pokedaisy-web-v31';
 const SHELL = [
   './player.html', './pk_web.js', './pk_web.wasm', './companion.js', './besteffort.js', './skins.js', './skinstore.js', './vendor/pdfjs/pdf.min.mjs', './vendor/pdfjs/pdf.worker.min.mjs', './shared-js.js', './shared-js-stdlib.js', './layout.js',
   './store.js', './settings.js', './i18n.js', './romcheck.js', './manifest.json', './icon.svg',
+  // v31 (Step 1): the app's visual system — tokens, components, icon sprite, style page and the 12 bundled fonts
+  './app-tokens.css', './app-ui.css', './app-ui.js', './app-icons.js', './layout.js', './ui-components.html',
+  './fonts/PixelOperator.ttf', './fonts/PixelSmall.ttf', './fonts/PixelMplusJP.ttf', './fonts/GalmuriKO.ttf',
+  './fonts/PixelCJK.ttf', './fonts/GalmuriCYR.ttf', './fonts/Nunito-Medium.ttf', './fonts/Nunito-SemiBold.ttf',
+  './fonts/Nunito-ExtraBold.ttf', './fonts/AtkinsonHyperlegible-Regular.ttf', './fonts/AtkinsonHyperlegible-Bold.ttf',
+  './fonts/AtkinsonHyperlegible-Italic.ttf',
   // the companion's name tables: a game works offline the first time it is played
   './data/species-emerald.json', './data/species-wishes.json', './data/species-teamrocket.json',
   './data/species-crystal.json', './data/species-polishedcrystal.json',

@@ -109,6 +109,7 @@ const EN = {
   '界面': 'Interface', '操作': 'Controls',
   '画面': 'Aspect', '触屏手柄': 'Touch pad', '全局': 'Global', '当前游戏': 'This game',
   '应用': 'Apply', '关闭': 'Close', '每游戏设置': 'Per-game settings',
+  '显示': 'Display', '控制器皮肤文件': 'Controller skin file', '选择文件': 'Choose file', '确定': 'OK', '选项': 'Options',
   '设置会保存到本机。': 'Settings are saved on this device.',
   // ROM check (M1)
   'ROM 检查': 'ROM check', '支持': 'Supported', '部分支持': 'Partially supported',
@@ -149,6 +150,9 @@ export function language() { return current; }
 
 export function setLanguage(lang) {
   current = lang === 'en' ? 'en' : 'zh';
+  // The html language picks the pixel font's CJK fallback order (PixelTypeface.kt: Chinese's own hanzi first on a
+  // Chinese screen; Japanese / Korean before it otherwise). CSS reads html[lang].
+  try { if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = current === 'en' ? 'en' : 'zh-CN'; } catch (e) {}
   try { localStorage.setItem(STORE_KEY, current); } catch (e) {}
   translateDom(document.body);
 }
