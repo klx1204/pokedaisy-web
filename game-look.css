@@ -1,0 +1,201 @@
+/* Step 4 (v1.7.2-beta.3): in-game shell look. The CSS variables come from game-look.js on <body>:
+   --view-* (MODERN, rehued for a theme or GAME COLORS), --skin-* (RETRO skin: PIXEL / FIRERED / EMERALD / paper),
+   --pd-red / --pd-page / --pd-blob-* (POKéDAISY theme values). Only applies while a game runs (data-in-game="1"). */
+
+.tabbar .app-icon { width: calc(var(--tab) * 0.46); height: calc(var(--tab) * 0.46); }
+.tabbar button[data-settings] .app-icon { width: calc(var(--tab) * 0.5); height: calc(var(--tab) * 0.5); }
+
+/* ================= MODERN view in a game: soft theme / game-hue page, white cards, blue or rehued keys ================= */
+body[data-view="modern"][data-in-game="1"] #shell .side {
+  background: linear-gradient(180deg, var(--view-page-top) 0%, var(--view-page-low) 100%);
+  color: var(--view-ink);
+}
+body[data-view="modern"][data-in-game="1"] #shell .side::before {
+  background:
+    radial-gradient(60% 46% at 88% 8%, var(--view-glow-a) 0%, transparent 70%),
+    radial-gradient(52% 44% at 6% 96%, var(--view-glow-b) 0%, transparent 72%);
+  opacity: .30; filter: blur(22px);
+}
+body[data-view="modern"][data-in-game="1"] .tabbar button {
+  border: 2px solid var(--view-rim); border-radius: 12px; background: var(--view-card); color: var(--view-ink);
+  font-family: var(--font-modern); font-weight: 800; font-size: calc(var(--tab) * 0.27);
+  box-shadow: 0 0 0 1.5px var(--pd-line), 0 2px 0 rgba(20,30,60,.10);
+}
+body[data-view="modern"][data-in-game="1"] .tabbar button.on {
+  color: #fff; background: linear-gradient(180deg, var(--view-accent-hi), var(--view-accent));
+  box-shadow: 0 0 0 1.5px var(--view-accent-low), 0 2px 0 rgba(20,30,60,.16);
+}
+body[data-view="modern"][data-in-game="1"] .tabbar button[data-tab="HOME"].on,
+body[data-view="modern"][data-in-game="1"] .tabbar button[data-tab="MORE"].on,
+body[data-view="modern"][data-in-game="1"] .tabbar button[data-settings].on { color: #fff; }
+body[data-view="modern"][data-in-game="1"] #compcontent > .homecard {
+  background: var(--view-card); border: 1.5px solid var(--pd-line); border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(20,30,60,.08); padding: calc(var(--u) * 6) calc(var(--u) * 7);
+}
+body[data-view="modern"][data-in-game="1"] #compcontent .mon { border-radius: 12px; border: 1.5px solid var(--pd-line); box-shadow: 0 2px 0 rgba(20,30,60,.06); }
+body[data-view="modern"][data-in-game="1"] #compcontent .row b { color: var(--view-ink); }
+body[data-view="modern"][data-in-game="1"] #compcontent .bag-tabs button,
+body[data-view="modern"][data-in-game="1"] #compcontent .shortcuts button,
+body[data-view="modern"][data-in-game="1"] #compcontent .row button,
+body[data-view="modern"][data-in-game="1"] #compcontent .bag-head button,
+body[data-view="modern"][data-in-game="1"] #compcontent .bag-detail button,
+body[data-view="modern"][data-in-game="1"] #compcontent .battle-keys button {
+  font-family: var(--font-modern); font-weight: 700; font-size: calc(var(--u) * 8); border-radius: 10px; border: 1.5px solid var(--pd-line);
+  background: var(--view-card); color: var(--view-ink); box-shadow: 0 1.5px 0 rgba(20,30,60,.08);
+}
+body[data-view="modern"][data-in-game="1"] #compcontent .bag-tabs button.on,
+body[data-view="modern"][data-in-game="1"] #compcontent .shortcuts button.on {
+  color: #fff; background: linear-gradient(180deg, var(--view-accent-hi), var(--view-accent)); border-color: transparent;
+  box-shadow: 0 0 0 1px var(--view-accent-low);
+}
+body[data-view="modern"][data-in-game="1"] #compcontent .bag-list { border-radius: 12px; border: 1.5px solid var(--pd-line); box-shadow: 0 2px 0 rgba(20,30,60,.05); }
+
+/* ================= RETRO view in a game: the companion wears the game's skin (GAME COLORS) or the theme hue ============= */
+body[data-view="retro"][data-in-game="1"] #shell .side {
+  /* title band then list fill over the frame colour, so a translucent listFill (FireRed / Emerald's FFFFFFCE) tints right */
+  background: linear-gradient(180deg, var(--skin-title-fill, #FFFFFF) 0%, var(--skin-title-fill, #FFFFFF) 8%, var(--skin-list-fill, #E0DFDF) 8%) var(--skin-frame-light, #8C8CCE);
+  color: var(--skin-title-text, #202020);
+  font-family: var(--font-pixel);
+}
+body[data-view="retro"][data-in-game="1"] #shell .side::before { background: none; }
+body[data-view="retro"][data-in-game="1"] .tabbar button {
+  border: 2px solid var(--skin-frame-dark, #181818); border-radius: calc(var(--u) * 1.1);
+  background: var(--skin-tab-idle, #E0DFDF); color: var(--skin-title-text, #181818);
+  font-family: var(--font-pixel); font-weight: 700; font-size: calc(var(--tab) * 0.33);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.55), 0 2px 0 var(--skin-frame-dark, #181818);
+}
+body[data-view="retro"][data-in-game="1"] .tabbar button.on {
+  background: var(--skin-tab-selected, #FFFFFF); color: var(--skin-title-text, #181818);
+  box-shadow: inset 0 0 0 2px var(--skin-frame-light, #8C8CCE), 0 2px 0 var(--skin-frame-dark, #181818);
+}
+body[data-view="retro"][data-in-game="1"] #compcontent > .homecard,
+body[data-view="retro"][data-in-game="1"] #compcontent .mon,
+body[data-view="retro"][data-in-game="1"] #compcontent .bag-list {
+  background: var(--skin-title-fill, #FFFFFF); border: 2px solid var(--skin-frame-dark, #181818); border-radius: calc(var(--u) * 1.2);
+  box-shadow: 0 2px 0 var(--skin-frame-dark, #181818); color: var(--skin-title-text, #202020);
+}
+body[data-view="retro"][data-in-game="1"] #compcontent .row { color: var(--skin-label, #575656); }
+body[data-view="retro"][data-in-game="1"] #compcontent .row b,
+body[data-view="retro"][data-in-game="1"] #compcontent .mon-top b,
+body[data-view="retro"][data-in-game="1"] #compcontent .move b { color: var(--skin-title-text, #181818); }
+body[data-view="retro"][data-in-game="1"] #compcontent .mon-top span,
+body[data-view="retro"][data-in-game="1"] #compcontent .mon-hp,
+body[data-view="retro"][data-in-game="1"] #compcontent .kv span,
+body[data-view="retro"][data-in-game="1"] #compcontent .move span,
+body[data-view="retro"][data-in-game="1"] #compcontent .bag-item span { color: var(--skin-muted, #8C8C94); }
+body[data-view="retro"][data-in-game="1"] #compcontent .bag-tabs button,
+body[data-view="retro"][data-in-game="1"] #compcontent .bag-head button,
+body[data-view="retro"][data-in-game="1"] #compcontent .bag-detail button,
+body[data-view="retro"][data-in-game="1"] #compcontent .shortcuts button,
+body[data-view="retro"][data-in-game="1"] #compcontent .row button,
+body[data-view="retro"][data-in-game="1"] #compcontent .battle-keys button {
+  font-family: var(--font-pixel); font-weight: 700; border: 2px solid var(--skin-frame-dark, #181818); border-radius: calc(var(--u) * 1.1);
+  background: var(--skin-button-fill, #FFFFFF); color: var(--skin-button-text, #181818); box-shadow: 0 2px 0 var(--skin-frame-dark, #181818);
+}
+body[data-view="retro"][data-in-game="1"] #compcontent .bag-tabs button.on,
+body[data-view="retro"][data-in-game="1"] #compcontent .shortcuts button.on {
+  background: var(--skin-accent, #CB0707); color: #FFFFFF; box-shadow: 0 2px 0 var(--skin-frame-dark, #181818);
+}
+body[data-view="retro"][data-in-game="1"] #compcontent .mon.open {
+  border-color: var(--skin-accent, #CB0707); box-shadow: 0 0 0 1px var(--skin-accent, #CB0707), 0 2px 0 var(--skin-frame-dark, #181818);
+}
+body[data-view="retro"][data-in-game="1"] #compcontent .bag-item { border-bottom-color: var(--skin-divider, #C6C5C5); color: var(--skin-title-text, #181818); }
+body[data-view="retro"][data-in-game="1"] #compcontent .bag-item.open { background: var(--skin-row-selected, #FFFFFF); }
+body[data-view="retro"][data-in-game="1"] #compcontent .bag-detail { color: var(--skin-title-text, #181818); }
+body[data-view="retro"][data-in-game="1"] #compcontent .dex-entry .types { color: var(--skin-accent, #CB0707); }
+body[data-view="retro"][data-in-game="1"] #compcontent .mon-detail { border-top-color: var(--skin-divider, #C6C5C5); }
+body[data-view="retro"][data-in-game="1"] #compcontent .move { border-bottom-color: var(--skin-divider, #C6C5C5); }
+body[data-view="retro"][data-in-game="1"] #compcontent table.stats th:first-child,
+body[data-view="retro"][data-in-game="1"] #compcontent table.stats td:first-child { color: var(--skin-label, #575656); }
+body[data-view="retro"][data-in-game="1"] #compcontent .bar { background: var(--pd-hp-track); }
+/* Gen 1 / the Game Boy paper look keeps its own paper tokens (data-gen1) over the skin */
+body[data-view="retro"][data-gen1="1"][data-in-game="1"] #shell .side { background: #F7F7EE; color: #111111; }
+body[data-view="retro"][data-gen1="1"][data-in-game="1"] .tabbar button { background: #FFFFFF; color: #111111; border-color: #111111; box-shadow: 0 2px 0 #111111; }
+body[data-view="retro"][data-gen1="1"][data-in-game="1"] .tabbar button.on { background: #FFFFFF; box-shadow: inset 0 0 0 2px #111111, 0 2px 0 #111111; }
+
+/* ================= status bar (GameStatusBar): white title strip over the game ================= */
+#statusbar { position: absolute; left: 0; right: 0; top: 0; z-index: 7; display: none; align-items: center; gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 1.5) calc(var(--u) * 4); box-sizing: border-box; background: var(--pd-card); color: var(--pd-ink);
+  border-bottom: 2px solid var(--pd-btn-outline); font-family: var(--font-pixel); font-size: calc(var(--u) * 8); line-height: 1.25;
+  white-space: nowrap; overflow: hidden; pointer-events: none; }
+body[data-view="modern"] #statusbar { font-family: var(--font-modern); font-weight: 800; border-bottom: 1.5px solid var(--pd-line); box-shadow: 0 2px 6px rgba(20,30,60,.08); }
+#statusbar.on { display: flex; }
+#statusbar .sb-game { font-weight: 700; }
+#statusbar .sb-map { color: var(--pd-dim); overflow: hidden; text-overflow: ellipsis; }
+#statusbar .sb-spacer { flex: 1 1 auto; }
+#statusbar .sb-money { color: var(--pd-red); font-weight: 700; }
+#statusbar .sb-batt { display: inline-flex; align-items: center; gap: 2px; color: var(--pd-dim); }
+#statusbar .sb-batt .app-icon { width: calc(var(--u) * 7); height: calc(var(--u) * 7); }
+
+/* ================= start cover (GameStartCover): the daisy mark, game name, three dots ================= */
+#startcover { position: absolute; inset: 0; z-index: 70; display: none; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--u) * 4); text-align: center; background: linear-gradient(180deg, var(--view-page-top), var(--view-page-low)); color: var(--view-ink);
+  opacity: 1; transition: opacity .24s ease; pointer-events: none; }
+body[data-view="retro"] #startcover { background: var(--pd-page); }
+#startcover.on { display: flex; }
+#startcover.leaving { opacity: 0; }
+#startcover .cover-logo { width: clamp(56px, 14vh, 96px); height: auto; display: block; filter: drop-shadow(0 6px 8px rgba(38,34,42,.18)); }
+#startcover .cover-logo.cover-pixel { display: none; image-rendering: pixelated; }
+body[data-view="retro"] #startcover .cover-logo.cover-modern { display: none; }
+body[data-view="retro"] #startcover .cover-logo.cover-pixel { display: block; }
+#startcover .cover-name { font-family: var(--font-modern); font-weight: 800; font-size: clamp(16px, 4.4vh, 26px); color: var(--view-ink); padding: 0 16px; }
+body[data-view="retro"] #startcover .cover-name { font-family: var(--font-pixel); }
+#startcover .cover-dots { display: flex; gap: calc(var(--u) * 4); }
+#startcover .cover-dots i { width: calc(var(--u) * 5); height: calc(var(--u) * 5); border-radius: 50%; background: var(--view-accent); opacity: .3; animation: coverDot 1.1s ease-in-out infinite; }
+#startcover .cover-dots i:nth-child(2) { animation-delay: .16s; }
+#startcover .cover-dots i:nth-child(3) { animation-delay: .32s; }
+@keyframes coverDot { 0%, 100% { opacity: .25; transform: scale(.82); } 50% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { #startcover .cover-dots i { animation: none; opacity: .7; } }
+
+/* ================= FieldHud over the game (GLASS) ================= */
+body #hudoverlay { left: 0; top: 0; width: 100%; height: 100%; max-width: none; box-sizing: border-box; padding: calc(var(--u) * 5); display: none;
+  pointer-events: none; font-family: var(--font-modern); color: #fff; --hud-glass: rgba(18,24,38,.62); --hud-rim: rgba(184,196,222,.55); --hud-track: rgba(255,255,255,.22); --hud-accent: #FFD479; }
+body[data-statusbar="1"] #hudoverlay { padding-top: calc(var(--u) * 5 + 24px); }
+body #hudoverlay .hud-top { display: flex; justify-content: flex-start; }
+body #hudoverlay .hud-party { display: flex; gap: calc(var(--u) * 2.5); flex-wrap: wrap; }
+body #hudoverlay .hud-mon { width: auto; min-width: calc(var(--u) * 30); padding: calc(var(--u) * 1.8) calc(var(--u) * 3); border-radius: 8px; box-sizing: border-box;
+  background: var(--hud-glass); border: 1.5px solid var(--hud-rim); box-shadow: 0 2px 0 rgba(5,7,12,.45); backdrop-filter: blur(4px); }
+body #hudoverlay .hud-mon .nm { font: 700 calc(var(--u) * 7.2)/1.2 var(--font-modern); color: #fff; white-space: nowrap; }
+body #hudoverlay .hud-mon .hp { height: calc(var(--u) * 2.4); background: var(--hud-track); border-radius: 2px; margin-top: calc(var(--u) * 1.4); overflow: hidden; }
+body #hudoverlay .hud-mon .hp i { display: block; height: 100%; border-radius: 2px; }
+body #hudoverlay .hud-bot { position: absolute; left: calc(var(--u) * 5); right: calc(var(--u) * 5); bottom: calc(var(--u) * 5); display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 3); }
+body #hudoverlay .hud-loc { display: inline-flex; align-items: center; gap: calc(var(--u) * 1.6); padding: calc(var(--u) * 2) calc(var(--u) * 3.4); border-radius: 999px;
+  background: var(--hud-glass); border: 1.5px solid var(--hud-rim); font: 700 calc(var(--u) * 7.6)/1.2 var(--font-modern); color: #fff; white-space: nowrap; max-width: 70%; overflow: hidden; text-overflow: ellipsis; backdrop-filter: blur(4px); }
+body #hudoverlay .hud-loc em { font-style: normal; color: var(--hud-accent); display: inline-flex; align-items: center; gap: 2px; }
+body #hudoverlay .hud-loc .app-icon, #hudoverlay .hud-menu .app-icon { width: calc(var(--u) * 7.4); height: calc(var(--u) * 7.4); }
+body #hudoverlay .hud-menu { pointer-events: auto; appearance: none; display: inline-flex; align-items: center; gap: calc(var(--u) * 1.4); margin: 0; padding: calc(var(--u) * 2) calc(var(--u) * 4);
+  border-radius: 999px; border: 1.5px solid var(--hud-rim); background: rgba(20,26,40,.82); color: #fff; font: 800 calc(var(--u) * 7.6)/1 var(--font-modern); box-shadow: 0 2px 0 rgba(5,7,12,.5); cursor: pointer; }
+body #hudoverlay .hud-menu:active { transform: translateY(1px); }
+body[data-view="retro"] #hudoverlay .hud-mon, body[data-view="retro"] #hudoverlay .hud-loc, body[data-view="retro"] #hudoverlay .hud-menu { border-radius: calc(var(--u) * 1.2); font-family: var(--font-pixel); }
+body[data-view="retro"] #hudoverlay .hud-mon .nm { font-family: var(--font-pixel); }
+
+/* ================= QUICK MENU over the game: app panel with tiles ================= */
+body[data-in-game="1"] #quickmenu { position: absolute; inset: 0; left: 0; top: 0; z-index: 12; display: none; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box;
+  background: rgba(8,10,18,.45); backdrop-filter: blur(3px); }
+body[data-in-game="1"] #quickmenu.on { display: flex; }
+body[data-in-game="1"] #quickmenu .qm-panel { width: min(92%, calc(var(--u) * 230)); max-height: 90%; overflow: auto; box-sizing: border-box; padding: calc(var(--u) * 4);
+  border-radius: 16px; background: var(--view-card); color: var(--view-ink); border: 2px solid var(--view-rim);
+  box-shadow: 0 0 0 1.5px var(--pd-line), 0 12px 30px rgba(0,0,0,.35); font-family: var(--font-modern); }
+body[data-view="retro"] #quickmenu .qm-panel { border-radius: calc(var(--u) * 1.4); border: 2px solid var(--pd-btn-outline); background: var(--pd-panel-mid); font-family: var(--font-pixel); box-shadow: 0 2px 0 var(--pd-shadow), 0 12px 30px rgba(0,0,0,.4); }
+body[data-in-game="1"] #quickmenu .qm-head { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: calc(var(--u) * 9); margin-bottom: calc(var(--u) * 3); }
+body[data-in-game="1"] #quickmenu .qm-head .app-icon { width: calc(var(--u) * 9); height: calc(var(--u) * 9); }
+body[data-in-game="1"] #quickmenu .qm-close { margin-left: auto; appearance: none; border: 0; background: transparent; color: var(--pd-dim); padding: 2px; display: inline-flex; cursor: pointer; }
+body[data-in-game="1"] #quickmenu .qm-close .app-icon { width: calc(var(--u) * 8); height: calc(var(--u) * 8); }
+body[data-in-game="1"] #quickmenu .qm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 2.5); }
+body[data-in-game="1"] #quickmenu .qm-tile { appearance: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2); padding: calc(var(--u) * 4) calc(var(--u) * 2); box-sizing: border-box; min-height: calc(var(--u) * 34);
+  border-radius: 12px; border: 2px solid var(--view-rim); background: var(--pd-panel-mid); color: var(--pd-ink); font: 700 calc(var(--u) * 7.8)/1.25 var(--font-modern); box-shadow: 0 0 0 1.5px var(--pd-line), 0 2px 0 rgba(20,30,60,.10); cursor: pointer; }
+body[data-in-game="1"] #quickmenu .qm-tile .app-icon { width: calc(var(--u) * 14); height: calc(var(--u) * 14); color: var(--view-accent); }
+body[data-in-game="1"] #quickmenu .qm-tile:active { transform: translateY(1px); }
+body[data-in-game="1"] #quickmenu .qm-sub { grid-column: 1 / -1; display: flex; align-items: center; gap: 4px; font: 800 calc(var(--u) * 7)/1 var(--font-modern); color: var(--pd-dim); text-transform: uppercase; letter-spacing: .05em; margin-top: calc(var(--u) * 2); }
+body[data-in-game="1"] #quickmenu .qm-sub .app-icon { width: calc(var(--u) * 7); height: calc(var(--u) * 7); }
+body[data-view="retro"] #quickmenu .qm-tile { font-family: var(--font-pixel); border: 2px solid var(--pd-btn-outline); border-radius: calc(var(--u) * 1.1); background: var(--pd-card); box-shadow: 0 2px 0 var(--pd-shadow); }
+body[data-view="retro"] #quickmenu .qm-tile .app-icon { color: var(--pd-ink); }
+body[data-view="retro"] #quickmenu .qm-sub { font-family: var(--font-pixel); }
+
+/* ================= touch pad + grip polish ================= */
+body #pad .pbtn { border-radius: calc(var(--u) * 3); transition: transform .05s ease, background .08s ease; font-family: var(--font-pixel); }
+body #pad .pbtn.round { border-radius: 50%; }
+body #pad .pbtn.pill { border-radius: 999px; }
+body #pad .pbtn.down, #pad .pbtn:active { transform: scale(.96); background: rgba(46, 64, 106, .92); }
+body #grip .gripvis { box-shadow: 0 2px 0 var(--pd-shadow), 0 4px 12px rgba(0,0,0,.18); }
+body #grip.drag .gripvis { box-shadow: 0 2px 0 var(--pd-shadow), 0 6px 14px rgba(0,0,0,.28); }

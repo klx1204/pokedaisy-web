@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="./app-tokens.css">
 <link rel="stylesheet" href="./app-ui.css">
 <link rel="stylesheet" href="./entry.css">
+<link rel="stylesheet" href="./game-look.css">
 <style>
   :root { color-scheme: dark; }
   html, body { height: 100%; margin: 0; background: #0b0d12; color: #dfe3ea;
@@ -352,10 +353,17 @@
   <div id="stage">
     <canvas id="screen" width="240" height="160"></canvas>
     <div id="screenfx"></div>
+    <div id="statusbar" aria-hidden="true"></div>
     <div id="hud"></div>
     <div id="hudoverlay"></div>
     <div id="quickmenu"></div>
     <div id="soundtip">点一下画面开启声音</div>
+    <div id="startcover" aria-hidden="true">
+      <img class="cover-logo cover-modern" src="./app-logo.svg" alt="">
+      <img class="cover-logo cover-pixel" src="./app-logo-pixel.svg" alt="">
+      <div class="cover-name"></div>
+      <div class="cover-dots"><i></i><i></i><i></i></div>
+    </div>
   </div>
   <div id="pad" aria-label="触屏手柄"></div>
   <div id="grip" aria-label="调整伴侣面板"><i class="gripvis"><span></span></i></div>
@@ -466,22 +474,23 @@
 </div></div>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.json">
-<script src="shared-js-stdlib.js?v=33"></script>
-<script src="shared-js.js?v=33"></script>
-<script src="pk_web.js?v=33"></script>
+<script src="shared-js-stdlib.js?v=34"></script>
+<script src="shared-js.js?v=34"></script>
+<script src="pk_web.js?v=34"></script>
 <script type="module">
-import { makeCompanion, profileForRom, PROFILES } from './companion.js?v=33';
-import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=33';
-import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=33';
-import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=33';
-import { language, setLanguage, t, translateDom } from './i18n.js?v=33';
-import { checkRom, GAME_NAMES } from './romcheck.js?v=33';
-import { readDeltaskin, SKIN_BITS } from './skins.js?v=33';
-import { putSkin, listSkins, getSkin } from './skinstore.js?v=33';
-import { computeLayout } from './layout.js?v=33';
-import { injectAppIcons, appIcon } from './app-icons.js?v=33';
-import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=33';
-import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=33';
+import { makeCompanion, profileForRom, PROFILES } from './companion.js?v=34';
+import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=34';
+import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=34';
+import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=34';
+import { language, setLanguage, t, translateDom } from './i18n.js?v=34';
+import { checkRom, GAME_NAMES } from './romcheck.js?v=34';
+import { readDeltaskin, SKIN_BITS } from './skins.js?v=34';
+import { putSkin, listSkins, getSkin } from './skinstore.js?v=34';
+import { computeLayout } from './layout.js?v=34';
+import { injectAppIcons, appIcon } from './app-icons.js?v=34';
+import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=34';
+import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=34';
+import { computeLook, lookDataset, applyLookVars, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor } from './game-look.js?v=34';
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
 const hud = document.getElementById('hud');
@@ -514,13 +523,13 @@ setLanguage(getSetting('language'));
 
 const KEY = { A: 1, B: 2, SELECT: 4, START: 8, RIGHT: 16, LEFT: 32, UP: 64, DOWN: 128, R: 256, L: 512 };
 
-const WEB_VERSION = 'v33';
+const WEB_VERSION = 'v34';
 
 // Step 3 (v1.7.2-beta.3): every kernel call goes through the CoreAdapter (`core`, web/core-adapter.js).
 // The raw wasm module stays on `M` and window.Module for the existing headless probes; GB / GBA / GBC use
 // the bundled mGBA adapter, while NDS / 3DS are reserved adapter slots (CoreAdapters.forKind) that are
 // recognised at the entry and never booted here.
-createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=33' }).then(m => {
+createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=34' }).then(m => {
   M = m; core = CoreAdapters.mgba(m); window.Module = m; window.__core = core;
   status.textContent = t('就绪，选 ROM');
 });
@@ -927,6 +936,12 @@ function bindPickEntry() {
   });
 }
 
+function effectiveThemeId(id, before, date = new Date()) {
+  const stored = normalizeThemeId(id == null ? DAISY_THEME_ID : id);
+  const prev = normalizeThemeId(before == null ? DAISY_THEME_ID : before);
+  return themeToWear(stored, prev, date).id;
+}
+
 function renderSettings() {
   const body = document.getElementById('settingsbody');
   if (!body) return;
@@ -934,8 +949,13 @@ function renderSettings() {
   const target = body.dataset.target === 'game' && crc ? 'game' : 'global';
   const val = (key) => target === 'game' ? getSetting(key, crc) : getSetting(key);
   const O = (label, value) => ({ label: label, value: value });
+  const themeNow = new Date();
+  const selectedThemeId = effectiveThemeId(val('appTheme'), val('themeBeforeSeasonal'), themeNow);
+  const themeChoices = availableThemes(themeNow).slice();
+  if (!themeChoices.some(th => th.id === selectedThemeId)) themeChoices.push(themeById(selectedThemeId));
+  const themeOpts = themeChoices.map(th => O(themeLabel(th, language()), String(th.id)));
   const pickRow = (label, key, options) => {
-    const raw = key === '__target' ? target : val(key);
+    const raw = key === '__target' ? target : key === 'appTheme' ? selectedThemeId : val(key);
     const cur = options.find(x => String(x.value) === String(raw)) || options[0];
     const isTarget = key === '__target';
     const optsHtml = options.map(x => '<option value="' + esc(x.value) + '"' + (String(raw) === String(x.value) ? ' selected' : '') + '>' + esc(x.label) + '</option>').join('');
@@ -962,7 +982,12 @@ function renderSettings() {
   let h = '<div class="ui-group">' + pickRow(t('每游戏设置'), '__target', targetOpts) + '</div>';
   h += '<div class="ui-group">' + sec(t('界面'))
     + pickRow(t('语言'), 'language', [O(t('中文'), 'zh'), O(t('English'), 'en')])
-    + pickRow(t('主题'), 'theme', [O(t('深色'), 'dark'), O(t('浅色'), 'light')])
+    + pickRow(t('深色模式'), 'theme', [O(t('深色'), 'dark'), O(t('浅色'), 'light')])
+    + pickRow(t('视图'), 'view', [O('MODERN', 'modern'), O('RETRO', 'retro')])
+    + pickRow(t('主题'), 'appTheme', themeOpts)
+    + pickRow(t('游戏内外观'), 'gameLook', [O(t('游戏色彩'), 'game'), O(t('跟随主题'), 'theme')])
+    + pickRow(t('场地 HUD'), 'fieldHud', [O(t('开'), 'on'), O(t('关'), 'off')])
+    + pickRow(t('状态栏'), 'statusBar', [O(t('开'), 'on'), O(t('关'), 'off')])
     + pickRow(t('字体'), 'font', [O(t('等宽'), 'mono'), O(t('像素'), 'pixel'), O(t('系统'), 'system')])
     + pickRow(t('字号'), 'size', [O(t('小'), 'small'), O(t('标准'), 'normal'), O(t('大'), 'large')])
     + pickRow(t('滤镜'), 'filter', [O(t('无'), 'none'), O(t('扫描线'), 'scanlines'), O('LCD', 'lcd'), O('CRT', 'crt')])
@@ -1057,6 +1082,13 @@ function renderSettings() {
   body.querySelectorAll('[data-set]').forEach(sel => sel.addEventListener('change', () => {
     const key = sel.dataset.set;
     let value = sel.value;
+    if (key === 'appTheme') {
+      const nextId = normalizeThemeId(value);
+      value = nextId;
+      const prevT = themeById(effectiveThemeId(getSetting('appTheme'), getSetting('themeBeforeSeasonal')));
+      const nextT = themeById(nextId);
+      if (nextT.season && !prevT.season) setSetting('themeBeforeSeasonal', prevT.id);
+    }
     if (key === 'speed') value = Number(value);
     if (key === 'backups') value = Number(value);
     if (key === 'autoBackup' || key === 'continueLast') value = value === 'true';
@@ -1067,7 +1099,8 @@ function renderSettings() {
     if (key === 'aspect') { aspect = target === 'game' ? getSetting('aspect', crc) : getSetting('aspect'); updateAspectBtn(); if (core && wideCrc) core.wideConfigure(aspect === 'expand' ? wideCrc : 0); fit(); }
     if (key === 'speed') { speed = Number(target === 'game' ? getSetting('speed', crc) : getSetting('speed')) || 1; renderCompanion(); }
     if (key === 'pad') showPad(padWanted());
-    if (['theme', 'font', 'size', 'filter', 'colors', 'smoothing', 'frame'].includes(key)) applyLook();
+    if (key === 'fieldHud' || key === 'statusBar') renderHud();
+    if (['theme', 'view', 'appTheme', 'gameLook', 'font', 'size', 'filter', 'colors', 'smoothing', 'frame'].includes(key)) applyLook();
     if (key === 'skin') { setSetting('skin', value); applySkinById(value); }
     rerender();
   }));
@@ -1172,7 +1205,7 @@ const TABLES_FOR = {
 const GAME_BOY_GAMES = new Set(['crystal', 'polishedcrystal']);
 async function loadTables(game, chinese) {
   const [sp, it, mp] = TABLES_FOR[game] || TABLES_FOR.emerald;
-  const get = name => fetch('./data/' + name + '.json?v=33').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const get = name => fetch('./data/' + name + '.json?v=34').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   const gen1 = game === 'yellow' || game === 'red' || game === 'blue';
   const gb = GAME_BOY_GAMES.has(game) || gen1;
   // The guide's data: Emerald's bosses / pages / areas, or Polished Crystal's own.
@@ -1274,6 +1307,7 @@ async function boot() {
   const romBytes = await bytesFrom(romFile);
   romBytesCache = romBytes;
   detected = profileForRom(romBytes);
+  showStartCover(gameDisplayName(detected) || romFile.name.replace(/\.[^.]+$/, ''));
   romCheck = checkRom(romBytes, detected, PROFILES);
   renderRomCheck();
   missionTable = await lookupMissions(romBytes);
@@ -1289,7 +1323,7 @@ async function boot() {
   core.fsUnlink('/save.srm');
   if (saveBytes) core.fsWrite('/save.srm', saveBytes);
   const ok = core.init('/game.gba', saveBytes ? '/save.srm' : null);
-  if (!ok) { status.textContent = t('加载失败（这个 wasm 不认识这个 ROM，或者文件读不出来）'); return; }
+  if (!ok) { hideStartCover(); status.textContent = t('加载失败（这个 wasm 不认识这个 ROM，或者文件读不出来）'); return; }
   document.getElementById('pick').style.display = 'none';
   layoutForScreen();
   const alreadyRunning = running;   // a save changed mid-game: boot again, keep one loop
@@ -1357,7 +1391,7 @@ async function boot() {
 // against every profile its base game has here. See besteFFORT.js.
 async function fetchJson(name) {
   try {
-    const r = await fetch('./data/' + name + '.json?v=33');
+    const r = await fetch('./data/' + name + '.json?v=34');
     return r.ok ? await r.json() : {};
   } catch (e) { return {}; }
 }
@@ -1474,6 +1508,7 @@ async function adoptProfile(profile, picked) {
     renderRomCheck();
   }
   lastCompanionAt = 0;
+  applyLook();
   renderCompanion();
   showPickedLine();
 }
@@ -1512,7 +1547,7 @@ romInput.addEventListener('change', async () => {
 // physical px (CSS px * devicePixelRatio) and are written back to the DOM in CSS px.
 const sideEl = document.getElementById('side'), showSide = document.getElementById('showside');
 let sideOpened = false;
-const layoutState = { floating: false, closed: false, ratio: 1080 / 1240, last: null };
+const layoutState = { floating: false, closed: false, ratio: (() => { try { const r = Number(localStorage.getItem('pd-portrait-ratio')); return r > 0.4 && r < 1.7 ? r : 1080 / 1240; } catch (e) { return 1080 / 1240; } })(), last: null };
 
 // env() is resolved only in computed style on a real element, not when read back from a custom
 // property: a zero-size probe carrying the padding-environment values gives the insets in CSS px.
@@ -1763,19 +1798,30 @@ if (floatClose) floatClose.addEventListener('click', () => {
 (function wireGrip() {
   const el = document.getElementById('grip');
   if (!el) return;
+  const DEFAULT = 1080 / 1240;
+  const saveRatio = () => { try { localStorage.setItem('pd-portrait-ratio', String(layoutState.ratio)); } catch (e) {} };
+  // The largest companion the screen allows (game + grip + optional pad strip kept), computed like layout.js' upper bound.
+  const fullRatio = (lay) => {
+    if (!lay || lay.form !== 'portrait') return DEFAULT;
+    const wCss = lay.css.w, hCss = lay.css.h, gameBottom = lay.css.game[3];
+    const strip = Math.min(lay.css.padStrip || 0, Math.floor(hCss / 3));
+    return Math.max(0.6, Math.min(1.6, (hCss - gameBottom - lay.css.grip.h - strip) / wCss));
+  };
   let drag = null;
   el.addEventListener('pointerdown', e => {
     const lay = layoutState.last;
     if (!lay || lay.form !== 'portrait' || !lay.css.grip) return;
     e.preventDefault();
     try { el.setPointerCapture(e.pointerId); } catch (err) {}
-    drag = { id: e.pointerId, visH: lay.css.grip.h };
+    drag = { id: e.pointerId, visH: lay.css.grip.h, startX: e.clientX, startY: e.clientY, startRatio: layoutState.ratio, moved: false, at: performance.now() };
     el.classList.add('drag');
   });
   el.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
     const lay = layoutState.last;
     if (!lay || lay.form !== 'portrait') return;
+    if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 6) drag.moved = true;
+    if (!drag.moved) return;
     const wCss = lay.css.w, hCss = lay.css.h;
     const gameBottom = lay.css.game[3];
     // The touch pad's own height (naturalHeight) is fixed; the strip it sits in shrinks with the companion.
@@ -1786,11 +1832,24 @@ if (floatClose) floatClose.addEventListener('click', () => {
     layoutState.ratio = c / wCss;
     layoutForScreen();
   });
-  const end = e => { if (drag && (!e || e.pointerId === drag.id)) { drag = null; el.classList.remove('drag'); } };
+  const end = e => {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    const was = drag; drag = null; el.classList.remove('drag');
+    if (!was.moved) {
+      // A tap steps the companion through SMALL (0.6) -> DEFAULT (1080:1240) -> FULL (what the screen gives it).
+      const lay = layoutState.last;
+      if (!lay || lay.form !== 'portrait') return;
+      const small = 0.6, def = DEFAULT, full = fullRatio(lay);
+      const cur = layoutState.ratio;
+      layoutState.ratio = cur < (small + def) / 2 ? def : (cur < (def + full) / 2 ? full : small);
+      saveRatio();
+      layoutForScreen();
+    } else if (Math.abs(layoutState.ratio - was.startRatio) > 0.002) saveRatio();
+  };
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
   el.addEventListener('lostpointercapture', end);
-  el.addEventListener('dblclick', () => { layoutState.ratio = 1080 / 1240; layoutForScreen(); });
+  el.addEventListener('dblclick', () => { layoutState.ratio = DEFAULT; saveRatio(); layoutForScreen(); });
 })();
 
 const padBtn = document.getElementById('padbtn');
@@ -1831,6 +1890,39 @@ document.getElementById('widebtn').addEventListener('click', () => {
   updateAspectBtn();
   fit();
 });
+
+// The game's start is covered (GameStartCover): the daisy mark, the game's name and three dots over the stage
+// while the core loads; it fades out after the first painted frame (and stays at least a beat so it is readable).
+let coverShownAt = 0, coverLeaving = false, coverTimer = 0, coverEndTimer = 0;
+function gameDisplayName(d) {
+  if (!d) return '';
+  if (language() === 'zh') {
+    if (d.name === 'polishedcrystal') return d.chinese ? '抛光水晶' : 'Polished Crystal';
+    return GAME_ZH[d.name] || d.name || '';
+  }
+  const s = String(d.name || '').replace(/-/g, ' ');
+  return s ? s[0].toUpperCase() + s.slice(1) : '';
+}
+function showStartCover(name) {
+  const el = document.getElementById('startcover');
+  if (!el) return;
+  clearTimeout(coverTimer); clearTimeout(coverEndTimer);
+  const nm = el.querySelector('.cover-name');
+  if (nm) nm.textContent = name || '';
+  el.classList.remove('leaving'); el.classList.add('on');
+  coverShownAt = performance.now(); coverLeaving = false;
+}
+function hideStartCover() {
+  const el = document.getElementById('startcover');
+  if (!el || !el.classList.contains('on') || coverLeaving) return;
+  coverLeaving = true;
+  const wait = Math.max(0, 380 - (performance.now() - coverShownAt));
+  clearTimeout(coverTimer);
+  coverTimer = setTimeout(() => {
+    el.classList.add('leaving');
+    coverEndTimer = setTimeout(() => { el.classList.remove('on', 'leaving'); coverLeaving = false; }, 260);
+  }, wait);
+}
 
 // 每帧：跑一帧模拟，画 RGBA buffer（EXPAND 开着时画 pk_api_wide_video 的宽画面）。
 function drawFrame(buf, w, h) {
@@ -1891,8 +1983,9 @@ function loop() {
   if (!drew && core) {
     const vp = core.videoPointer();
     const px = vp ? core.pixelView(vp, videoW * videoH * 4) : null;
-    if (px) drawFrame(px, videoW, videoH);
+    if (px) { drawFrame(px, videoW, videoH); drew = true; }
   }
+  if (drew) hideStartCover();
 
   // fps
   const now = performance.now();
@@ -2020,10 +2113,39 @@ function boxesHtml() {
   return h;
 }
 
+let batteryState = null;
+function renderStatusBar() {
+  const sb = document.getElementById('statusbar');
+  if (!sb) return;
+  const on = !!(running && companion && getSetting('statusBar', currentCrc()) === 'on');
+  sb.classList.toggle('on', on);
+  document.body.dataset.statusbar = on ? '1' : '0';
+  if (!on) { sb.innerHTML = ''; return; }
+  let map = null, money = null;
+  try { map = companion.mapSection ? companion.mapSection() : null; } catch (e) {}
+  try { money = companion.money(); } catch (e) {}
+  const gameName = gameDisplayName(detected);
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, '0'), mm = String(now.getMinutes()).padStart(2, '0');
+  const moneyTxt = (typeof money === 'number' && money >= 0 && money <= 9999999) ? '¥' + String(Math.round(money)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '';
+  if (navigator.getBattery && !batteryState) {
+    navigator.getBattery().then(b => { batteryState = b; try { b.addEventListener('levelchange', () => { if (running) renderStatusBar(); }); } catch (e) {} }).catch(() => {});
+  }
+  const batt = batteryState ? Math.round(batteryState.level * 100) + '%' : '';
+  sb.innerHTML = '<span class="sb-game">' + esc(gameName) + '</span>'
+    + '<span class="sb-map">' + esc(map && map.name ? map.name : '') + '</span>'
+    + '<span class="sb-spacer"></span>'
+    + (moneyTxt ? '<span class="sb-money">' + esc(moneyTxt) + '</span>' : '')
+    + '<span class="sb-clock">' + hh + ':' + mm + '</span>'
+    + (batt ? '<span class="sb-batt">' + appIcon('px-sparkle') + esc(batt) + '</span>' : '');
+}
+
 function renderHud() {
+  renderStatusBar();
   const el = document.getElementById('hudoverlay');
   if (!el) return;
-  if (!running || !companion || platform === 1) { el.style.display = 'none'; return; }
+  const hudOn = getSetting('fieldHud', currentCrc()) !== 'off';
+  if (!running || !companion || platform === 1 || !hudOn) { el.style.display = 'none'; return; }
   el.style.display = 'block';
   const p = companion.party();
   const map = companion.mapSection();
@@ -2034,18 +2156,18 @@ function renderHud() {
       for (const it of pocket.items) balls += it.qty;
     }
   } catch (e) {}
-  let h = '<div class="hud-party">';
+  let h = '<div class="hud-top"><div class="hud-party">';
   for (const m of p) {
     const pct = m.maxHp ? Math.max(0, Math.min(100, Math.round(m.hp * 100 / m.maxHp))) : 0;
-    const col = pct > 50 ? '#6ee7a0' : pct > 20 ? '#ffcf6e' : '#ff7a7a';
-    h += '<div class="hud-mon"><div class="nm">' + m.name + '</div>'
+    const col = 'var(--hud-hp-' + (pct > 50 ? 'hi' : pct > 20 ? 'mid' : 'low') + ')';
+    h += '<div class="hud-mon"><div class="nm">' + esc(m.name) + '</div>'
       + '<div class="hp"><i style="width:' + pct + '%;background:' + col + '"></i></div></div>';
   }
-  h += '</div>';
-  h += '<div class="hud-map">' + (map && map.name ? map.name : '') + (balls ? ' · ' + t('球') + ' ' + balls : '') + '</div>';
-  h += '<button class="hud-menu" id="hudmenu">' + t('菜单') + '</button>';
+  h += '</div></div>';
+  h += '<div class="hud-bot"><div class="hud-loc">' + appIcon('px-inGame') + '<span>' + esc(map && map.name ? map.name : '') + '</span>'
+    + (balls ? '<em>' + appIcon('px-pokeBall') + esc(t('球')) + ' ' + balls + '</em>' : '') + '</div>'
+    + '<button class="hud-menu" id="hudmenu" aria-label="' + esc(t('快捷菜单')) + '">' + appIcon('px-more') + '<span>' + esc(t('菜单')) + '</span></button></div>';
   el.innerHTML = h;
-  translateDom(el);
   const menuBtn = document.getElementById('hudmenu');
   if (menuBtn) menuBtn.addEventListener('click', e => {
     e.stopPropagation();
@@ -2059,16 +2181,18 @@ function renderQuickMenu() {
   const q = document.getElementById('quickmenu');
   if (!q) return;
   const info = companion.flyInfo ? companion.flyInfo() : null;
-  let h = '';
-  h += '<button data-q="repel">用驱虫喷雾</button>';
-  h += '<button data-q="save">存档</button>';
-  h += '<button data-q="load">读档</button>';
+  let h = '<div class="qm-panel"><div class="qm-head">' + appIcon('px-gear') + '<span>' + esc(t('快捷菜单')) + '</span><button type="button" class="qm-close" aria-label="' + esc(t('关闭')) + '">' + appIcon('px-close') + '</button></div><div class="qm-grid">';
+  h += '<button type="button" class="qm-tile" data-q="repel">' + appIcon('px-sparkle') + '<span>' + esc(t('用驱虫喷雾')) + '</span></button>';
+  h += '<button type="button" class="qm-tile" data-q="save">' + appIcon('px-check') + '<span>' + esc(t('存档')) + '</span></button>';
+  h += '<button type="button" class="qm-tile" data-q="load">' + appIcon('px-rotate') + '<span>' + esc(t('读档')) + '</span></button>';
   if (info && info.dests && info.dests.length) {
-    h += '<div style="color:#8b93a3;font-size:11px;margin:2px 0">飞翔</div>';
-    for (const d of info.dests.slice(0, 6)) h += '<button data-fly="' + d.mapsec + '">' + d.name + '</button>';
+    h += '<div class="qm-sub">' + appIcon('px-inGame') + '<span>' + esc(t('飞翔')) + '</span></div>';
+    for (const d of info.dests.slice(0, 6)) h += '<button type="button" class="qm-tile qm-fly" data-fly="' + d.mapsec + '">' + appIcon('px-arrowUp') + '<span>' + esc(d.name) + '</span></button>';
   }
+  h += '</div></div>';
   q.innerHTML = h;
-  translateDom(q);
+  const closeBtn = q.querySelector('.qm-close');
+  if (closeBtn) closeBtn.addEventListener('click', () => q.classList.remove('on'));
   q.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', async () => {
     const what = b.dataset.q;
     if (what === 'repel') {
@@ -2092,7 +2216,7 @@ function renderQuickMenu() {
   }));
   q.querySelectorAll('[data-fly]').forEach(b => b.addEventListener('click', () => {
     companion.flyTo(Number(b.dataset.fly));
-    document.getElementById('quickmenu').classList.remove('on');
+    q.classList.remove('on');
   }));
 }
 
@@ -2882,14 +3006,14 @@ function tabBarHtml(active, inBattle) {
   const more = active === 'MORE' || MORE_TABS.map(x => x[0]).includes(active);
   // During a battle the BATTLE tab takes the last tab's place (BAG, here), as on the app.
   const bar = TABS.map(([id, label]) => (inBattle && id === 'BAG') ? ['BATTLE', '战斗'] : [id, label]);
-  const icon = { HOME: '⌂', MORE: '⋯' };
+  const icon = { HOME: appIcon('ti-home'), MORE: appIcon('px-more') };
   let h = '<div class="tabbar">';
   for (const [id, label] of bar) {
     h += '<button data-tab="' + id + '" class="' + (active === id ? 'on' : '') + '"'
-      + (id === 'BATTLE' && !inBattle ? ' disabled' : '') + '>' + (icon[id] || t(label)) + '</button>';
+      + (id === 'BATTLE' && !inBattle ? ' disabled' : '') + '>' + (icon[id] || esc(t(label))) + '</button>';
   }
   h += '<button data-tab="MORE" class="' + (more ? 'on' : '') + '">' + icon.MORE + '</button>';
-  h += '<button data-settings="1" class="tab-settings" title="' + t('设置') + '" aria-label="' + t('设置') + '">⚙</button></div>';
+  h += '<button data-settings="1" class="tab-settings" title="' + esc(t('设置')) + '" aria-label="' + esc(t('设置')) + '">' + appIcon('px-gear') + '</button></div>';
   return h;
 }
 
@@ -3286,19 +3410,42 @@ pad.querySelectorAll('button').forEach(b => {
 });
 
 // 简单自适应：canvas 放大到能放下的最大整数倍
+let lookVarKeys = [];
 function applyLook() {
   const crc = currentCrc();
   const go = k => getSetting(k, crc);
   const themePref = go('theme');
-  document.body.dataset.theme = themePref === 'light' ? 'light' : 'dark';
-  // v1.7.2 tokens (Theme.kt): POKéDAISY light/dark; DARK MODE's AUTO follows the device when no fixed theme was picked.
+  // v1.7.2 tokens (Theme.kt): DARK MODE's light / dark; AUTO follows the device when no fixed choice was made.
   const darkScheme = themePref === 'dark' || (themePref !== 'light' && !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches));
-  document.body.dataset.scheme = darkScheme ? 'dark' : 'light';
-  document.body.dataset.view = go('view') === 'retro' ? 'retro' : 'modern';
+  const view = go('view') === 'retro' ? 'retro' : 'modern';
+  const inGame = !!(detected && running);
+  const gameKey = detected ? (detected.name || '') : '';
+  // Step 4 (game-look.js): VIEW + THEME (seasonal windows by date) + DARK MODE + GAME COLORS / MY THEME + the game's skin.
+  const look = computeLook({
+    view, scheme: darkScheme ? 'dark' : 'light',
+    themeId: go('appTheme') == null ? DAISY_THEME_ID : go('appTheme'),
+    themeBefore: go('themeBeforeSeasonal') == null ? DAISY_THEME_ID : go('themeBeforeSeasonal'),
+    gameLook: go('gameLook') === 'theme' ? 'theme' : 'game',
+    inGame, gameKey, platform, date: new Date(),
+  });
+  const ds = lookDataset(look);
+  document.body.dataset.theme = themePref === 'light' ? 'light' : 'dark';
+  document.body.dataset.scheme = ds.scheme;
+  document.body.dataset.view = ds.view;
+  document.body.dataset.inGame = ds.inGame;
+  document.body.dataset.gameKey = ds.gameKey;
+  document.body.dataset.skin = ds.skin;
+  document.body.dataset.gameLookMode = ds.gameLookMode;
+  document.body.dataset.appTheme = ds.appTheme;
+  document.body.dataset.themeHue = ds.themeHue;
+  document.body.dataset.paper = ds.paper;
+  document.body.dataset.rainbow = ds.rainbow;
   document.body.dataset.font = go('font') || 'mono';
   document.body.dataset.size = go('size') || 'normal';
   if (platform === 1 && detected && detected.gen1) document.body.dataset.gen1 = '1';
   else delete document.body.dataset.gen1;
+  lookVarKeys = applyLookVars(document.body.style, look.vars, lookVarKeys);
+  window.__look = look;
   const filter = go('filter') || 'none';
   const fx = document.getElementById('screenfx');
   if (fx) fx.className = filter === 'none' ? '' : 'fx-' + filter;
@@ -3543,6 +3690,9 @@ window.__m1 = {
   kotlin: () => window.__kotlinCore || null,
 };
 window.__padShown = () => document.getElementById('pad').classList.contains('on');
+// Step 4: the look the page computed (VIEW / theme / GAME COLORS / skin) and the pure module for checks.
+window.__gameLook = { computeLook, themeById, availableThemes, themeToWear, gameSkinFor, DAISY_THEME_ID, table: GAME_LOOK_TABLE, look: () => window.__look };
+window.__applyLook = applyLook;
 // Step 3: the adapter the page is driving (mgba-wasm) and the reserved NDS / 3DS slots any probe or future
 // core script can inspect through CoreAdapters.forKind.
 window.__coreFor = (kind) => CoreAdapters.forKind(kind, M);
@@ -3583,6 +3733,6 @@ window.addEventListener('load', layoutForScreen);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutForScreen());
 </script>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=33').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=34').catch(() => {});
 </script>
 </html>

@@ -110,6 +110,9 @@ const EN = {
   '画面': 'Aspect', '触屏手柄': 'Touch pad', '全局': 'Global', '当前游戏': 'This game',
   '应用': 'Apply', '关闭': 'Close', '每游戏设置': 'Per-game settings',
   '显示': 'Display', '控制器皮肤文件': 'Controller skin file', '选择文件': 'Choose file', '确定': 'OK', '选项': 'Options',
+  // Step 4: VIEW / THEME / GAME COLORS
+  '深色模式': 'Dark mode', '视图': 'View', '游戏内外观': 'In-game look', '游戏色彩': 'Game colors', '跟随主题': 'My theme',
+  '快捷菜单': 'Quick menu', '驱虫喷雾': 'Repel', '场地 HUD': 'Field HUD', '状态栏': 'Status bar',
   '设置会保存到本机。': 'Settings are saved on this device.',
   // Step 2: the entry screen and the save library
   '选好 ROM 和存档，马上在浏览器里开始。GB、GBA 和 GBC 都在本机运行，不上传。': 'Pick a ROM and a save to start right in your browser. GB, GBA and GBC run on this device; nothing is uploaded.',

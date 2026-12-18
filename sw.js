@@ -1,5 +1,5 @@
 // P4: cache the app shell (not ROMs or saves: those are the player's own files).
-const CACHE = 'pokedaisy-web-v33';
+const CACHE = 'pokedaisy-web-v34';
 const SHELL = [
   './player.html', './pk_web.js', './pk_web.wasm', './core-adapter.js', './companion.js', './besteffort.js', './skins.js', './skinstore.js', './vendor/pdfjs/pdf.min.mjs', './vendor/pdfjs/pdf.worker.min.mjs', './shared-js.js', './shared-js-stdlib.js', './layout.js',
   './store.js', './settings.js', './i18n.js', './romcheck.js', './manifest.json', './icon.svg',
@@ -7,6 +7,8 @@ const SHELL = [
   './app-tokens.css', './app-ui.css', './app-ui.js', './app-icons.js', './ui-components.html',
   // v32 (Step 2): the entry screen / save library and the PokeDaisy logo drawings (from LogoGen.kt / ModernIcons.kt)
   './entry.css', './app-logo.svg', './app-logo-pixel.svg',
+  // v34 (Step 4): game look (VIEW / themes / GAME COLORS / skins / status bar / HUD / start cover)
+  './game-look.css', './game-look.js',
   './fonts/PixelOperator.ttf', './fonts/PixelSmall.ttf', './fonts/PixelMplusJP.ttf', './fonts/GalmuriKO.ttf',
   './fonts/PixelCJK.ttf', './fonts/GalmuriCYR.ttf', './fonts/Nunito-Medium.ttf', './fonts/Nunito-SemiBold.ttf',
   './fonts/Nunito-ExtraBold.ttf', './fonts/AtkinsonHyperlegible-Regular.ttf', './fonts/AtkinsonHyperlegible-Bold.ttf',
@@ -21,7 +23,7 @@ const SHELL = [
   './data/landmarks-crystal.json', './data/landmarks-polishedcrystal.json', './data/tm-items.json',
   './data/moves-emerald.json', './data/moves-wishes.json', './data/moves-teamrocket.json',
   './data/moves-crystal.json', './data/moves-polishedcrystal.json',
-  './data/types-emerald.json', './data/types-crystal.json', './data/types-polishedcrystal.json',
+  './data/types-emerald.json', './data/types-firered.json', './data/types-crystal.json', './data/types-polishedcrystal.json',
   './data/guide-emerald.json', './data/guide-emerald-pages.json', './data/guide-emerald-areas.json',
   './data/guide-firered.json', './data/guide-firered-pages.json', './data/guide-firered-areas.json',
   './data/species-yellow.json', './data/items-yellow.json', './data/moves-yellow.json', './data/maps-yellow.json', './data/types-yellow.json', './data/gen1-internal-yellow.json',

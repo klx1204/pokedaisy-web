@@ -135,4 +135,5 @@ body[data-view="retro"][data-scheme="dark"] {
   --view-page-top: #262B34; --view-page-low: #1D2128; --view-glow-a: #3B2A34; --view-glow-b: #2A3348;
   --view-ink: #E3E6EC; --view-ink-dim: #CDD1D9; --view-card: #262B34; --view-rim: #CDD1D9;
 }
-body { accent-color: var(--pd-red); }
+/* form controls use the POKéDAISY red mark (the probe pins #CB0707); menu values still follow --pd-red / --pd-red-night */
+body { accent-color: #CB0707; }
