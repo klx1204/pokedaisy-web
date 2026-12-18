@@ -1,0 +1,15 @@
+/* Step 7 (v37): WebGL post-process overlay, EXPAND zoom / pan, configurable FieldHud parts, quick-menu states. */
+#glscreen { position: absolute; display: none; pointer-events: none; background: #000; image-rendering: auto; z-index: 1; will-change: transform; }
+#screen { will-change: transform; }
+#stage.zoomed #glscreen { pointer-events: auto; cursor: grab; }
+#stage.zoomed.panning #glscreen { cursor: grabbing; }
+.hud-minimap { display: inline-flex; align-items: center; justify-content: center; width: 74px; height: 48px; padding: 3px; border-radius: 8px; background: rgba(18, 24, 38, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); flex: none; }
+.hud-minimap canvas { width: 68px; height: 42px; image-rendering: pixelated; background: #E8F0FF; border-radius: 4px; display: block; }
+.hud-clock { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: rgba(18, 24, 38, .62); color: #fff; font-family: var(--font-pixel); font-size: 11px; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); white-space: nowrap; }
+.hud-repel { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(18, 24, 38, .62); color: #ffe78c; font-family: var(--font-pixel); font-size: 10px; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); white-space: nowrap; }
+.hud-repel .app-icon { width: 11px; height: 11px; }
+#quickmenu .qm-tile.on { box-shadow: inset 0 0 0 2px var(--pd-blue, #3D6FE0), 0 2px 0 rgba(20, 30, 60, .12); background: #EAF2FF; color: var(--pd-blue, #3D6FE0); }
+#quickmenu .qm-tile .qm-state { display: block; font-size: 9px; font-weight: 700; opacity: .75; }
+.settings-action-inline { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .9); padding: calc(var(--u) * 1.4) calc(var(--u) * 4); }
+.settings-action-inline .mylook-btn { flex: 1 1 auto; }
+body[data-view="retro"] .hud-minimap, body[data-view="retro"] .hud-clock, body[data-view="retro"] .hud-repel { border-radius: calc(var(--u) * .8); }
