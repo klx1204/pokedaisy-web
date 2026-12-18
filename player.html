@@ -8,6 +8,7 @@
 <title>PokeDaisy Web · 浏览器里玩 GBA</title>
 <link rel="stylesheet" href="./app-tokens.css">
 <link rel="stylesheet" href="./app-ui.css">
+<link rel="stylesheet" href="./entry.css">
 <style>
   :root { color-scheme: dark; }
   html, body { height: 100%; margin: 0; background: #0b0d12; color: #dfe3ea;
@@ -390,17 +391,71 @@
     <div id="companion"></div>
   </div>
 </div>
-    <div id="pick">
-      <h1>PokeDaisy Web</h1>
-      <p>选 ROM（.gba / .gbc）和存档（.sav / .srm，可选）。全部在本机读，不上传。<br>先选存档再选 ROM，或者玩着换存档也行。</p>
-      <input type="file" id="rom" accept=".gba,.gbc,.gb">
-      <input type="file" id="save" accept=".sav,.srm,.dsv">
-      <div id="romcheck"></div>
-      <p id="status"></p>
+    <div id="pick" class="entry">
+      <div class="entry-bg" aria-hidden="true"></div>
+      <header class="entry-top">
+        <div class="entry-brand"><img src="./app-logo.svg" alt=""><span>PokeDaisy</span><span class="ui-badge">WEB</span></div>
+        <div class="entry-top-actions">
+          <button type="button" class="ui-btn small ghost" id="picklang" aria-label="Language">EN</button>
+          <button type="button" class="ui-btn small icon" id="picksettings" aria-label="设置" title="设置"></button>
+        </div>
+      </header>
+      <main class="entry-main">
+        <section class="entry-hero">
+          <img class="entry-logo logo-modern" src="./app-logo.svg" alt="" aria-hidden="true">
+          <img class="entry-logo logo-pixel" src="./app-logo-pixel.svg" alt="" aria-hidden="true">
+          <h1>PokeDaisy</h1>
+          <p class="entry-lead">选好 ROM 和存档，马上在浏览器里开始。GB、GBA 和 GBC 都在本机运行，不上传。</p>
+          <div class="entry-chips">
+            <span class="ui-chip">GB / GBA / GBC</span>
+            <span class="ui-chip">本机运行</span>
+            <span class="ui-chip">离线可玩</span>
+            <span class="ui-chip">自动备份存档</span>
+          </div>
+        </section>
+        <div class="entry-grid">
+          <section class="ui-panel entry-card" id="romcard">
+            <div class="entry-card-head">
+              <span class="entry-ico" id="romico"></span>
+              <div><h2>游戏 ROM</h2><p>.gba / .gb / .gbc</p></div>
+            </div>
+            <div class="entry-drop" id="romdrop">
+              <div class="entry-drop-text">把 ROM 拖到这里，或者点击选择文件</div>
+              <button type="button" class="ui-btn primary" id="rompickbtn">选择 ROM 文件</button>
+              <input type="file" id="rom" class="ui-native" accept=".gba,.gb,.gbc,.nds,.3ds,.cia,.cci,.cxi" tabindex="-1" aria-hidden="true">
+            </div>
+            <div id="entrynotice" hidden></div>
+            <div id="romcheck"></div>
+            <div id="romfilename" class="entry-file" hidden></div>
+          </section>
+          <section class="ui-panel entry-card" id="savecard">
+            <div class="entry-card-head">
+              <span class="entry-ico" id="saveico"></span>
+              <div><h2>存档（可选）</h2><p>.sav / .srm / .dsv</p></div>
+            </div>
+            <div class="entry-drop" id="savedrop">
+              <div class="entry-drop-text">先选存档再选 ROM，或者玩着换存档也行</div>
+              <button type="button" class="ui-btn" id="savepickbtn">选择存档文件</button>
+              <input type="file" id="save" class="ui-native" accept=".sav,.srm,.dsv" tabindex="-1" aria-hidden="true">
+            </div>
+            <div id="savefilename" class="entry-file" hidden></div>
+          </section>
+        </div>
+        <p id="status"></p>
+        <section class="ui-panel entry-lib">
+          <div class="ui-panel-head"><span class="ui-head-ico" id="libico"></span><span>存档库</span><span class="ui-head-actions"><span class="ui-libcount" id="entrylibcount"></span></span></div>
+          <div id="entrylibbody" class="entry-lib-body"></div>
+        </section>
+        <p class="entry-foot">全部在本机读，不上传 · 只支持 GB / GBA / GBC · NDS / 3DS 内核仅预留</p>
+      </main>
     </div>
 <div id="settingsmodal" class="modal ui-overlay"><div class="card ui-sheet settings-sheet">
   <div class="ui-sheet-head"><span id="settingstitle">设置</span><button type="button" class="ui-btn icon small ghost" id="settingsclose" aria-label="关闭">×</button></div>
   <div id="settingsbody"></div>
+</div></div>
+<div id="savelibmodal" class="modal ui-overlay"><div class="ui-sheet savelib-sheet">
+  <div class="ui-sheet-head"><span id="savelibtitle">存档库</span><span class="ui-head-actions"><span class="ui-libcount" id="savelibcount"></span><button type="button" class="ui-btn icon small ghost" id="savelibclose" aria-label="关闭">×</button></span></div>
+  <div id="savelibbody" class="savelib-body"></div>
 </div></div>
 <div id="continuemodal" class="modal"><div class="card">
   <h3 id="continuetitle">继续上次的进度？</h3>
@@ -409,22 +464,23 @@
     <button id="continueyes">继续</button><button id="continueno">从头开始</button>
   </div>
 </div></div>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.json">
-<script src="shared-js-stdlib.js?v=31"></script>
-<script src="shared-js.js?v=31"></script>
-<script src="pk_web.js?v=31"></script>
+<script src="shared-js-stdlib.js?v=32"></script>
+<script src="shared-js.js?v=32"></script>
+<script src="pk_web.js?v=32"></script>
 <script type="module">
-import { makeCompanion, profileForRom, PROFILES } from './companion.js?v=31';
-import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=31';
-import { putSave, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=31';
-import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=31';
-import { language, setLanguage, t, translateDom } from './i18n.js?v=31';
-import { checkRom, GAME_NAMES } from './romcheck.js?v=31';
-import { readDeltaskin, SKIN_BITS } from './skins.js?v=31';
-import { putSkin, listSkins, getSkin } from './skinstore.js?v=31';
-import { computeLayout } from './layout.js?v=31';
-import { injectAppIcons, appIcon } from './app-icons.js?v=31';
-import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=31';
+import { makeCompanion, profileForRom, PROFILES } from './companion.js?v=32';
+import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=32';
+import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=32';
+import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=32';
+import { language, setLanguage, t, translateDom } from './i18n.js?v=32';
+import { checkRom, GAME_NAMES } from './romcheck.js?v=32';
+import { readDeltaskin, SKIN_BITS } from './skins.js?v=32';
+import { putSkin, listSkins, getSkin } from './skinstore.js?v=32';
+import { computeLayout } from './layout.js?v=32';
+import { injectAppIcons, appIcon } from './app-icons.js?v=32';
+import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=32';
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
 const hud = document.getElementById('hud');
@@ -464,9 +520,9 @@ function call(name, ret, args, vals, fallback) {
   if (!hasFn(name)) return fallback;
   try { return M.ccall(name, ret, args, vals); } catch (e) { return fallback; }
 }
-const WEB_VERSION = 'v31';
+const WEB_VERSION = 'v32';
 
-createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=31' }).then(m => { M = m; window.Module = m; status.textContent = t('就绪，选 ROM'); });
+createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=32' }).then(m => { M = m; window.Module = m; status.textContent = t('就绪，选 ROM'); });
 
 async function bytesFrom(file) { return new Uint8Array(await file.arrayBuffer()); }
 
@@ -596,6 +652,279 @@ async function refreshSaveBox() {
     await refreshSaveBox();
   }));
   translateDom(box);
+  if (typeof renderEntryLib === 'function') renderEntryLib().catch(() => {});
+}
+
+// ---- Step 2: the unified entry screen (#pick), the save library and its mid-game sheet ----
+let entryNoticeKey = '', pendingSaveId = '', entryLibCache = [];
+const RESERVED_ROM_EXTS = { nds: 'NDS', '3ds': '3DS', cia: '3DS', cci: '3DS', cxi: '3DS' };
+const SAVE_EXTS = ['sav', 'srm', 'dsv'];
+
+function romExtOf(name) {
+  const m = /\.([a-z0-9]+)$/i.exec(name || '');
+  return m ? m[1].toLowerCase() : '';
+}
+
+function renderEntryNotice() {
+  const el = document.getElementById('entrynotice');
+  if (!el) return;
+  if (!entryNoticeKey) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  el.innerHTML = appIcon('px-info') + '<span>' + esc(t(entryNoticeKey)) + '</span>';
+}
+function showEntryNotice(key) { entryNoticeKey = key || ''; renderEntryNotice(); }
+
+function renderEntryChrome() {
+  const langBtn = document.getElementById('picklang');
+  if (langBtn) langBtn.textContent = language() === 'en' ? t('中文') : 'EN';
+  const gear = document.getElementById('picksettings');
+  if (gear) { gear.innerHTML = appIcon('px-gear'); gear.setAttribute('aria-label', t('设置')); gear.title = t('设置'); }
+  const ri = document.getElementById('romico'), si = document.getElementById('saveico'), li = document.getElementById('libico');
+  if (ri) ri.innerHTML = appIcon('px-disc');
+  if (si) si.innerHTML = appIcon('px-star');
+  if (li) li.innerHTML = appIcon('px-rotate');
+}
+
+function updatePickFiles() {
+  const rf = romInput.files && romInput.files[0], sf = saveInput.files && saveInput.files[0];
+  const rn = document.getElementById('romfilename');
+  if (rn) {
+    rn.hidden = !rf;
+    rn.innerHTML = rf ? appIcon('px-check') + '<span>' + esc(rf.name) + '</span><span class="entry-file-size">' + Math.max(1, Math.round(rf.size / 1024)) + ' KB</span>' : '';
+  }
+  const sn = document.getElementById('savefilename');
+  if (sn) {
+    sn.hidden = !sf;
+    sn.innerHTML = sf ? appIcon('px-check') + '<span>' + esc(sf.name) + '</span><span class="entry-file-size">' + Math.max(1, Math.round(sf.size / 1024)) + ' KB</span>' : '';
+  }
+  const rc = document.getElementById('romcard'), sc = document.getElementById('savecard');
+  if (rc) rc.classList.toggle('hasfile', !!rf);
+  if (sc) sc.classList.toggle('hasfile', !!sf);
+  const rb = document.getElementById('rompickbtn'), sb = document.getElementById('savepickbtn');
+  if (rb) rb.textContent = rf ? t('更换 ROM 文件') : t('选择 ROM 文件');
+  if (sb) sb.textContent = sf ? t('更换存档文件') : t('选择存档文件');
+}
+
+function gameLabelFor(rec) {
+  const raw = (rec && rec.game) || ('CRC ' + ((rec && rec.crc) || ''));
+  if (language() !== 'en') return raw;
+  const m = /\(([^)]+)\)/.exec(raw);
+  if (m && m[1]) return m[1];
+  const latin = raw.replace(/[\u4e00-\u9fff]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return latin || ('CRC ' + ((rec && rec.crc) || ''));
+}
+
+function exportNameFor(rec, ext) {
+  const base = (rec && rec.game ? gameLabelFor(rec) : 'pokedaisy-' + String((rec && rec.crc) || 'save')).replace(/[^\w.\-]+/g, '_').slice(0, 40);
+  return base + '-' + String((rec && rec.hash) || '').slice(0, 6) + '.' + ext;
+}
+
+function entryLibMarkup(list, crc) {
+  const mem = readMemSave();
+  const hasRom = !!(romInput.files && romInput.files[0]);
+  let h = '';
+  if (mem && !looksBlank(mem)) {
+    h += '<div class="lib-current"><div class="lib-current-main"><div class="lib-kicker">' + t('当前游戏存档') + '</div>'
+      + '<div class="lib-cur-size">' + Math.max(1, Math.round(mem.length / 1024)) + ' KB <span>' + esc((currentSaveHash || '').slice(0, 8)) + '</span></div></div>'
+      + '<div class="ui-btn-row">'
+      + '<button type="button" class="ui-btn small" data-lib="dl" data-ext="sav">' + appIcon('px-arrowBack') + t('导出 .sav') + '</button>'
+      + '<button type="button" class="ui-btn small" data-lib="dl" data-ext="srm">' + appIcon('px-arrowBack') + t('导出 .srm') + '</button>'
+      + '</div></div>';
+  }
+  if (hasRom) {
+    h += '<div class="lib-actions"><button type="button" class="ui-btn primary small" data-lib="import">' + appIcon('px-panelOpen') + t('导入存档文件') + '</button>'
+      + '<input type="file" class="ui-native libsavefile" accept=".sav,.srm,.dsv" tabindex="-1" aria-hidden="true">'
+      + '<span class="lib-hint">' + t('.sav / .srm / .dsv') + '</span></div>';
+  }
+  if (!list.length) {
+    h += '<div class="ui-empty">' + appIcon('ti-states') + '<div>' + t('还没有存档备份') + '</div><div class="ui-sub">' + t('选择 ROM 并开始游戏后，存档会自动备份到这里。') + '</div></div>';
+  } else {
+    h += '<div class="lib-list">';
+    for (const rec of list) {
+      const own = crc && String(rec.crc) === String(crc);
+      const pend = pendingSaveId && rec.id === pendingSaveId;
+      const label = rec.label === 'auto' ? t('自动') : rec.label === 'import' ? t('导入') : t('手动');
+      const name = gameLabelFor(rec);
+      h += '<div class="lib-item' + (own ? ' own' : '') + (pend ? ' pending' : '') + '" data-id="' + esc(rec.id) + '">'
+        + '<div class="lib-item-main"><div class="lib-item-name"><span class="lib-name-text">' + esc(name) + '</span>'
+        + (pend ? '<span class="ui-badge new">' + t('已选择') + '</span>' : (own ? '<span class="ui-badge new">' + t('当前') + '</span>' : '')) + '</div>'
+        + '<div class="lib-item-meta"><span>' + esc(fmtTime(rec.at)) + '</span><span>' + Math.max(1, Math.round(rec.size / 1024)) + ' KB</span><span>' + esc(String(rec.hash).slice(0, 8)) + '</span><span class="ui-chip-label">' + esc(label) + '</span></div></div>'
+        + '<div class="lib-item-acts">'
+        + '<button type="button" class="ui-btn small" data-lib="load" data-id="' + esc(rec.id) + '">' + t('载入') + '</button>'
+        + '<button type="button" class="ui-btn small icon" data-lib="export" data-id="' + esc(rec.id) + '" aria-label="' + esc(t('导出')) + '" title="' + esc(t('导出')) + '">' + appIcon('px-arrowBack') + '</button>'
+        + '<button type="button" class="ui-btn small icon danger" data-lib="delete" data-id="' + esc(rec.id) + '" aria-label="' + esc(t('删除')) + '" title="' + esc(t('删除')) + '">' + appIcon('px-close') + '</button>'
+        + '</div></div>';
+    }
+    h += '</div>';
+  }
+  return h;
+}
+
+function bindEntryLib(container) {
+  if (!container) return;
+  container.querySelectorAll('[data-lib]').forEach(btn => btn.addEventListener('click', async () => {
+    const act = btn.dataset.lib;
+    if (act === 'dl') {
+      const bytes = readMemSave() || (saveVersions[0] && saveVersions[0].bytes);
+      if (!bytes) return;
+      downloadBytes(bytes, saveName() + '.' + (btn.dataset.ext || 'sav'));
+      toast(t('已开始下载'));
+      return;
+    }
+    if (act === 'import') {
+      const inp = container.querySelector('.libsavefile');
+      if (inp) inp.click();
+      return;
+    }
+    const id = btn.dataset.id;
+    if (act === 'load') {
+      const rec = await getSave(id);
+      if (!rec) return;
+      pendingSave = rec.bytes; pendingSaveId = rec.id;
+      if (M && romInput.files[0]) {
+        closeSaveLibrary();
+        toast(t('正在载入存档…'));
+        boot().catch(err => { status.textContent = t('启动失败：') + String(err).slice(0, 120); });
+      } else {
+        toast(t('已选择存档，选择 ROM 后载入'));
+        await renderEntryLib();
+      }
+      return;
+    }
+    if (act === 'export') {
+      const rec = entryLibCache.find(r => r.id === id) || await getSave(id);
+      if (!rec) return;
+      openPicker({
+        title: t('导出存档'), value: 'sav',
+        options: [{ label: '.sav', value: 'sav', sub: t('标准电池存档') }, { label: '.srm', value: 'srm', sub: t('mGBA 等模拟器的存档格式') }],
+        onPick: (ext) => { downloadBytes(rec.bytes, exportNameFor(rec, ext)); toast(t('已开始下载')); },
+      });
+      return;
+    }
+    if (act === 'delete') {
+      const rec = entryLibCache.find(r => r.id === id) || await getSave(id);
+      if (!rec) return;
+      const ok = await confirmSheet({ title: t('删除存档'), message: t('删除后无法恢复。要删除这个备份吗？'), okLabel: t('删除'), danger: true });
+      if (!ok) return;
+      await deleteSave(id);
+      if (pendingSaveId === id) pendingSaveId = '';
+      toast(t('已删除存档备份'));
+      await refreshSaveBox().catch(() => {});
+      await renderEntryLib();
+      return;
+    }
+  }));
+  const inp = container.querySelector('.libsavefile');
+  if (inp) inp.addEventListener('change', async () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    if (!SAVE_EXTS.includes(romExtOf(f.name))) { toast(t('请选择 .sav / .srm 存档文件。')); inp.value = ''; return; }
+    const bytes = await bytesFrom(f);
+    const crcNow = currentCrc() || 0;
+    pendingSave = bytes; pendingSaveId = '';
+    await putSave({ crc: crcNow, bytes, game: romCheck ? romCheck.game : (detected && detected.name) || '', label: 'import', auto: false,
+      keep: Math.max(1, Number(getSetting('backups', crcNow)) || 10) });
+    toast(t('已导入存档，正在载入…'));
+    if (M && romInput.files[0] && running) {
+      closeSaveLibrary();
+      boot().catch(err => { status.textContent = t('启动失败：') + String(err).slice(0, 120); });
+    } else {
+      await refreshSaveBox().catch(() => {});
+      await renderEntryLib();
+    }
+  });
+}
+
+async function renderEntryLib() {
+  const crc = currentCrc();
+  let all = [];
+  try { all = await listAllSaves(); } catch (e) { all = []; }
+  const own = (r) => crc && String(r.crc) === String(crc) ? 1 : 0;
+  all.sort((a, b) => own(b) - own(a) || (b.at || 0) - (a.at || 0));
+  entryLibCache = all;
+  const html = entryLibMarkup(all, crc);
+  const entryBody = document.getElementById('entrylibbody');
+  if (entryBody) { entryBody.innerHTML = html; bindEntryLib(entryBody); translateDom(entryBody); }
+  const modal = document.getElementById('savelibmodal');
+  const sheetBody = document.getElementById('savelibbody');
+  if (sheetBody) {
+    if (modal && modal.classList.contains('on')) { sheetBody.innerHTML = html; bindEntryLib(sheetBody); translateDom(sheetBody); }
+    else sheetBody.innerHTML = '';
+  }
+  for (const id of ['entrylibcount', 'savelibcount']) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = all.length ? String(all.length) : '';
+  }
+}
+
+async function openSaveLibrary() {
+  const m = document.getElementById('savelibmodal');
+  if (!m) return;
+  m.classList.add('on');
+  await renderEntryLib();
+}
+function closeSaveLibrary() {
+  const m = document.getElementById('savelibmodal');
+  if (m) m.classList.remove('on');
+}
+
+function bindPickEntry() {
+  const byId = (id) => document.getElementById(id);
+  const romBtn = byId('rompickbtn'), saveBtn = byId('savepickbtn');
+  if (romBtn) romBtn.addEventListener('click', () => romInput.click());
+  if (saveBtn) saveBtn.addEventListener('click', () => saveInput.click());
+  const langBtn = byId('picklang');
+  if (langBtn) langBtn.addEventListener('click', async () => {
+    const next = language() === 'en' ? 'zh' : 'en';
+    setSetting('language', next);
+    setLanguage(next);
+    renderEntryChrome();
+    updatePickFiles();
+    renderRomCheck();
+    renderEntryNotice();
+    await renderEntryLib();
+    refreshSaveBox().catch(() => {});
+    renderCompanion();
+    const sm = document.getElementById('settingsmodal');
+    if (sm && sm.classList.contains('on')) renderSettings();
+  });
+  const gear = byId('picksettings');
+  if (gear) gear.addEventListener('click', openSettings);
+  const bindDrop = (cardId, input, kind) => {
+    const card = byId(cardId);
+    if (!card) return;
+    const over = (e) => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; card.classList.add('dragging'); };
+    card.addEventListener('dragover', over);
+    card.addEventListener('dragenter', over);
+    card.addEventListener('dragleave', (e) => { if (!e.relatedTarget || !card.contains(e.relatedTarget)) card.classList.remove('dragging'); });
+    card.addEventListener('drop', (e) => {
+      e.preventDefault(); e.stopPropagation(); card.classList.remove('dragging');
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!f) return;
+      if (kind === 'save' && !SAVE_EXTS.includes(romExtOf(f.name))) {
+        showEntryNotice('请选择 .sav / .srm 存档文件。'); toast(t('请选择 .sav / .srm 存档文件。')); return;
+      }
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(f);
+        input.files = dt.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      } catch (err) { showEntryNotice('这个浏览器不支持拖放上传，请点按钮选择文件。'); }
+    });
+  };
+  bindDrop('romcard', romInput, 'rom');
+  bindDrop('savecard', saveInput, 'save');
+  const rd = byId('romdrop'), sd = byId('savedrop');
+  if (rd) rd.addEventListener('click', (e) => { if (e.target === rd || (e.target.classList && e.target.classList.contains('entry-drop-text'))) romInput.click(); });
+  if (sd) sd.addEventListener('click', (e) => { if (e.target === sd || (e.target.classList.contains && e.target.classList.contains('entry-drop-text'))) saveInput.click(); });
+  const lc = byId('savelibclose'), lm = byId('savelibmodal');
+  if (lc) lc.addEventListener('click', closeSaveLibrary);
+  if (lm) lm.addEventListener('click', (e) => { if (e.target.id === 'savelibmodal') closeSaveLibrary(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const m = byId('savelibmodal');
+    if (m && m.classList.contains('on') && !document.querySelector('.ui-picker-overlay, .ui-confirm-overlay')) closeSaveLibrary();
+  });
 }
 
 function renderSettings() {
@@ -654,6 +983,10 @@ function renderSettings() {
     + pickRow(t('触屏手柄'), 'pad', [O(t('自动'), 'auto'), O(t('开'), 'on'), O(t('关'), 'off')])
     + '</div>';
   h += '<div class="ui-group">' + sec(t('存档库'))
+    + '<div class="ui-row setaction" id="opensavelib" role="button" tabindex="0" aria-haspopup="dialog">'
+    + '<span class="ui-label">' + t('管理存档') + '</span>'
+    + '<span class="ui-value">' + t('导入 / 导出') + '</span>'
+    + '<span class="ui-chev">' + appIcon('px-chevronRight') + '</span></div>'
     + switchRow(t('自动备份'), 'autoBackup')
     + pickRow(t('备份份数'), 'backups', [O('3', '3'), O('5', '5'), O('10', '10')])
     + switchRow(t('继续上次'), 'continueLast')
@@ -680,6 +1013,16 @@ function renderSettings() {
     body.dataset.target = targetSel.value === 'game' && crc ? 'game' : 'global';
     renderSettings();
   });
+  const openLibRow = document.getElementById('opensavelib');
+  if (openLibRow) {
+    const goLib = () => {
+      const sm = document.getElementById('settingsmodal');
+      if (sm) sm.classList.remove('on');
+      openSaveLibrary();
+    };
+    openLibRow.addEventListener('click', goLib);
+    openLibRow.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goLib(); } });
+  }
   // Picker rows: the visible app row opens the option sheet; the hidden native select stays the data carrier
   // (older scripts / deep links set it directly and its change handler below is the one path that saves a value).
   body.querySelectorAll('.setpick').forEach(el => {
@@ -736,6 +1079,10 @@ async function refreshLanguage() {
   renderCompanion();
   renderRomCheck();
   refreshSaveBox();
+  renderEntryChrome();
+  updatePickFiles();
+  renderEntryNotice();
+  renderEntryLib().catch(() => {});
   updateAspectBtn();
   // The game's names follow the UI language too (Chinese tables over the game's English ones).
   if (detected && M && running) {
@@ -825,7 +1172,7 @@ const TABLES_FOR = {
 const GAME_BOY_GAMES = new Set(['crystal', 'polishedcrystal']);
 async function loadTables(game, chinese) {
   const [sp, it, mp] = TABLES_FOR[game] || TABLES_FOR.emerald;
-  const get = name => fetch('./data/' + name + '.json?v=31').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const get = name => fetch('./data/' + name + '.json?v=32').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   const gen1 = game === 'yellow' || game === 'red' || game === 'blue';
   const gb = GAME_BOY_GAMES.has(game) || gen1;
   // The guide's data: Emerald's bosses / pages / areas, or Polished Crystal's own.
@@ -863,7 +1210,11 @@ async function loadTables(game, chinese) {
 // 存档也能单独选：先选存档后选 ROM，或者玩着换一份存档都行。
 saveInput.addEventListener('change', () => {
   startAudio();
+  pendingSaveId = '';
+  showEntryNotice('');
+  updatePickFiles();
   if (M && romInput.files[0] && running) boot();
+  else renderEntryLib().catch(() => {});
 });
 
 async function lookupMissions(bytes) {
@@ -913,7 +1264,7 @@ async function boot() {
   tables = await loadTables(detected.name || 'emerald', !!detected.chinese);
   M.FS.writeFile('/game.gba', romBytes);
   let saveBytes = null;
-  if (pendingSave) { saveBytes = pendingSave; pendingSave = null; }
+  if (pendingSave) { saveBytes = pendingSave; pendingSave = null; pendingSaveId = ''; }
   else if (saveFile) saveBytes = await bytesFrom(saveFile);
   else {
     const latest = await latestSave(detected.crc32 || 0);
@@ -994,7 +1345,7 @@ async function boot() {
 // against every profile its base game has here. See besteFFORT.js.
 async function fetchJson(name) {
   try {
-    const r = await fetch('./data/' + name + '.json?v=31');
+    const r = await fetch('./data/' + name + '.json?v=32');
     return r.ok ? await r.json() : {};
   } catch (e) { return {}; }
 }
@@ -1117,9 +1468,30 @@ async function adoptProfile(profile, picked) {
 
 romInput.addEventListener('change', async () => {
   startAudio();
+  pendingSaveId = '';
+  updatePickFiles();
+  showEntryNotice('');
   try {
     const f = romInput.files[0];
-    if (f) { const bytes = await bytesFrom(f); romCheck = checkRom(bytes, profileForRom(bytes), PROFILES); renderRomCheck(); }
+    const ext = f ? romExtOf(f.name) : '';
+    if (f && RESERVED_ROM_EXTS[ext]) {
+      // NDS / 3DS are reserved for the CoreAdapter of Step 3: recognised here with a plain notice, never booted.
+      romCheck = null; renderRomCheck(); status.textContent = '';
+      showEntryNotice('NDS / 3DS 暂未支持：这个版本只支持 GB / GBA / GBC。NDS / 3DS 内核接口已预留，等待后续版本。');
+      toast(t('NDS / 3DS 内核尚未实现'));
+      return;
+    }
+    if (f && !['gba', 'agb', 'gb', 'gbc'].includes(ext)) {
+      romCheck = null; renderRomCheck(); status.textContent = '';
+      showEntryNotice('请选择 .gba / .gb / .gbc 格式的 ROM 文件。');
+      return;
+    }
+    if (f) {
+      const bytes = await bytesFrom(f);
+      romCheck = checkRom(bytes, profileForRom(bytes), PROFILES);
+      renderRomCheck();
+      await renderEntryLib();
+    }
   } catch (e) {}
   boot().catch(e => { status.textContent = t('启动失败：') + String(e).slice(0, 160); console.error(e); });
 });
@@ -3168,6 +3540,23 @@ window.__audioStats = () => {
 };
 document.addEventListener('pointerdown', () => wakeAudio());
 document.addEventListener('keydown', () => wakeAudio());
+window.__entry = {
+  notice: () => entryNoticeKey,
+  pending: () => pendingSaveId,
+  lib: () => entryLibCache.length,
+  openSaveLibrary, closeSaveLibrary, refreshLib: () => renderEntryLib(),
+  chooseRom: () => romInput.click(), chooseSave: () => saveInput.click(),
+  setLanguage: async (v) => {
+    setSetting('language', v); setLanguage(v); renderEntryChrome(); updatePickFiles(); renderRomCheck(); renderEntryNotice();
+    await renderEntryLib(); renderCompanion();
+    const sm = document.getElementById('settingsmodal'); if (sm && sm.classList.contains('on')) renderSettings();
+  },
+};
+bindPickEntry();
+renderEntryChrome();
+updatePickFiles();
+renderEntryNotice();
+renderEntryLib().catch(() => {});
 injectAppIcons(); window.appIcon = appIcon;
 applyLook();
 layoutForScreen();
@@ -3175,6 +3564,6 @@ window.addEventListener('load', layoutForScreen);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutForScreen());
 </script>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=31').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=32').catch(() => {});
 </script>
 </html>

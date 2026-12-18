@@ -75,6 +75,15 @@ export async function listSaves(crc) {
   return (out || []).sort((a, b) => b.at - a.at);
 }
 
+/** Every save backup across all games, newest first (the entry screen's save library). */
+export async function listAllSaves() {
+  const db = await openDb();
+  const tx = db.transaction(SAVES, 'readonly');
+  const out = await request(tx.objectStore(SAVES).getAll());
+  db.close();
+  return (out || []).sort((a, b) => b.at - a.at);
+}
+
 export async function latestSave(crc) {
   const list = await listSaves(crc);
   return list[0] || null;

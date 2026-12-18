@@ -1,0 +1,189 @@
+/* PokeDaisy Web entry screen (Step 2, v1.7.2-beta.3 look): the unified ROM / save picker and the save library.
+   Reuses app-tokens.css and app-ui.css; #pick stays a top-level fixed layer (body child) that boot hides with
+   an inline style.display = 'none'. Applies to MODERN / RETRO and light / dark through the shared tokens. */
+
+#pick.entry { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
+  background: linear-gradient(180deg, var(--view-page-top), var(--view-page-low)); color: var(--view-ink);
+  font-family: var(--font-modern); overflow: auto; box-sizing: border-box; padding: 0; gap: 0; -webkit-overflow-scrolling: touch; }
+
+/* DaisyBackdrop: the page colour over a faint dot grid with three soft drifting blobs. */
+.entry-bg { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.entry-bg::before { content: ''; position: absolute; inset: -14%; opacity: .82; filter: blur(10px);
+  background:
+    radial-gradient(38vmax 38vmax at 15% 12%, var(--pd-blob-1) 0%, transparent 66%),
+    radial-gradient(34vmax 34vmax at 86% 18%, var(--pd-blob-2) 0%, transparent 66%),
+    radial-gradient(42vmax 42vmax at 78% 94%, var(--pd-blob-3) 0%, transparent 68%);
+  animation: entryDrift 30s ease-in-out infinite alternate; }
+body[data-scheme="dark"] .entry-bg::before { opacity: .20; filter: blur(22px); }
+.entry-bg::after { content: ''; position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(29,27,38,.10) 1.2px, transparent 1.3px); background-size: 12px 12px; }
+body[data-scheme="dark"] .entry-bg::after { background-image: radial-gradient(rgba(255,255,255,.055) 1.2px, transparent 1.3px); }
+@keyframes entryDrift { from { transform: translate3d(-1.5%, -1%, 0) scale(1); } to { transform: translate3d(3%, 2.5%, 0) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .entry-bg::before { animation: none; } }
+/* RETRO keeps the backdrop but flattens its dots into the pixel page's feel. */
+body[data-view="retro"] .entry-bg::before { filter: none; opacity: .5; animation: none; }
+
+.entry-top { position: relative; z-index: 1; width: 100%; max-width: 1080px; margin: 0 auto; box-sizing: border-box;
+  padding: calc(13px + env(safe-area-inset-top, 0px)) calc(18px + env(safe-area-inset-right, 0px)) 6px calc(18px + env(safe-area-inset-left, 0px));
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.entry-brand { display: flex; align-items: center; gap: 8px; font-family: var(--font-modern); font-weight: 800; font-size: 14px; color: var(--view-ink); }
+.entry-brand img { width: 26px; height: 26px; display: block; }
+body[data-view="retro"] .entry-brand { font-family: var(--font-pixel); font-size: 15px; }
+.entry-brand .ui-badge { background: var(--view-accent); letter-spacing: .06em; }
+.entry-top-actions { display: flex; gap: 8px; align-items: center; }
+#picklang { min-width: 46px; font-weight: 800; }
+#picksettings { width: calc(var(--u) * 17); height: calc(var(--u) * 17); min-height: 0; }
+#picksettings .app-icon { width: 18px; height: 18px; }
+
+.entry-main { position: relative; z-index: 1; width: 100%; max-width: 980px; margin: 0 auto; box-sizing: border-box;
+  padding: 2px calc(16px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+  display: flex; flex-direction: column; gap: 15px; }
+
+.entry-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 5px; padding: 8px 0 2px; }
+.entry-logo { width: clamp(76px, 13vh, 108px); height: auto; display: block; filter: drop-shadow(0 7px 9px rgba(38,34,42,.20)); }
+.entry-logo.logo-pixel { display: none; width: clamp(66px, 11vh, 92px); image-rendering: pixelated; filter: drop-shadow(0 3px 0 rgba(0,0,0,.16)); }
+body[data-view="retro"] .entry-logo.logo-modern { display: none; }
+body[data-view="retro"] .entry-logo.logo-pixel { display: block; }
+#pick .entry-hero h1 { margin: 2px 0 0; font-family: var(--font-modern); font-weight: 800; font-size: clamp(30px, 5.2vh, 40px); line-height: 1.1; letter-spacing: -.01em; color: var(--view-ink); text-shadow: none; }
+body[data-view="retro"] #pick .entry-hero h1 { font-family: var(--font-pixel); font-size: clamp(24px, 4.4vh, 32px); letter-spacing: 0; text-shadow: 2px 2px 0 var(--pd-line); }
+#pick .entry-lead { margin: 3px 0 0; max-width: 540px; font-family: var(--font-modern); font-weight: 600; font-size: 14px; line-height: 1.55; color: var(--view-ink-dim); }
+body[data-view="retro"] #pick .entry-lead { font-family: var(--font-pixel); font-size: 13px; }
+.entry-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; }
+#pick .entry-chips .ui-chip { cursor: default; pointer-events: none; font-size: 11.5px; min-height: 23px; padding: 0 10px; color: var(--view-ink-dim); }
+body[data-view="retro"] #pick .entry-chips .ui-chip { font-size: 11px; }
+
+.entry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: stretch; }
+#pick .entry-card { padding: 0; display: flex; flex-direction: column; transition: box-shadow .15s ease, border-color .15s ease, transform .15s ease; }
+#pick .entry-card.dragging { box-shadow: 0 0 0 2px var(--view-accent), 0 12px 28px rgba(61,111,224,.26); transform: translateY(-1px); }
+.entry-card-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 10px; }
+.entry-ico { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: none; border-radius: 12px;
+  background: linear-gradient(180deg, var(--view-accent-hi), var(--view-accent)); color: #fff; box-shadow: 0 2px 0 var(--view-accent-low); }
+.entry-ico .app-icon { width: 21px; height: 21px; }
+body[data-view="retro"] .entry-ico { border-radius: 4px; background: var(--pd-blue); box-shadow: 0 2px 0 var(--pd-blue-deep); }
+body[data-view="retro"] #savecard .entry-ico { background: var(--pd-red); box-shadow: 0 2px 0 #7A0A0A; }
+.entry-card-head h2 { margin: 0; font-family: var(--font-modern); font-weight: 800; font-size: 16px; line-height: 1.25; color: var(--view-ink); }
+.entry-card-head p { margin: 1px 0 0; font-family: var(--font-modern); font-weight: 600; font-size: 11.5px; color: var(--view-ink-dim); }
+body[data-view="retro"] .entry-card-head h2 { font-family: var(--font-pixel); font-size: 15px; }
+body[data-view="retro"] .entry-card-head p { font-family: var(--font-pixel); font-size: 12px; }
+
+.entry-drop { margin: 0 12px 12px; padding: 13px 12px 13px; border: 2px dashed var(--pd-line); border-radius: 14px; background: var(--pd-panel-mid);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; text-align: center; flex: 1 1 auto; }
+body[data-scheme="dark"] .entry-drop { background: rgba(255,255,255,.03); border-color: #3E4C67; }
+#pick .entry-card.dragging .entry-drop { border-color: var(--view-accent); background: var(--pd-row-open); }
+body[data-view="retro"] .entry-drop { border-radius: 3px; background: var(--pd-panel-low); }
+body[data-view="retro"][data-scheme="dark"] .entry-drop { background: var(--pd-panel-low); }
+.entry-drop-text { font-family: var(--font-modern); font-weight: 600; font-size: 12.5px; line-height: 1.45; color: var(--view-ink-dim); max-width: 270px; }
+body[data-view="retro"] .entry-drop-text { font-family: var(--font-pixel); font-size: 12px; }
+#pick .entry-drop .ui-btn { min-height: 40px; padding: 0 18px; font-size: 14px; border-radius: 13px; }
+body[data-view="retro"] #pick .entry-drop .ui-btn { border-radius: 4px; font-size: 13px; }
+
+.entry-file { display: flex; align-items: center; gap: 6px; margin: 0 12px 12px; padding: 7px 10px; box-sizing: border-box; border-radius: 9px;
+  background: var(--pd-chip-bg); color: var(--pd-chip-text); font-family: var(--font-modern); font-weight: 700; font-size: 12.5px; min-width: 0; }
+.entry-file[hidden] { display: none; }
+.entry-file > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry-file .app-icon { width: 15px; height: 15px; flex: none; }
+.entry-file .entry-file-size { margin-left: auto; flex: none; font-weight: 600; opacity: .8; }
+body[data-view="retro"] .entry-file { border-radius: 2px; font-family: var(--font-pixel); font-size: 12px; }
+
+#entrynotice { display: flex; gap: 8px; align-items: flex-start; margin: 0 12px 12px; padding: 9px 11px; border-radius: 10px;
+  background: rgba(160,90,0,.12); color: var(--pd-warn); font-family: var(--font-modern); font-weight: 700; font-size: 12.5px; line-height: 1.45; }
+#entrynotice[hidden] { display: none; }
+#entrynotice .app-icon { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+body[data-scheme="dark"] #entrynotice { background: rgba(255,180,92,.12); }
+body[data-view="retro"] #entrynotice { border-radius: 2px; font-family: var(--font-pixel); }
+
+/* The ROM check card (renderRomCheck's markup) inside the entry card. */
+#pick #romcheck { display: none; margin: 0 12px 12px; max-width: none; padding: 9px 11px; box-sizing: border-box; border-radius: 10px;
+  background: var(--pd-panel-mid); border: 1.5px solid var(--pd-line); color: var(--view-ink);
+  font-family: var(--font-modern); font-weight: 600; font-size: 12px; line-height: 1.5; text-align: left; }
+#pick #romcheck.on { display: block; }
+#pick #romcheck b { color: var(--view-ink); }
+#pick #romcheck .ok { color: #1E8A4C; font-weight: 800; }
+#pick #romcheck .partial { color: #9A6500; font-weight: 800; }
+#pick #romcheck .bad { color: #C22B22; font-weight: 800; }
+body[data-scheme="dark"] #pick #romcheck { background: rgba(255,255,255,.03); border-color: #3E4C67; }
+body[data-scheme="dark"] #pick #romcheck .ok { color: #63DD92; }
+body[data-scheme="dark"] #pick #romcheck .partial { color: #FFC55C; }
+body[data-scheme="dark"] #pick #romcheck .bad { color: #FF8178; }
+body[data-view="retro"] #pick #romcheck { border-radius: 2px; font-family: var(--font-pixel); background: var(--pd-panel-low); }
+
+#pick #status { margin: 0; min-height: 0; max-width: none; text-align: center; color: var(--view-ink-dim);
+  font-family: var(--font-modern); font-weight: 700; font-size: 13px; }
+#pick #status:empty { display: none; }
+body[data-view="retro"] #pick #status { font-family: var(--font-pixel); }
+
+/* Save library: the entry section and the mid-game sheet share .lib-* pieces. */
+#pick .entry-lib { padding: 0; }
+#pick .entry-lib .ui-panel-head { min-height: 44px; font-size: 14px; }
+.ui-head-ico { display: inline-flex; align-items: center; color: inherit; }
+.ui-head-ico .app-icon { width: 18px; height: 18px; }
+.ui-libcount { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box;
+  border-radius: 999px; background: rgba(255,255,255,.24); color: #fff; font-family: var(--font-modern); font-weight: 800; font-size: 11px; }
+.ui-libcount:empty { display: none; }
+body[data-view="retro"] .ui-libcount { color: var(--pd-ink); background: var(--pd-card); border: 1.5px solid var(--pd-btn-outline); }
+
+.lib-current { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; background: var(--pd-panel-mid); }
+.lib-kicker { font-family: var(--font-modern); font-weight: 800; font-size: 10.5px; color: var(--pd-dim); text-transform: uppercase; letter-spacing: .06em; }
+.lib-cur-size { font-family: var(--font-modern); font-weight: 800; font-size: 15px; color: var(--view-ink); }
+.lib-cur-size span { font-weight: 600; font-size: 11.5px; color: var(--pd-dim); margin-left: 4px; }
+.lib-actions { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-bottom: 1px solid var(--pd-line-soft); flex-wrap: wrap; }
+.lib-hint { font-family: var(--font-modern); font-weight: 600; font-size: 11.5px; color: var(--pd-dim); }
+.lib-list { display: flex; flex-direction: column; }
+.lib-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 14px; border-top: 1px solid var(--pd-line-soft); }
+.lib-item:first-child { border-top: 0; }
+.lib-item.own { background: var(--pd-row-open); }
+.lib-item.pending { background: var(--pd-chip-bg); }
+.lib-item-main { min-width: 0; flex: 1 1 auto; }
+.lib-item-name { display: flex; align-items: center; gap: 6px; font-family: var(--font-modern); font-weight: 800; font-size: 13px; color: var(--view-ink); min-width: 0; }
+.lib-item-name > span.lib-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-item-name .ui-badge { flex: none; }
+.lib-item-meta { display: flex; flex-wrap: wrap; gap: 3px 8px; margin-top: 2px; font-family: var(--font-modern); font-weight: 600; font-size: 11px; color: var(--pd-dim); }
+.ui-chip-label { padding: 0 5px; border-radius: 5px; background: var(--pd-chip-bg); color: var(--pd-chip-text); font-size: 10.5px; }
+.lib-item-acts { display: flex; gap: 5px; flex: none; align-items: center; }
+.lib-item-acts .ui-btn.small { min-height: 30px; padding: 0 10px; font-size: 12px; border-radius: 9px; }
+.lib-item-acts .ui-btn.icon.small { width: 30px; padding: 0; }
+.lib-item-acts .ui-btn.icon .app-icon { width: 14px; height: 14px; }
+.lib-item-acts .ui-btn.icon.danger { color: var(--pd-red); background: transparent; border-color: transparent; box-shadow: 0 0 0 1.5px var(--pd-line); }
+body[data-view="retro"] .lib-item-acts .ui-btn.small { border-radius: 2px; }
+body[data-view="retro"] .lib-item-acts .ui-btn.icon.danger { border: 2px solid var(--pd-btn-outline); color: var(--pd-red); box-shadow: 0 2px 0 var(--pd-btn-shadow); }
+body[data-view="retro"] .lib-kicker { font-family: var(--font-pixel); }
+body[data-view="retro"] .lib-cur-size, body[data-view="retro"] .lib-item-name { font-family: var(--font-pixel); }
+body[data-view="retro"] .lib-item-meta, body[data-view="retro"] .lib-hint { font-family: var(--font-pixel); }
+body[data-view="retro"] .lib-item { border-top: 1px solid var(--pd-line); }
+body[data-view="retro"] .ui-chip-label { border-radius: 2px; }
+#pick .entry-lib .ui-empty { padding: 16px 12px; font-size: 13px; gap: 5px; }
+#pick .entry-lib .ui-empty .app-icon { width: 34px; height: 34px; opacity: 1; }
+.ui-empty .ui-sub { display: block; font-size: 12px; font-weight: 600; opacity: .85; margin-top: 2px; }
+
+/* Mid-game save library sheet (opened from the settings' 存档库 group). */
+#savelibmodal.ui-overlay, #settingsmodal.ui-overlay { z-index: 140; }
+.savelib-sheet { width: min(94vw, 540px); max-height: 86vh; display: flex; flex-direction: column; overflow: hidden; }
+#savelibmodal .ui-sheet-head { flex: none; }
+#savelibbody { overflow: auto; flex: 1 1 auto; padding: 0; }
+#savelibbody .lib-item { padding: 10px 14px; }
+
+#pick .entry-foot { margin: 0; text-align: center; font-family: var(--font-modern); font-weight: 600; font-size: 11.5px; line-height: 1.5; color: var(--view-ink-dim); opacity: .85; }
+body[data-view="retro"] #pick .entry-foot { font-family: var(--font-pixel); }
+
+/* Short screens (landscape phones, small windows): keep the picker above the fold. */
+@media (max-width: 740px) {
+  .entry-grid { grid-template-columns: 1fr; gap: 12px; }
+}
+@media (max-height: 560px) {
+  .entry-top { padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
+  .entry-hero { padding: 0; gap: 2px; }
+  .entry-logo { width: 58px; }
+  .entry-logo.logo-pixel { width: 50px; }
+  #pick .entry-hero h1 { font-size: 25px; }
+  #pick .entry-lead { font-size: 12.5px; }
+  .entry-chips { display: none; }
+  .entry-main { gap: 10px; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  .entry-drop { padding: 9px 10px; gap: 7px; }
+  #pick .entry-drop .ui-btn { min-height: 34px; }
+}
+
+/* settings row that opens the save library + stacking above the modal and the entry */
+#settingsmodal .ui-row.setaction { cursor: pointer; }
+#settingsmodal .ui-row.setaction:hover, #settingsmodal .ui-row.setaction:focus-visible { background: var(--pd-row-open); color: var(--pd-ink); outline: none; }
+#ui-layer .ui-overlay { z-index: 200; }
+#savelibmodal .ui-head-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }

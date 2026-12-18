@@ -164,3 +164,4 @@ body[data-view="retro"] .ui-note { font-family: var(--font-pixel); }
 .ui-confirm-actions { justify-content:flex-end; }
 body[data-view="retro"] .ui-confirm-msg { font-family: var(--font-pixel); }
 body[data-view="retro"] .ui-option .ui-marker .app-icon { color: var(--pd-red); }
+body[data-scheme="dark"] .ui-btn.ghost { color: var(--pd-chip-text); }
