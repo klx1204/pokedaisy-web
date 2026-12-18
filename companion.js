@@ -2447,11 +2447,95 @@ export function makeCompanion(M, opts = {}) {
     } catch (e) { return putBack(); }
   }
 
+  /** Sorts a box's 30 raw 80-byte records (self-contained encrypted records: each keeps its own checksum). */
+  function sortBox(box, mode) {
+    if (!addr.boxes) return { result: 'FAILED' };
+    if (fieldBusy()) return { result: 'NOT_NOW' };
+    const b = pcBoxes(box);
+    const base = boxMonAddr(box, 0);
+    if (!b || base == null) return { result: 'FAILED' };
+    const before = read(base, 30 * 80);
+    const mons = b.mons.slice();
+    if (mode === 'name') mons.sort((a, c) => String(a.name).localeCompare(String(c.name)) || a.species - c.species);
+    else if (mode === 'species') mons.sort((a, c) => a.species - c.species || a.slot - c.slot);
+    else return { result: 'FAILED' };
+    const out = new Uint8Array(30 * 80);
+    mons.forEach((m, i) => out.set(before.subarray(m.slot * 80, m.slot * 80 + 80), i * 80));
+    try {
+      if (!writeBytes(base, out)) return { result: 'FAILED' };
+      const after = pcBoxes(box);
+      const ok = after && after.mons.length === mons.length && after.mons.every((m, i) => m.species === mons[i].species);
+      if (!ok) { writeBytes(base, before); return { result: 'FAILED' }; }
+      return { result: 'SORTED', count: mons.length, mode };
+    } catch (e) {
+      try { writeBytes(base, before); } catch (e2) {}
+      return { result: 'FAILED' };
+    }
+  }
+
+  /** Swaps two box cells' raw records (also works when one of them is empty). */
+  function swapBoxSlots(box, a, bslot) {
+    if (!addr.boxes) return { result: 'FAILED' };
+    if (fieldBusy()) return { result: 'NOT_NOW' };
+    if (a === bslot || a < 0 || bslot < 0 || a >= 30 || bslot >= 30) return { result: 'FAILED' };
+    const base = boxMonAddr(box, 0);
+    if (base == null) return { result: 'FAILED' };
+    const beforeBox = pcBoxes(box);
+    if (!beforeBox) return { result: 'FAILED' };
+    const before = read(base, 30 * 80);
+    const out = new Uint8Array(before);
+    out.set(before.subarray(a * 80, a * 80 + 80), bslot * 80);
+    out.set(before.subarray(bslot * 80, bslot * 80 + 80), a * 80);
+    try {
+      if (!writeBytes(base, out)) return { result: 'FAILED' };
+      const after = pcBoxes(box);
+      const expected = beforeBox.mons.map((m) => ({ slot: m.slot, species: m.species }))
+        .filter((m) => m.slot !== a && m.slot !== bslot);
+      const sa = beforeBox.mons.find((m) => m.slot === a), sb = beforeBox.mons.find((m) => m.slot === bslot);
+      if (sa) expected.push({ slot: bslot, species: sa.species });
+      if (sb) expected.push({ slot: a, species: sb.species });
+      expected.sort((x, y) => x.slot - y.slot);
+      const got = after ? after.mons.map((m) => ({ slot: m.slot, species: m.species })) : [];
+      const ok = got.length === expected.length && got.every((m, i) => m.slot === expected[i].slot && m.species === expected[i].species);
+      if (!ok) { writeBytes(base, before); return { result: 'FAILED' }; }
+      return { result: 'SWAPPED', box, a, b: bslot };
+    } catch (e) {
+      try { writeBytes(base, before); } catch (e2) {}
+      return { result: 'FAILED' };
+    }
+  }
+
   return { party, peekParty, regionalDex, missions, money, mapSection, battle, bag, seenSpecies, ownedSpecies, baseStats, evolutions, learnset, wildHere, wildAt, wildPlaces, flag, nextBoss, trainerCard, pcBoxes, trainer, useRepel, canUse, repelLeft, suggestions, startWildBattle, battleState, battlePick, flyInfo, flyTo,
-    depositToBox, withdrawFromBox, currentBox, fieldReady, gen1PartyMenu,
+    depositToBox, withdrawFromBox, sortBox, swapBoxSlots, currentBox, fieldReady, gen1PartyMenu,
     regionalDex, nationalDexUnlocked, heldSpecies, speciesTypes,
     speciesOfNational, nationalOfSpecies,
     abilityName, foeParty, itemUsage, partyTargets, useItemOnMon, giveItemToMon, takeTargets, takeItemFromMon, holdable, monHeld,
     tmMove, tmLearners,
     effectiveness, moveType, read, addr, scanParty, profile: addr.key };
 }
+
+// Gen 3 English text (item descriptions etc.), decoded with the same table the companion uses for names.
+const G3_TEXT_TABLE = (() => {
+  const t = new Array(256).fill('');
+  for (let i = 0; i < 10; i++) t[0xa1 + i] = String(i);
+  for (let i = 0; i < 26; i++) { t[0xbb + i] = String.fromCharCode(65 + i); t[0xd5 + i] = String.fromCharCode(97 + i); }
+  t[0x00] = ' '; t[0xab] = '!'; t[0xac] = '?'; t[0xad] = '.'; t[0xae] = '-'; t[0xaf] = '·';
+  t[0xb1] = '‘'; t[0xb2] = '’'; t[0xb3] = '“'; t[0xb4] = '”'; t[0xb5] = '♂'; t[0xb6] = '♀';
+  t[0xb7] = '$'; t[0xb8] = ','; t[0xb9] = '×'; t[0xba] = '/'; t[0xef] = ':'; t[0xf0] = 'Ä';
+  t[0x1b] = 'é'; t[0x06] = 'é';
+  t[0x15] = 'É'; t[0x16] = 'Í'; t[0x17] = 'Î'; t[0x18] = 'Ï'; t[0x19] = 'Ñ'; t[0x1a] = 'ß'; t[0x1c] = 'à'; t[0x1d] = 'á'; t[0x1e] = 'â'; t[0x1f] = 'í';
+  return t;
+})();
+/** Decode a raw Gen 3 text buffer (stops at 0xFF): line breaks / control codes become spaces. */
+export function decodeG3(bytes) {
+  let out = '';
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    if (b === 0xff) break;
+    if (b === 0xfa || b === 0xfe || b === 0xfd) { out += ' '; continue; }
+    if (b === 0xfc) { i += 1; continue; }
+    out += G3_TEXT_TABLE[b] || '';
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
+

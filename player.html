@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="./app-ui.css">
 <link rel="stylesheet" href="./entry.css">
 <link rel="stylesheet" href="./game-look.css">
+<link rel="stylesheet" href="./companion-app.css">
 <style>
   :root { color-scheme: dark; }
   html, body { height: 100%; margin: 0; background: #0b0d12; color: #dfe3ea;
@@ -474,23 +475,23 @@
 </div></div>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.json">
-<script src="shared-js-stdlib.js?v=34"></script>
-<script src="shared-js.js?v=34"></script>
-<script src="pk_web.js?v=34"></script>
+<script src="shared-js-stdlib.js?v=35"></script>
+<script src="shared-js.js?v=35"></script>
+<script src="pk_web.js?v=35"></script>
 <script type="module">
-import { makeCompanion, profileForRom, PROFILES } from './companion.js?v=34';
-import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=34';
-import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=34';
-import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=34';
-import { language, setLanguage, t, translateDom } from './i18n.js?v=34';
-import { checkRom, GAME_NAMES } from './romcheck.js?v=34';
-import { readDeltaskin, SKIN_BITS } from './skins.js?v=34';
-import { putSkin, listSkins, getSkin } from './skinstore.js?v=34';
-import { computeLayout } from './layout.js?v=34';
-import { injectAppIcons, appIcon } from './app-icons.js?v=34';
-import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=34';
-import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=34';
-import { computeLook, lookDataset, applyLookVars, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor } from './game-look.js?v=34';
+import { makeCompanion, profileForRom, PROFILES, decodeG3 } from './companion.js?v=35';
+import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=35';
+import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=35';
+import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=35';
+import { language, setLanguage, t, translateDom } from './i18n.js?v=35';
+import { checkRom, GAME_NAMES } from './romcheck.js?v=35';
+import { readDeltaskin, SKIN_BITS } from './skins.js?v=35';
+import { putSkin, listSkins, getSkin } from './skinstore.js?v=35';
+import { computeLayout } from './layout.js?v=35';
+import { injectAppIcons, appIcon } from './app-icons.js?v=35';
+import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=35';
+import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=35';
+import { computeLook, lookDataset, applyLookVars, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor } from './game-look.js?v=35';
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
 const hud = document.getElementById('hud');
@@ -516,6 +517,8 @@ let romBytesCache = null, bestEffortBusy = false, bestEffortTries = 0, bestEffor
 let autoStateTimer = null, saveDirtyWas = false;
 let switching = false, switchMsg = '';
 let foeOpen = -1;
+let battleStyle = 'gen4', battleView = 'INFO', battleList = '', battleFoeFocus = false;
+try { const bs0 = localStorage.getItem('pd-battle-style'); if (bs0 === 'gen4' || bs0 === 'gen5') battleStyle = bs0; } catch (e) {}
 const currentCrc = () => (detected && detected.crc32) || 0;
 const saveName = () => (romInput.files[0] ? romInput.files[0].name.replace(/\.[^.]+$/, '') : 'pokedaisy');
 migrateSettings();
@@ -523,13 +526,13 @@ setLanguage(getSetting('language'));
 
 const KEY = { A: 1, B: 2, SELECT: 4, START: 8, RIGHT: 16, LEFT: 32, UP: 64, DOWN: 128, R: 256, L: 512 };
 
-const WEB_VERSION = 'v34';
+const WEB_VERSION = 'v35';
 
 // Step 3 (v1.7.2-beta.3): every kernel call goes through the CoreAdapter (`core`, web/core-adapter.js).
 // The raw wasm module stays on `M` and window.Module for the existing headless probes; GB / GBA / GBC use
 // the bundled mGBA adapter, while NDS / 3DS are reserved adapter slots (CoreAdapters.forKind) that are
 // recognised at the entry and never booted here.
-createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=34' }).then(m => {
+createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=35' }).then(m => {
   M = m; core = CoreAdapters.mgba(m); window.Module = m; window.__core = core;
   status.textContent = t('就绪，选 ROM');
 });
@@ -1205,7 +1208,7 @@ const TABLES_FOR = {
 const GAME_BOY_GAMES = new Set(['crystal', 'polishedcrystal']);
 async function loadTables(game, chinese) {
   const [sp, it, mp] = TABLES_FOR[game] || TABLES_FOR.emerald;
-  const get = name => fetch('./data/' + name + '.json?v=34').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const get = name => fetch('./data/' + name + '.json?v=35').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   const gen1 = game === 'yellow' || game === 'red' || game === 'blue';
   const gb = GAME_BOY_GAMES.has(game) || gen1;
   // The guide's data: Emerald's bosses / pages / areas, or Polished Crystal's own.
@@ -1391,7 +1394,7 @@ async function boot() {
 // against every profile its base game has here. See besteFFORT.js.
 async function fetchJson(name) {
   try {
-    const r = await fetch('./data/' + name + '.json?v=34');
+    const r = await fetch('./data/' + name + '.json?v=35');
     return r.ok ? await r.json() : {};
   } catch (e) { return {}; }
 }
@@ -2026,6 +2029,7 @@ function tapKey(bit, ms = 140) {
 }
 
 let mapSel = -1, mapSelAuto = true;
+let placeFilter = '';
 
 // A simple region map: each map section drawn at its own tile rect (the same x / y / w / h the
 // app's MapSecData carries), the current one highlighted, a pick-list to find any of them.
@@ -2060,57 +2064,244 @@ async function idbPut(key, value) {
     t.onerror = () => { db.close(); reject(t.error); };
   });
 }
+const STATE_SLOTS = 5;
+const STATE_WALLS = [['forest', '森林'], ['ocean', '海洋'], ['starry', '星空'], ['coins', '金币']];
+let stateSlots = [], stateSlotsLoaded = false, stateSlotsLoading = false, stateImportSlot = 0;
+let boxSelSlot = -1, boxSwapFrom = -1, boxAnim = '', boxWallpaper = 'forest';
 const stateKey = () => 'state-' + ((detected && detected.crc32) || 0);
+const stateSlotKey = (slot) => stateKey() + '-s' + slot;
+const boxWallKey = () => 'pd-box-wall-' + ((detected && detected.crc32) || 0);
 
-async function saveStateNow() {
-  if (!core || !core.has('pk_api_save_state')) return '这个 wasm 还没有存档接口';
-  const path = '/pokedaisy-state.ss';
-  const ok = core.saveState(path);
-  if (!ok) return '存档失败';
-  const bytes = core.fsRead(path);
-  core.fsUnlink(path);
-  await idbPut(stateKey(), { bytes, at: Date.now() });
-  stateInfo = { savedAt: Date.now() };
-  return '已存档（' + Math.round(bytes.length / 1024) + ' KB）';
+async function idbDel(key) {
+  const db = await idb();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).delete(key);
+    t.onsuccess = () => { db.close(); resolve(); };
+    t.onerror = () => { db.close(); reject(t.error); };
+  });
+}
+/** a small picture of the game's screen (the #screen 2D canvas) for a slot's thumbnail. */
+function stateThumb() {
+  try {
+    const sc = document.getElementById('screen');
+    if (!sc || !sc.width || !sc.height) return '';
+    const c = document.createElement('canvas'); c.width = 120; c.height = Math.max(1, Math.round(120 * sc.height / sc.width));
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(sc, 0, 0, c.width, c.height);
+    const u = c.toDataURL('image/png');
+    return u && u.length > 100 ? u : '';
+  } catch (e) { return ''; }
+}
+function fmtStateTime(at) {
+  if (!at) return '';
+  const d = new Date(at); const p = (n) => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+const defaultSlotName = (slot) => slot === 0 ? t('快速存档') : (t('存档') + ' ' + (slot + 1));
+async function loadStateMeta() {
+  const out = [];
+  for (let slot = 0; slot < STATE_SLOTS; slot++) {
+    let rec = await idbGet(stateSlotKey(slot));
+    if (!rec && slot === 0) {
+      const legacy = await idbGet(stateKey());
+      if (legacy && legacy.bytes) rec = { bytes: legacy.bytes, at: legacy.at, name: defaultSlotName(0), thumb: '' };
+    }
+    out.push(rec && rec.bytes ? { slot, name: rec.name || defaultSlotName(slot), at: rec.at || 0, size: rec.bytes.length, thumb: rec.thumb || '', empty: false } : { slot, empty: true, name: defaultSlotName(slot), size: 0, at: 0, thumb: '' });
+  }
+  return out;
+}
+async function refreshStateSlots(force) {
+  if (stateSlotsLoading) return;
+  stateSlotsLoading = true;
+  try {
+    stateSlots = await loadStateMeta(); stateSlotsLoaded = true;
+    const ae = document.activeElement;
+    if (selectedTab === 'STATES' && !(ae && ae.classList && ae.classList.contains('ss-rename'))) renderCompanion();
+  } catch (e) { stateSlotsLoaded = true; }
+  stateSlotsLoading = false;
 }
 
-async function loadStateNow() {
-  if (!core || !core.has('pk_api_load_state')) return '这个 wasm 还没有读档接口';
-  const rec = await idbGet(stateKey());
-  if (!rec || !rec.bytes) return '还没有存档';
+async function saveStateSlot(slot) {
+  if (!core || !core.has('pk_api_save_state')) return t('这个 wasm 还没有存档接口');
+  const path = '/pokedaisy-state.ss';
+  if (!core.saveState(path)) return t('存档失败');
+  const bytes = core.fsRead(path);
+  try { core.fsUnlink(path); } catch (e) {}
+  const prev = await idbGet(stateSlotKey(slot));
+  const name = (prev && prev.name) || defaultSlotName(slot);
+  const rec = { bytes, at: Date.now(), name, thumb: stateThumb() };
+  await idbPut(stateSlotKey(slot), rec);
+  stateInfo = { savedAt: rec.at };
+  await refreshStateSlots(true);
+  return t('已存档到') + ' ' + name + '（' + Math.round(bytes.length / 1024) + ' KB）';
+}
+async function saveStateNow() { return saveStateSlot(0); }
+
+async function loadStateSlot(slot) {
+  if (!core || !core.has('pk_api_load_state')) return t('这个 wasm 还没有读档接口');
+  let rec = await idbGet(stateSlotKey(slot));
+  if (!rec && slot === 0) rec = await idbGet(stateKey());
+  if (!rec || !rec.bytes) return t('还没有存档');
   const path = '/pokedaisy-state.ss';
   core.fsWrite(path, rec.bytes);
   const ok = core.loadState(path);
-  core.fsUnlink(path);
-  return ok ? '已读档' : '读档失败';
+  try { core.fsUnlink(path); } catch (e) {}
+  return ok ? (t('已读档到') + ' ' + (rec.name || defaultSlotName(slot))) : t('读档失败');
+}
+async function loadStateNow() { return loadStateSlot(0); }
+
+async function renameStateSlot(slot, name) {
+  const rec = await idbGet(stateSlotKey(slot));
+  if (!rec || !rec.bytes) return false;
+  rec.name = String(name || '').trim().slice(0, 24) || defaultSlotName(slot);
+  await idbPut(stateSlotKey(slot), rec);
+  await refreshStateSlots(true);
+  return true;
+}
+async function deleteStateSlot(slot) {
+  await idbDel(stateSlotKey(slot));
+  if (slot === 0) { try { await idbDel(stateKey()); } catch (e) {} }
+  await refreshStateSlots(true);
+  return true;
+}
+async function exportStateSlot(slot) {
+  const rec = await idbGet(stateSlotKey(slot));
+  if (!rec || !rec.bytes) { stateMsg = t('还没有存档'); renderCompanion(); return false; }
+  const blob = new Blob([rec.bytes], { type: 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = saveName() + '-slot' + (slot + 1) + '.ss';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 5000);
+  stateMsg = t('已导出') + ' ' + a.download + '（' + Math.round(rec.bytes.length / 1024) + ' KB）';
+  renderCompanion();
+  return true;
+}
+async function importStateFile(slot, file) {
+  if (!file) return false;
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  if (!bytes.length || bytes.length > 8 * 1024 * 1024) { stateMsg = t('存档文件太大或为空'); renderCompanion(); return false; }
+  const prev = await idbGet(stateSlotKey(slot));
+  const baseName = String(file.name || '').replace(/\.(ss|state|bin)$/i, '').slice(0, 24);
+  const name = (prev && prev.name) || baseName || defaultSlotName(slot);
+  await idbPut(stateSlotKey(slot), { bytes, at: Date.now(), name, thumb: '' });
+  stateMsg = t('已导入到') + ' ' + name + '（' + Math.round(bytes.length / 1024) + ' KB）';
+  await refreshStateSlots(true);
+  return true;
 }
 
+function stateSlotHtml(st) {
+  const slot = st.slot;
+  const isQuick = slot === 0;
+  let h = '<div class="state-slot' + (st.empty ? ' empty' : '') + '" data-slot="' + slot + '">';
+  h += '<div class="ss-thumb">' + (st.thumb ? '<img src="' + st.thumb + '" alt="">' : appIcon('ti-states')) + '</div>';
+  h += '<div class="ss-main"><div class="ss-top"><b class="ss-name">' + esc(st.name || defaultSlotName(slot)) + '</b>'
+    + '<span class="ss-slot">' + (isQuick ? esc(t('快速存档')) : 'SLOT ' + (slot + 1)) + '</span></div>';
+  h += '<div class="ss-meta">' + (st.empty ? esc(t('空槽位')) : esc(fmtStateTime(st.at)) + ' · ' + Math.round((st.size || 0) / 1024) + ' KB') + '</div>';
+  h += '<input class="ss-rename" type="text" data-slotname="' + slot + '" maxlength="24" placeholder="' + esc(t('槽位名称')) + '" value="' + esc(st.empty ? '' : st.name) + '"' + (st.empty ? ' disabled' : '') + '></div>';
+  h += '<div class="ss-actions">'
+    + (isQuick ? '' : '<button type="button" class="ss-btn state-save" data-slot="' + slot + '">' + appIcon('ti-states') + '<span>' + esc(t('保存')) + '</span></button>')
+    + '<button type="button" class="ss-btn state-load' + (isQuick ? ' primary' : '') + '" data-slot="' + slot + '"' + (st.empty ? ' disabled' : '') + '>' + appIcon('px-rotate') + '<span>' + esc(t('读取')) + '</span></button>'
+    + '<button type="button" class="ss-btn state-export" data-slot="' + slot + '"' + (st.empty ? ' disabled' : '') + '>' + appIcon('px-expand') + '<span>' + esc(t('导出')) + '</span></button>'
+    + '<button type="button" class="ss-btn danger state-del" data-slot="' + slot + '"' + (st.empty ? ' disabled' : '') + '>' + appIcon('px-close') + '<span>' + esc(t('删除')) + '</span></button>'
+    + '</div></div>';
+  return h;
+}
 function statesHtml() {
-  return '<div class="row" style="margin-top:8px">即时存档</div>'
-    + '<div class="row"><button id="statesave">存档</button> <button id="stateload">读档</button>'
-    + ' <button id="rewind">倒带</button>'
-    + (stateMsg ? ' <span style="color:#ffcf6e">' + stateMsg + '</span>' : '') + '</div>'
-    + '<div class="row">速度 <button id="sphalf">0.5x</button> <button id="sp1">1x</button>'
-    + ' <button id="sp2">2x</button> <button id="sp4">4x</button></div>';
+  if (selectedTab === 'STATES' && !stateSlotsLoaded && !stateSlotsLoading) refreshStateSlots();
+  const list = stateSlots.length ? stateSlots : [0, 1, 2, 3, 4].map((i) => ({ slot: i, empty: true, name: defaultSlotName(i), at: 0, size: 0, thumb: '' }));
+  let h = '<div class="states-wrap"><div class="states-head"><span class="states-title">' + appIcon('ti-states') + '<b>' + esc(t('即时存档')) + '</b></span>'
+    + '<span class="states-cur">' + esc(t('游戏速度')) + ' <b>' + speed + 'x</b></span></div>';
+  if (stateMsg) h += '<div class="state-msg">' + esc(stateMsg) + '</div>';
+  h += '<div class="state-quick-row"><button type="button" id="statesave" class="state-quick primary">' + appIcon('ti-states') + '<span>' + esc(t('存档到快速栏')) + '</span></button>'
+    + '<button type="button" id="stateload" class="state-quick">' + appIcon('px-rotate') + '<span>' + esc(t('读取快速存档')) + '</span></button></div>';
+  h += '<div class="state-list">' + list.map(stateSlotHtml).join('') + '</div>';
+  h += '<input type="file" id="stateimport" class="ui-native" accept=".ss,.state,.bin,application/octet-stream" tabindex="-1" aria-hidden="true">';
+  h += '<div class="states-speed"><span class="ss-speed-label">' + appIcon('px-clock') + '<b>' + esc(t('游戏速度')) + '</b></span><div class="ss-speed-btns">'
+    + [[0.5, 'sphalf', '0.5x'], [1, 'sp1', '1x'], [2, 'sp2', '2x'], [4, 'sp4', '4x']].map(([v, id, l]) =>
+      '<button type="button" id="' + id + '" class="sp-btn' + (speed === v ? ' on' : '') + '" data-speed="' + v + '">' + l + '</button>').join('')
+    + '<button type="button" id="rewind" class="sp-btn hold">' + appIcon('px-rotate') + '<span>' + esc(t('倒带')) + '</span></button>'
+    + '</div></div></div>';
+  return h;
 }
 
+function boxResultText(r, mode) {
+  switch (r && r.result) {
+    case 'SORTED': return t('排序完成') + '（' + (r.count || 0) + '）';
+    case 'SWAPPED': return t('已交换两个格子');
+    case 'DEPOSITED': return t('已存入电脑');
+    case 'WITHDRAWN': return t('已取到队伍');
+    case 'NOT_NOW': return t('现在不能整理盒子（菜单或战斗中）');
+    case 'PARTY_FULL': return t('队伍已满，先存入一只');
+    case 'BOX_FULL': return t('盒子满了');
+    case 'LAST_MON': return t('这是最后一只可以战斗的');
+    case 'HOLDS_MAIL': return t('它还拿着邮件');
+    case 'CHANGED': case 'PARTY_CHANGED': return t('队伍或盒子变了');
+    default: return t('游戏拒绝了');
+  }
+}
 function boxesHtml() {
   if (!companion.pcBoxes) return '';
   const b = companion.pcBoxes(boxSel);
-  if (!b) return '';
-  let h = '<div class="row" style="margin-top:8px">电脑盒子 '
-    + '<button id="boxprev">◀</button> ' + (b.box + 1) + ' <button id="boxnext">▶</button>'
-    + ' <span style="color:#6b7280">' + b.mons.length + '/30</span></div>';
-  if (b.mons.length) {
-    h += '<div class="bag-list">';
-    for (const m of b.mons) {
-      h += '<div class="bag-item"><b>' + m.name + '</b><span>#' + (m.slot + 1) + '</span>'
-        + (companion.withdrawFromBox ? '<button data-withdraw="' + m.slot + '">' + t('取出') + '</button>' : '')
-        + '</div>';
-    }
-    h += '</div>';
+  const emptyState = '<div class="boxes-wrap"><div class="g-empty">' + appIcon('ti-boxes') + '<span>' + esc(t('这个游戏还没有盒子数据')) + '</span></div></div>';
+  if (!b) return emptyState;
+  try { const sw = localStorage.getItem(boxWallKey()); if (sw && STATE_WALLS.some((w) => w[0] === sw)) boxWallpaper = sw; } catch (e) {}
+  const count = (companion.addr && companion.addr.boxes && companion.addr.boxes.count) || 14;
+  let counts = [];
+  for (let i = 0; i < count; i++) { const bx = i === b.box ? b : companion.pcBoxes(i); counts.push(bx ? bx.mons.length : 0); }
+  const team = companion.party();
+  let h = '<div class="boxes-wrap' + (boxAnim ? ' anim-' + boxAnim : '') + '">';
+  h += '<div class="boxes-head"><span class="boxes-title">' + appIcon('ti-boxes') + '<b>' + esc(t('电脑盒子')) + '</b>'
+    + '<span class="boxes-count">' + b.mons.length + '/30</span></span>'
+    + '<span class="box-nav"><button type="button" id="boxprev" class="box-navbtn">' + appIcon('px-chevronRight') + '</button>'
+    + '<b class="box-num">' + (b.box + 1) + ' / ' + count + '</b>'
+    + '<button type="button" id="boxnext" class="box-navbtn">' + appIcon('px-chevronRight') + '</button></span></div>';
+  h += '<div class="box-tabs">' + counts.map((n, i) => '<button type="button" class="box-tab' + (i === b.box ? ' on' : '') + '" data-box="' + i + '">'
+    + '<b>' + (i + 1) + '</b><em>' + n + '</em></button>').join('') + '</div>';
+  h += '<div class="boxes-main"><div class="box-panel wall-' + boxWallpaper + '" data-wall="' + boxWallpaper + '">'
+    + '<div class="box-panel-head"><span class="bph-name">' + appIcon('px-pin') + '<b>' + esc(t('盒子')) + ' ' + (b.box + 1) + '</b></span><span class="bph-hint">' + esc(t('点一个宝可梦查看')) + '</span></div>'
+    + '<div class="box-grid">';
+  for (let s = 0; s < 30; s++) {
+    const mon = b.mons.find((x) => x.slot === s);
+    const sel = boxSelSlot === s, from = boxSwapFrom === s;
+    h += '<button type="button" class="box-cell' + (mon ? ' filled' : ' empty') + (sel ? ' sel' : '') + (from ? ' swapfrom' : '') + '" data-boxslot="' + s + '">'
+      + '<span class="bc-num">' + (s + 1) + '</span>'
+      + (mon ? '<span class="bc-ball">' + appIcon('px-pokeBall') + '</span><b class="bc-name">' + esc(mon.name) + '</b>' + (mon.egg ? '<span class="bc-egg">' + esc(t('蛋')) + '</span>' : '') : '<span class="bc-empty-dot"></span>')
+      + '</button>';
   }
-  return h;
+  h += '</div><div class="box-walls"><span class="bw-label">' + esc(t('壁纸')) + '</span>'
+    + STATE_WALLS.map(([id, label]) => '<button type="button" class="box-wall walldot-' + id + (boxWallpaper === id ? ' on' : '') + '" data-wall="' + id + '" title="' + esc(t(label)) + '"><span>' + esc(t(label)) + '</span></button>').join('') + '</div>'
+    + '<div class="box-tools">'
+    + '<button type="button" class="box-tool" data-boxsort="species">' + appIcon('px-resizeVertical') + '<span>' + esc(t('按编号')) + '</span></button>'
+    + '<button type="button" class="box-tool" data-boxsort="name">' + appIcon('px-filter') + '<span>' + esc(t('按名称')) + '</span></button>'
+    + '<button type="button" class="box-tool' + (boxSwapFrom >= 0 ? ' on' : '') + '" id="boxswapbtn">' + appIcon('px-rotate') + '<span>' + esc(boxSwapFrom >= 0 ? t('点另一格交换') : t('交换格子')) + '</span></button>'
+    + '</div>';
+  if (itemMsg) h += '<div class="box-msg">' + esc(itemMsg) + '</div>';
+  h += '</div>';
+  const selMon = boxSelSlot >= 0 ? b.mons.find((x) => x.slot === boxSelSlot) : null;
+  h += '<div class="boxes-side"><div class="box-detail">';
+  if (selMon) {
+    h += '<div class="bd-head"><span class="bd-ball">' + appIcon('px-pokeBall') + '</span><b class="bd-name">' + esc(selMon.name) + '</b><span class="bd-slot">#' + (selMon.slot + 1) + '</span></div>'
+      + '<div class="bd-types">' + miniTypesOf(selMon.species) + (selMon.egg ? '<span class="bc-egg">' + esc(t('蛋')) + '</span>' : '') + '</div>'
+      + '<div class="bd-note">' + esc(t('盒子里的宝可梦取到队伍后才能看等级与能力。')) + '</div>'
+      + '<div class="bd-actions">' + (companion.withdrawFromBox ? '<button type="button" class="box-action primary" data-withdraw="' + selMon.slot + '">' + appIcon('ti-party') + '<span>' + esc(t('取出')) + '</span></button>' : '') + '</div>';
+  } else {
+    h += '<div class="bd-empty">' + appIcon('ti-boxes') + '<span>' + esc(t('点一个盒子里的宝可梦查看详情')) + '</span></div>';
+  }
+  h += '</div>';
+  h += '<div class="box-party"><div class="box-party-head">' + appIcon('ti-party') + '<b>' + esc(t('队伍')) + '</b><span class="boxes-count">' + team.length + '/6</span></div>';
+  team.forEach((mon, i) => {
+    const pct = mon.maxHp ? Math.max(0, Math.min(100, Math.round(mon.hp * 100 / mon.maxHp))) : 0;
+    const canDep = !!companion.depositToBox && companion.addr && companion.addr.boxes;
+    h += '<div class="dep-row"><span class="dp-ball">' + appIcon('px-pokeBall') + '</span><span class="dp-main"><b class="dp-name">' + esc(mon.name) + '</b>'
+      + '<span class="dp-meta">Lv' + mon.level + ' · ' + mon.hp + '/' + mon.maxHp + '</span>'
+      + '<i class="dp-hp"><em style="width:' + pct + '%;background:' + hpColor(pct) + '"></em></i></span>'
+      + '<span class="dp-types">' + miniTypesOf(mon.species) + '</span>'
+      + (canDep ? '<button type="button" class="dp-btn" data-deposit="' + i + '">' + esc(t('存入电脑')) + '</button>' : '')
+      + '</div>';
+  });
+  h += '</div></div>';
+  return h + '</div>';
 }
 
 let batteryState = null;
@@ -2220,15 +2411,36 @@ function renderQuickMenu() {
   }));
 }
 
+let cardFlipped = false;
 function cardHtml() {
   const c = companion.trainerCard ? companion.trainerCard() : null;
-  if (!c) return '';
-  const pad = n => (n < 10 ? '0' : '') + n;
-  return '<div class="row" style="margin-top:8px">训练家卡</div>'
-    + '<div class="row"><b>' + c.name + '</b> · 编号 ' + c.id + '</div>'
-    + '<div class="row">游戏时间 <b>' + c.hours + ':' + pad(c.minutes) + ':' + pad(c.seconds) + '</b></div>'
-    + '<div class="row">徽章 <b>' + (c.badges.length ? c.badges.join(' · ') : '无') + '</b></div>'
-    + '<div class="row">图鉴 <b>' + c.owned + '</b> 抓 / <b>' + c.seen + '</b> 见</div>';
+  if (!c) return '<div class="card-wrap"><div class="g-empty">' + appIcon('ti-card') + '<span>' + esc(t('这个游戏还没有训练家卡数据')) + '</span></div></div>';
+  const pad = (n) => (n < 10 ? '0' : '') + n;
+  const team = (c.party && c.party.length ? c.party : companion.party()) || [];
+  const moneyTxt = (typeof c.money === 'number' && c.money >= 0) ? '¥' + String(Math.round(c.money)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '—';
+  const badgeSlots = Array.from({ length: 8 }, (_, i) => c.badges.includes(i + 1));
+  let h = '<div class="card-wrap"><div class="card-head"><span class="card-title">' + appIcon('ti-card') + '<b>' + esc(t('训练家卡')) + '</b></span>'
+    + '<button type="button" id="tcardflip" class="card-flipbtn">' + appIcon('px-rotate') + '<span>' + esc(t(cardFlipped ? '看正面' : '翻面')) + '</span></button></div>';
+  h += '<div class="tcard' + (cardFlipped ? ' flipped' : '') + '" id="tcard" data-side="' + (cardFlipped ? 'back' : 'front') + '"><div class="tcard-inner">';
+  h += '<div class="tcard-face tcard-front"><div class="tc-band"><div class="tc-band-top"><span class="tc-brand">POKéDAISY · TRAINER CARD</span><span class="tc-id">ID ' + String(c.id).padStart(5, '0') + '</span></div>'
+    + '<b class="tc-name">' + esc(c.name) + '</b><span class="tc-sub">' + esc(t('训练家卡')) + '</span></div>'
+    + '<div class="tc-body"><div class="tc-stats-grid">'
+    + '<div class="tc-stat"><span>' + esc(t('游戏时间')) + '</span><b>' + c.hours + ':' + pad(c.minutes) + ':' + pad(c.seconds) + '</b></div>'
+    + '<div class="tc-stat"><span>' + esc(t('金钱')) + '</span><b>' + esc(moneyTxt) + '</b></div>'
+    + '<div class="tc-stat"><span>' + esc(t('图鉴')) + '</span><b>' + c.owned + ' / ' + c.seen + '</b></div>'
+    + '<div class="tc-stat"><span>' + esc(t('徽章')) + '</span><b>' + c.badges.length + ' / 8</b></div>'
+    + '</div><div class="tc-badges">' + badgeSlots.map((on, i) => '<span class="tc-badge' + (on ? ' on' : '') + '">' + (on ? '★' : i + 1) + '</span>').join('') + '</div>'
+    + '<div class="tc-party">' + team.map((m) => '<span class="tc-mon"><span class="tc-mon-ball">' + appIcon('px-pokeBall') + '</span><b>' + esc(m.name) + '</b><em>Lv' + m.level + '</em></span>').join('') + '</div>'
+    + '<div class="tc-sign"><span>' + esc(c.name) + '</span></div></div></div>';
+  h += '<div class="tcard-face tcard-back"><div class="tc-back-band"><span class="tc-brand">POKéDAISY</span><b>' + esc(c.name) + '</b><span class="tc-id">ID ' + String(c.id).padStart(5, '0') + '</span></div>'
+    + '<div class="tc-back-body">'
+    + '<div class="tc-back-row"><span>' + esc(t('游戏时间')) + '</span><b>' + c.hours + ':' + pad(c.minutes) + ':' + pad(c.seconds) + '</b></div>'
+    + '<div class="tc-back-row"><span>' + esc(t('金钱')) + '</span><b>' + esc(moneyTxt) + '</b></div>'
+    + '<div class="tc-back-row"><span>' + esc(t('图鉴')) + '</span><b>' + esc(t('已抓')) + ' ' + c.owned + ' · ' + esc(t('已见')) + ' ' + c.seen + '</b></div>'
+    + '<div class="tc-back-row"><span>' + esc(t('徽章')) + '</span><b>' + (c.badges.length ? c.badges.map((bb) => esc(t('徽章')) + ' ' + bb).join(' · ') : esc(t('无'))) + '</b></div>'
+    + '<div class="tc-back-row"><span>' + esc(t('队伍')) + '</span><b>' + (team.length ? team.map((m) => esc(m.name) + ' Lv' + m.level).join(' · ') : esc(t('无'))) + '</b></div>'
+    + '</div></div>';
+  return h + '</div></div></div>';
 }
 
 let guidePage = 'HERE', guideStage = {};
@@ -2250,51 +2462,69 @@ function guideHaveMet(have) {
   return false;
 }
 
+/** small type tags for a species id (the same drawn tags as the party / dex). */
+function miniTypesOf(species) {
+  const tt = (companion.speciesTypes ? companion.speciesTypes(species) : null)
+    || (tables.types && tables.types.species && tables.types.species[species]);
+  if (!tt) return '';
+  return tt.filter((x, i, arr) => x != null && x >= 0 && arr.indexOf(x) === i).map(typeTagOf).join(' ');
+}
+
+/** one hint-first guide entry: closed (title + "tap for a hint") / hint / hint + answer. */
 function guideEntryHtml(e, key) {
   const stage = guideStage[key] || 0;
   const have = guideHaveMet(e.have);
-  let h = '<div class="guide-entry" data-guide="' + key + '">'
-    + '<div class="mon-top"><b>' + (have ? '✓ ' : '') + e.title + '</b>'
-    + (e.hint && stage === 0 ? '<span style="color:#6b7280;font-size:11px">' + t('点一下看提示') + '</span>' : '')
+  const title = esc(e.title || '');
+  let h = '<div class="guide-entry g-entry' + (stage > 0 ? ' open' : '') + (have ? ' have' : '') + (stage >= 2 ? ' done' : '') + '" data-guide="' + key + '">'
+    + '<div class="ge-head"><span class="ge-mark">' + appIcon(have ? 'px-tick' : 'px-chevronRight') + '</span>'
+    + '<b class="ge-title">' + (have ? '<span class="ge-have">✓</span> ' : '') + title + '</b>'
+    + (e.hint && stage === 0 ? '<span class="ge-tap">' + esc(t('点一下看提示')) + '</span>' : '')
+    + (stage === 1 && e.hint ? '<span class="ge-more">' + appIcon('px-chevronRight') + '</span>' : '')
     + '</div>';
-  if (stage >= 1 && e.hint) h += '<div class="row" style="font-size:11px;color:#8b93a3">' + e.hint + '</div>';
-  if (stage >= 2 || (stage === 1 && !e.hint)) h += '<div class="row" style="font-size:11px;color:#c9d1e0">' + e.text + '</div>';
+  if (stage >= 1 && e.hint) h += '<div class="ge-hint"><span class="ge-pill">' + esc(t('提示')) + '</span><span>' + esc(e.hint) + '</span></div>';
+  if (stage >= 2 || (stage === 1 && !e.hint)) h += '<div class="ge-text">' + esc(e.text || '') + '</div>';
   return h + '</div>';
 }
 
 function guidePagesHtml(pageName, map) {
   const pages = (tables.guidePages && tables.guidePages.pages) || [];
   const page = pages.find(p => p.name === pageName);
-  if (!page) return '';
+  if (!page) return '<div class="g-empty">' + appIcon('ti-guide') + '<span>' + esc(t('这一页暂时没有内容')) + '</span></div>';
   const mapName = (map && map.name ? map.name : '').toUpperCase();
   let h = '';
   for (const sec of page.sections) {
     const todo = pageName !== 'HERE' && mapName && sec.entries.some(e => (e.areas || []).some(a => a.toUpperCase() === mapName));
-    h += '<div class="row" style="margin-top:6px">' + sec.name + (todo ? ' <span style="color:#ffcf6e;font-size:11px">' + t('本区域') + '</span>' : '') + '</div>';
-    sec.entries.forEach((e, i) => {
-      const key = pageName + ':' + sec.name + ':' + i;
-      h += guideEntryHtml(e, key);
-    });
+    let rows = '<div class="g-sec-head"><span class="g-sec-dot"></span><b>' + esc(sec.name) + '</b><span class="g-sec-count">' + sec.entries.length + '</span>'
+      + (todo ? '<span class="g-pill here">' + esc(t('本区域')) + '</span>' : '') + '</div>';
+    sec.entries.forEach((e, i) => { rows += guideEntryHtml(e, pageName + ':' + sec.name + ':' + i); });
+    h += '<div class="g-sec">' + rows + '</div>';
   }
   return h;
 }
 
-function guideHereThings(map) {
-  const things = (tables.guideAreas || []).filter(x => x.area === (map ? map.id : -1));
+const GUIDE_THING_KINDS = { ITEM: ['道具', 'px-itemBall'], HIDDEN: ['隐藏道具', 'px-hiddenItem'], GIFT: ['礼物', 'px-heart'], KEY: ['重要物品', 'px-pin'], MON: ['赠送宝可梦', 'px-pokeBall'], EGG: ['蛋', 'px-pokeBall'], TRADE: ['交换', 'px-rotate'] };
+
+/** items / gifts / trades of one map section, in the guide's own area data. */
+function guideThingsHtml(areaId) {
+  const things = (tables.guideAreas || []).filter(x => x.area === areaId);
   if (!things.length) return '';
-  const kinds = { ITEM: '道具', HIDDEN: '隐藏道具', GIFT: '礼物', KEY: '重要物品', MON: '赠送宝可梦', EGG: '蛋', TRADE: '交换' };
-  let h = '<div class="row" style="margin-top:6px">' + t('道具与人物') + '</div>';
+  let h = '<div class="g-card g-things"><div class="g-card-head">' + appIcon('px-itemBall') + '<b>' + esc(t('道具与人物')) + '</b><span class="g-card-count">' + things.length + '</span></div>';
   for (const x of things) {
     let name;
-    if (x.kind === 'MON' || x.kind === 'EGG') name = tables.species[x.id] || ('#' + x.id);
-    else if (x.kind === 'TRADE') name = (tables.species[x.id] || ('#' + x.id)) + ' ← ' + (tables.species[x.wants] || ('#' + x.wants));
-    else name = tables.items[x.id] || ('#' + x.id);
+    if (x.kind === 'MON' || x.kind === 'EGG') name = (tables.species && tables.species[x.id]) || ('#' + x.id);
+    else if (x.kind === 'TRADE') name = ((tables.species && tables.species[x.id]) || ('#' + x.id)) + ' ← ' + ((tables.species && tables.species[x.wants]) || ('#' + x.wants));
+    else name = (tables.items && tables.items[x.id]) || ('#' + x.id);
     const done = x.flag && companion.flag(x.flag);
-    h += '<div class="move"><b>' + (done ? '✓ ' : '') + name + (x.qty > 1 ? ' ×' + x.qty : '') + '</b><span>'
-      + t(kinds[x.kind] || x.kind) + (x.where ? ' · ' + x.where : '') + '</span></div>';
+    const kk = GUIDE_THING_KINDS[x.kind] || [x.kind, 'px-itemBall'];
+    h += '<div class="g-thing' + (done ? ' done' : '') + '"><span class="gt-icon">' + appIcon(kk[1]) + '</span>'
+      + '<b class="gt-name">' + (done ? '✓ ' : '') + esc(name) + (x.qty > 1 ? ' ×' + x.qty : '') + '</b>'
+      + '<span class="gt-kind">' + esc(t(kk[0])) + '</span>'
+      + (x.where ? '<span class="gt-where">' + esc(x.where) + '</span>' : '') + '</div>';
   }
-  return h;
+  return h + '</div>';
 }
+
+function guideHereThings(map) { return guideThingsHtml(map ? map.id : -1); }
 
 function guideHereTodo(map) {
   const pages = (tables.guidePages && tables.guidePages.pages) || [];
@@ -2302,77 +2532,110 @@ function guideHereTodo(map) {
   if (!mapName) return '';
   const rows = [];
   for (const p of pages) for (const sec of p.sections) for (const e of sec.entries) {
-    if ((e.areas || []).some(a => a.toUpperCase() === mapName)) rows.push([p.name, sec.name, e]);
+    if (p.name !== 'HERE' && (e.areas || []).some(a => a.toUpperCase() === mapName)) rows.push([p.name, sec.name, e]);
   }
   if (!rows.length) return '';
-  let h = '<div class="row" style="margin-top:6px">' + t('待办') + '</div>';
+  let h = '<div class="g-card g-todo"><div class="g-card-head">' + appIcon('px-star') + '<b>' + esc(t('待办')) + '</b><span class="g-card-count">' + rows.length + '</span></div>';
   rows.forEach(([pn, sn, e], i) => { h += guideEntryHtml(e, 'TODO:' + i); });
+  return h + '</div>';
+}
+
+const ENC_KINDS = [['land', '草地', 'px-expand'], ['water', '水面', 'px-info'], ['rock', '碎岩', 'px-star'], ['fishing', '钓鱼', 'px-pin']];
+
+/** the four wild tables of one map (the HERE page and the MAP tab share this). */
+function guideEncountersHtml(here) {
+  if (!here) return '';
+  let h = '';
+  for (const [k, label, icon] of ENC_KINDS) {
+    const tt = here[k];
+    if (!tt) continue;
+    h += '<div class="g-enc" data-enc="' + k + '"><div class="g-enc-head"><span class="ge-icon">' + appIcon(icon) + '</span><b>' + esc(t(label)) + '</b>'
+      + '<span class="g-rate">' + tt.rate + '%</span><span class="g-enc-n">' + tt.slots.length + '</span></div>';
+    for (const sl of tt.slots) {
+      h += '<div class="g-slot"><span class="gs-ball">' + appIcon('px-pokeBall') + '</span>'
+        + '<b class="gs-name">' + esc((tables.species && tables.species[sl.species]) || ('#' + sl.species)) + '</b>'
+        + '<span class="gs-types">' + miniTypesOf(sl.species) + '</span>'
+        + '<span class="gs-lv">Lv' + sl.min + (sl.max > sl.min ? '-' + sl.max : '') + '</span></div>';
+    }
+    h += '</div>';
+  }
   return h;
 }
+
+/** the selected boss's team: level, species, types and held item. */
+function guideBossTeamHtml(team) {
+  return (team || []).map(m => '<div class="g-mon">'
+    + '<span class="gm-lv">Lv' + m.level + '</span>'
+    + '<span class="gm-ball">' + appIcon('px-pokeBall') + '</span>'
+    + '<b class="gm-name">' + esc((tables.species && tables.species[m.species]) || ('#' + m.species)) + '</b>'
+    + '<span class="gm-types">' + miniTypesOf(m.species) + '</span>'
+    + (m.item ? '<span class="gm-item">' + esc((tables.items && tables.items[m.item]) || ('#' + m.item)) + '</span>' : '')
+    + '</div>').join('');
+}
+
+window.__guideEnc = (h) => guideEncountersHtml(h);
 
 function guideHtml() {
   const here = companion.wildHere ? companion.wildHere() : null;
   const boss = companion.nextBoss ? companion.nextBoss() : null;
   const map = companion.mapSection ? companion.mapSection() : null;
   const pages = (tables.guidePages && tables.guidePages.pages) || [];
-  const pageNames = ['HERE', 'NEXT BOSS', 'EVOLUTIONS'].concat(pages.map(p => p.name));
+  // EVOLUTIONS shows the party's evolutions (the app puts the full list on the DEX's EVOLVE page)
+  const pageNames = ['HERE', 'NEXT BOSS'].concat(pages.map(p => p.name)).concat(['EVOLUTIONS']);
   if (!pageNames.includes(guidePage)) guidePage = 'HERE';
-  let h = '<div class="row" style="margin-top:8px">' + t('攻略') + '</div><div class="shortcuts">'
-    + pageNames.map(n => '<button data-guidepage="' + n + '" class="' + (guidePage === n ? 'on' : '') + '">'
-      + t(n) + '</button>').join('') + '</div>';
+  let h = '<div class="guide-wrap"><div class="guide-head"><span class="guide-title">' + appIcon('ti-guide') + '<b>' + esc(t('攻略')) + '</b></span>'
+    + '<span class="guide-here-map">' + appIcon('ti-map') + '<span>' + esc(map && map.name ? map.name : '') + '</span></span></div>'
+    + '<div class="guide-tabs">' + pageNames.map(n => '<button type="button" data-guidepage="' + n + '" class="guide-tab' + (guidePage === n ? ' on' : '') + '">'
+      + esc(t(n)) + '</button>').join('') + '</div><div class="guide-page">';
   if (guidePage === 'NEXT BOSS') {
-    if (!boss) return h + '<div class="row">' + t('没有下一个头目') + '</div>';
-    h += '<div class="row"><b>' + boss.title + '</b></div>'
-      + '<div class="row" style="color:#8b93a3">' + boss.where + '</div>';
-    for (const m of boss.team) {
-      h += '<div class="move"><b>' + (tables.species[m.species] || ('#' + m.species)) + '</b><span>Lv' + m.level + '</span></div>';
-    }
-    return h;
+    if (spoilerHidden()) return h + '<div class="g-empty spoil-hidden">' + appIcon('px-lockClosed') + '<span>' + esc(t('防剧透已开启：下一个头目已隐藏')) + '</span><span class="hunt-sub">' + esc(t('可以在 MORE > 防剧透 里改回显示全部。')) + '</span></div></div></div>';
+    if (!boss) return h + '<div class="g-empty">' + appIcon('px-trophy') + '<span>' + esc(t('没有下一个头目')) + '</span></div></div></div>';
+    h += '<div class="g-card g-boss"><div class="g-boss-head"><span class="g-boss-icon">' + appIcon('px-trophy') + '</span>'
+      + '<div class="g-boss-title"><b>' + esc(boss.title) + '</b><span class="g-pill next">' + esc(t('下一个头目')) + '</span></div>'
+      + '<span class="g-boss-n">' + (boss.team || []).length + '</span></div>'
+      + (boss.where ? '<div class="g-boss-where">' + appIcon('ti-map') + '<span>' + esc(boss.where) + '</span></div>' : '')
+      + '<div class="g-team">' + guideBossTeamHtml(boss.team) + '</div></div>';
+    return h + '</div></div>';
   }
   if (guidePage === 'EVOLUTIONS') {
     const team = companion.party();
     const evos = team.map(m => ({ m, evo: companion.evolutions(m.species) })).filter(x => x.evo.length);
-    h += '<div class="row" style="margin-top:6px">' + t('进化') + '</div>';
-    if (!evos.length) return h + '<div class="row">' + t('队伍里没有能进化的') + '</div>';
+    if (!evos.length) return h + '<div class="g-empty">' + appIcon('ti-party') + '<span>' + esc(t('队伍里没有能进化的')) + '</span></div></div></div>';
     for (const e of evos) {
-      h += '<div class="row">' + e.m.name + ' Lv' + e.m.level + '</div>';
-      for (const x of e.evo) h += '<div class="move"><b>' + x.name + '</b><span>' + x.targetName + '</span></div>';
+      h += '<div class="g-card g-evo-card"><div class="g-card-head">' + appIcon('px-pokeBall') + '<b>' + esc(e.m.name) + '</b><span class="g-pill">Lv' + e.m.level + '</span></div>';
+      for (const x of e.evo) {
+        h += '<div class="g-evo-row"><span class="g-evo-from"><b>' + esc(x.name) + '</b></span>' + appIcon('px-chevronRight')
+          + '<span class="g-evo-to"><b>' + esc(x.targetName) + '</b><span class="g-evo-tags">' + miniTypesOf(x.target) + '</span></span></div>';
+      }
+      h += '</div>';
     }
-    return h;
+    return h + '</div></div>';
   }
   if (guidePage === 'HERE') {
-    h += '<div class="row" style="margin-top:6px">' + t('此处') + ' <b>' + (map && map.name ? map.name : '') + '</b></div>';
+    h += '<div class="g-card g-loc"><span class="g-loc-icon">' + appIcon('ti-map') + '</span><div class="g-loc-text"><span class="g-loc-label">' + esc(t('此处')) + '</span>'
+      + '<b class="g-loc-name">' + esc(map && map.name ? map.name : '') + '</b></div>'
+      + (map && map.group != null ? '<span class="g-loc-id">G' + map.group + ' · N' + map.number + '</span>' : '') + '</div>';
     h += guideHereThings(map);
     h += guideHereTodo(map);
-    const kinds = [['land', '草地'], ['water', '水面'], ['rock', '碎岩'], ['fishing', '钓鱼']];
-    let any = false;
-    for (const [k, label] of kinds) {
-      const tt = here && here[k];
-      if (!tt) continue;
-      any = true;
-      h += '<div class="row" style="margin-top:6px">' + t(label) + ' <span style="color:#6b7280">' + tt.rate + '%</span></div>';
-      for (const s of tt.slots) {
-        h += '<div class="move"><b>' + (tables.species[s.species] || ('#' + s.species))
-          + '</b><span>Lv' + s.min + (s.max > s.min ? '-' + s.max : '') + '</span></div>';
-      }
-    }
-    if (!any) h += '<div class="row">' + t('这里没有野生宝可梦') + '</div>';
-    return h;
+    const enc = guideEncountersHtml(here);
+    if (enc) h += '<div class="g-card g-wild"><div class="g-card-head">' + appIcon('ti-dex') + '<b>' + esc(t('野生宝可梦')) + '</b></div>' + enc + '</div>';
+    else h += '<div class="g-empty">' + appIcon('ti-dex') + '<span>' + esc(t('这里没有野生宝可梦')) + '</span></div>';
+    return h + '</div></div>';
   }
-  return h + guidePagesHtml(guidePage, map);
+  const extra = guidePagesHtml(guidePage, map);
+  if (extra) h += extra;
+  return h + '</div></div>';
 }
 
-let dexType = -1, dexName = '', dexSort = '', dexHold = false, dexRegion = true;
+let dexType = -1, dexName = '', dexSort = '', dexHold = false, dexRegion = true, dexSection = 'INFO';
 
 function dexHtml() {
   const names = tables.species || {};
-  // The DEX lists national dex numbers; the game's tables are by species id (Hoenn's ids aren't in
-  // national order), so every species lookup goes through the game's own map (Gen 3).
   const spOf = id => (companion.speciesOfNational ? companion.speciesOfNational(id) : id);
   const natOf = sp => (companion.nationalOfSpecies ? companion.nationalOfSpecies(sp) : sp);
-  const natName = id => names[spOf(id)] || ('#' + id);
   const seen = companion.seenSpecies();
   const owned = companion.ownedSpecies();
+  const natName = id => (spoilerHidden() && !seen.includes(id) && !owned.includes(id)) ? '???' : (names[spOf(id)] || ('#' + id));
   const regional = companion.regionalDex ? companion.regionalDex() : null;
   const nat = companion.nationalDexUnlocked ? companion.nationalDexUnlocked() : true;
   const useRegional = !!(regional && (dexRegion || !nat));
@@ -2398,87 +2661,148 @@ function dexHtml() {
   const seenIn = useRegional && regional ? regional.filter(id => seen.includes(id)).length : seen.length;
   const ownedIn = useRegional && regional ? regional.filter(id => owned.includes(id)).length : owned.length;
   const total = useRegional && regional ? regional.length : all.length;
-  let h = '<div class="row" style="margin-top:8px">' + t('图鉴') + ' <span style="color:#6b7280">'
-    + t('已见') + ' ' + seenIn + (useRegional ? '/' + total : '') + ' · ' + t('已抓') + ' ' + ownedIn + '</span>'
-    + (regional && nat ? ' <button id="dexregion">' + (useRegional ? t('全国图鉴') : t('地区图鉴')) + '</button>' : '')
-    + '</div>';
-  // filters: type, name, sort, party + PC
+  const curTypeLabel = dexType < 0 ? t('全部类型') : typeLabelOf(dexType);
+  const curSortLabel = dexSort === '' ? t('不排序') : t(STAT_NAMES[Number(dexSort)] || dexSort);
+  // native selects stay in the DOM (hidden) for the existing filters / probes; the app chips drive them
   const typeOpts = ['<option value="-1"' + (dexType < 0 ? ' selected' : '') + '>' + t('全部类型') + '</option>'];
   for (let k = 0; k <= 17; k++) {
     if (k === 9) continue;
+    if (!tables.types || !tables.types.names || tables.types.names[k] == null) continue;
     typeOpts.push('<option value="' + k + '"' + (dexType === k ? ' selected' : '') + '>' + typeLabelOf(k) + '</option>');
   }
   const sortOpts = ['<option value=""' + (dexSort === '' ? ' selected' : '') + '>' + t('不排序') + '</option>']
     .concat(STAT_NAMES.map((n, k) => '<option value="' + k + '"' + (dexSort === String(k) ? ' selected' : '') + '>'
       + t(n) + '</option>'));
-  h += '<div class="dex-filters"><select id="dextype">' + typeOpts.join('') + '</select>'
-    + '<input id="dexname" placeholder="' + t('名字') + '" value="' + dexName.replace(/"/g, '&quot;') + '">'
-    + '<select id="dexsort">' + sortOpts.join('') + '</select>'
-    + '<label class="dexhold"><input type="checkbox" id="dexhold"' + (dexHold ? ' checked' : '') + '> '
-    + t('队伍+PC') + '</label></div>';
-  const opts = ids.map(id => '<option value="' + id + '"' + (id === dexSel ? ' selected' : '') + '>'
-    + natName(id) + '</option>');
-  h += '<select id="dexsel">' + opts.join('') + '</select>';
-  h += '<div class="row" style="font-size:11px;color:#6b7280">' + ids.length + ' ' + t('种') + '</div>';
+  const opts = ids.map(id => '<option value="' + id + '"' + (id === dexSel ? ' selected' : '') + '>' + esc(natName(id)) + '</option>');
+  let h = '<div class="dex-wrap">';
+  // app header: dex icon, seen / caught counters and the regional / national toggle
+  h += '<div class="dex-head"><span class="dex-title">' + appIcon('ti-dex') + '<b>' + esc(t('图鉴')) + '</b>'
+    + '<span class="dex-count">' + esc(t('已见')) + ' <b>' + seenIn + '</b>' + (useRegional ? '<em>/' + total + '</em>' : '') + ' · ' + esc(t('已抓')) + ' <b>' + ownedIn + '</b></span></span>'
+    + (regional && nat ? '<button type="button" class="dex-toggle" id="dexregion">' + appIcon('px-rotate') + '<span>' + esc(useRegional ? t('全国图鉴') : t('地区图鉴')) + '</span></button>' : '')
+    + '</div>';
+  // filter card: type chip, live name search, sort chip, party+PC filter chip + result count
+  h += '<div class="dex-filters">'
+    + '<button type="button" class="dex-chip" id="dextypebtn">' + appIcon('px-filter') + '<span>' + esc(curTypeLabel) + '</span>' + appIcon('px-chevronRight') + '</button>'
+    + '<label class="dex-search">' + appIcon('px-search') + '<input id="dexname" type="text" autocomplete="off" placeholder="' + esc(t('名字')) + '" value="' + dexName.replace(/"/g, '&quot;') + '"></label>'
+    + '<button type="button" class="dex-chip" id="dexsortbtn">' + appIcon('px-resizeVertical') + '<span>' + esc(curSortLabel) + '</span>' + appIcon('px-chevronRight') + '</button>'
+    + '<button type="button" class="dex-chip' + (dexHold ? ' on' : '') + '" id="dexholdbtn">' + appIcon('px-star') + '<span>' + esc(t('队伍+PC')) + '</span></button>'
+    + '<span class="dex-total">' + ids.length + ' ' + esc(t('种')) + '</span>'
+    + '<select id="dextype" class="ui-native">' + typeOpts.join('') + '</select>'
+    + '<select id="dexsort" class="ui-native">' + sortOpts.join('') + '</select>'
+    + '<input type="checkbox" id="dexhold" class="ui-native"' + (dexHold ? ' checked' : '') + '>'
+    + '</div>';
+  // hidden native select: the dex list as options (probe-compatible), the app grid below drives it
+  h += '<select id="dexsel" class="ui-native">' + opts.join('') + '</select>';
+  // app grid of dex cells (number / name / poké ball mark: coloured when caught, grey when only seen)
+  h += '<div class="dex-grid">';
+  if (!ids.length) h += '<div class="empty-state">' + appIcon('ti-dex') + '<b>' + esc(t('没有找到')) + '</b></div>';
+  for (const id of ids) {
+    const own = owned.includes(id), sn = seen.includes(id);
+    h += '<button type="button" class="dex-cell' + (id === dexSel ? ' sel' : '') + (own ? ' owned' : sn ? ' seen' : '') + '" data-dex="' + id + '">'
+      + '<span class="dc-num">#' + String(id).padStart(3, '0') + '</span><span class="dc-name">' + esc(natName(id)) + '</span><span class="dc-ball">' + appIcon('px-pokeBall') + '</span></button>';
+  }
+  h += '</div>';
+  // detail: hero, section chips (INFO / EVOLVE / AREA / MOVES) and the four panels
   const species = spOf(dexSel);
   const st = tables.types && tables.types.species && tables.types.species[species];
   const bs = platform === 1 && tables.gen2stats ? tables.gen2stats[species] : companion.baseStats(species);
-  const ownedNow = owned.includes(dexSel);
-  h += '<div class="dex-entry"><div><b>' + natName(dexSel) + '</b> #' + dexSel
-    + (ownedNow ? ' <span style="color:#6ee7a0">' + t('已抓') + '</span>' : (seen.includes(dexSel) ? ' <span style="color:#8b93a3">' + t('已见') + '</span>' : ''))
-    + '</div>';
-  if (st) h += '<div class="types">' + [typeLabelOf(st[0]), typeLabelOf(st[1])].filter(Boolean).join(' / ') + '</div>';
+  const ownedNow = owned.includes(dexSel), seenNow = seen.includes(dexSel);
+  h += '<div class="dex-entry app-dex"><div class="de-hero"><span class="de-num">#' + String(dexSel).padStart(3, '0') + '</span>'
+    + '<b class="de-name">' + esc(natName(dexSel)) + '</b>'
+    + (ownedNow ? '<span class="de-badge owned">' + esc(t('已抓')) + '</span>' : (seenNow ? '<span class="de-badge seen">' + esc(t('已见')) + '</span>' : '<span class="de-badge unseen">' + esc(t('未发现')) + '</span>'))
+    + '<span class="de-types">' + (st ? st.filter((x, i, arr) => x != null && x >= 0 && arr.indexOf(x) === i).map(typeTagOf).join(' ') : '') + '</span></div>';
+  h += '<div class="dex-sections">' + [['INFO', 'INFO'], ['EVOLVE', t('进化')], ['AREA', t('分布')], ['MOVES', t('升级技能')]].map(([k, l]) =>
+    '<button type="button" class="dex-sec' + (dexSection === k ? ' on' : '') + '" data-dexsec="' + k + '">' + esc(l) + '</button>').join('') + '</div>';
+  // INFO panel: the base stats table (kept as a <table> inside .dex-entry for the old probes)
+  let infoHtml = '';
   if (bs) {
-    h += '<table>';
-    for (let k = 0; k < 6; k++) h += '<tr><td>' + t(STAT_NAMES[k]) + '</td><td>' + bs[k] + '</td></tr>';
-    h += '</table>';
+    let maxS = 1; for (let k = 0; k < 6; k++) maxS = Math.max(maxS, Number(bs[k]) || 0);
+    infoHtml += '<table class="stats pd-stats dex-stats"><tr><th></th><th>' + esc(t('能力')) + '</th><th></th></tr>';
+    for (let k = 0; k < 6; k++) {
+      const pctS = Math.min(100, Math.round((Number(bs[k]) || 0) * 100 / maxS));
+      infoHtml += '<tr><td>' + esc(t(STAT_NAMES[k])) + '</td><td class="pd-num"><b>' + bs[k] + '</b><i class="pd-sbar"><em style="width:' + pctS + '%"></em></i></td><td></td></tr>';
+    }
+    infoHtml += '</table>';
   } else {
-    h += '<div class="row" style="color:#6b7280">' + (platform === 1
-      ? '这个 GB 版本的种族值表还没导出'
-      : '这个改版的种族值表还没定位') + '</div>';
+    infoHtml += '<div class="dex-note">' + (platform === 1 ? '这个 GB 版本的种族值表还没导出' : '这个改版的种族值表还没定位') + '</div>';
   }
-  const evo = companion.evolutions(species);
-  if (evo.length) {
-    h += '<div class="row" style="margin-top:4px">' + t('进化') + '</div>';
-    for (const e of evo) h += '<div class="move"><b>' + e.name + '</b><span>' + e.targetName + '</span></div>';
-  }
-  const places = companion.wildPlaces(species);
-  if (places.length) {
-    h += '<div class="row" style="margin-top:4px">' + t('分布') + '</div>';
-    for (const p of places.slice(0, 12)) {
-      h += '<div class="move"><b>' + p.name + '</b><span>Lv' + p.min
-        + (p.max > p.min ? '-' + p.max : '') + ' · ' + (p.kind === 'land' ? t('草地') : p.kind === 'water' ? t('水面') : p.kind === 'rock' ? t('碎岩') : t('钓鱼')) + '</span></div>';
-    }
-  }
-  const ls = companion.learnset(species);
-  if (ls.length) {
-    h += '<div class="row" style="margin-top:4px">' + t('升级技能') + '</div>';
-    for (const x of ls.slice(0, 10)) {
-      const mv = tables.moves && tables.moves[x.move];
-      h += '<div class="move"><b>' + (mv ? mv.name : ('#' + x.move)) + '</b><span>Lv' + x.level + '</span></div>';
-    }
-  }
-  h += '</div>';
+  h += '<div class="dex-panel" data-dexpanel="INFO"' + (dexSection === 'INFO' ? '' : ' hidden') + '>' + infoHtml + '</div>';
+  // EVOLVE panel: full evolution list from the ROM table
+  const evo = companion.evolutions(species) || [];
+  h += '<div class="dex-panel" data-dexpanel="EVOLVE"' + (dexSection === 'EVOLVE' ? '' : ' hidden') + '>'
+    + (evo.length ? evo.map(e => '<div class="dex-evo"><b>' + esc(e.name || '') + '</b>' + appIcon('px-chevronRight') + '<strong>' + esc(e.targetName || ('#' + e.target)) + '</strong></div>').join('')
+      : '<div class="dex-note">' + esc(t('没有更多进化')) + '</div>') + '</div>';
+  // AREA panel: every wild place (no 12-row cap)
+  const places = companion.wildPlaces(species) || [];
+  h += '<div class="dex-panel" data-dexpanel="AREA"' + (dexSection === 'AREA' ? '' : ' hidden') + '>'
+    + (places.length ? places.map(p => '<div class="dex-area-row"><b>' + esc(p.name) + '</b><span>' + esc(p.kind === 'land' ? t('草地') : p.kind === 'water' ? t('水面') : p.kind === 'rock' ? t('碎岩') : t('钓鱼')) + '</span><em>Lv' + p.min + (p.max > p.min ? '-' + p.max : '') + '</em></div>').join('')
+      : '<div class="dex-note">' + esc(t('这里没有野生分布记录')) + '</div>') + '</div>';
+  // MOVES panel: the whole level-up learnset with type tags and power
+  const ls = companion.learnset(species) || [];
+  h += '<div class="dex-panel" data-dexpanel="MOVES"' + (dexSection === 'MOVES' ? '' : ' hidden') + '>'
+    + (ls.length ? ls.map(x => { const mv = moveInfoOf(x.move); return '<div class="dex-move-row"><span>Lv' + x.level + '</span><b>' + esc(mv ? mv.name : ('#' + x.move)) + '</b>' + (mv ? typeTagOf(mv.type) : '') + '<em>' + (mv && mv.power ? mv.power : '—') + '</em></div>'; }).join('')
+      : '<div class="dex-note">' + esc(t('没有升级技能记录')) + '</div>') + '</div>';
+  h += '</div></div>';
   return h;
+}
+
+function regionMapIds() {
+  const maps = tables.maps || {};
+  return Object.keys(maps).map(Number).filter(id => {
+    const m = maps[id];
+    return m && m.w > 0 && m.h > 0 && m.region === 0;
+  }).sort((a, b) => a - b);
 }
 
 function regionMapHtml(activeId) {
   const maps = tables.maps || {};
-  const ids = Object.keys(maps).map(Number).filter(id => {
-    const m = maps[id];
-    return m && m.w > 0 && m.h > 0 && m.region === 0;
-  });
-  if (!ids.length) return '';
+  const ids = regionMapIds();
+  if (!ids.length) return '<div class="g-empty">' + appIcon('ti-map') + '<span>' + esc(t('这个游戏还没有区域地图数据')) + '</span></div>';
   if (mapSelAuto && activeId >= 0) mapSel = activeId;
-  if (mapSel < 0) { mapSel = activeId >= 0 ? activeId : ids[0]; mapSelAuto = true; }
-  const opts = ids.sort((a, b) => a - b).map(id =>
+  if (mapSel < 0 || !ids.includes(mapSel)) { mapSel = activeId >= 0 ? activeId : ids[0]; mapSelAuto = true; }
+  const opts = ids.map(id =>
     '<option value="' + id + '"' + (id === mapSel ? ' selected' : '') + '>'
-    + (maps[id].name || ('#' + id)) + '</option>').join('');
-  return '<div class="row" style="margin-top:8px">地图</div>'
-    + '<canvas id="regionmap"></canvas>'
-    + '<select id="places">' + opts + '</select>'
-    + '<button id="flybtn">飞翔</button>'
-    + flyListHtml();
+    + esc(maps[id].name || ('#' + id)) + '</option>').join('');
+  const q = (placeFilter || '').trim().toLowerCase();
+  const showed = q ? ids.filter(id => (maps[id].name || '').toLowerCase().includes(q) || ('#' + id).includes(q)) : ids;
+  const cur = maps[mapSel] || {};
+  const here = activeId >= 0 && mapSel === activeId && companion.wildHere ? companion.wildHere() : null;
+  let h = '<div class="map-main">';
+  // left: the region map in its own card, with the selected place's name underneath
+  h += '<div class="map-card"><div class="map-canvas-box"><canvas id="regionmap"></canvas></div>'
+    + '<div class="map-sel"><span class="msl-dot"></span><b id="mapselname">' + esc(cur.name || ('#' + mapSel)) + '</b><span class="msl-id">#' + mapSel + '</span>'
+    + (activeId === mapSel ? '<span class="g-pill here">' + esc(t('当前位置')) + '</span>' : '') + '</div>'
+    + '<div class="map-hint">' + esc(t('点地图上的区域或右侧的地点来查看')) + '</div></div>';
+  // right: places (searchable list; the native <select id="places"> stays for the existing hooks), FLY and ME
+  h += '<div class="map-side"><div class="map-side-card"><div class="mp-head"><span class="mp-title">' + appIcon('px-pin') + '<b>' + esc(t('地点')) + '</b></span>'
+    + '<span class="mp-count">' + showed.length + '/' + ids.length + '</span></div>'
+    + '<label class="map-search">' + appIcon('px-search') + '<input id="placefilter" type="text" autocomplete="off" placeholder="' + esc(t('搜索地点')) + '" value="' + esc(placeFilter || '') + '"></label>'
+    + '<div class="places-list">';
+  if (!showed.length) h += '<div class="places-none">' + esc(t('没有找到')) + '</div>';
+  for (const id of showed) {
+    const mm = maps[id];
+    h += '<button type="button" class="place-item' + (id === mapSel ? ' sel' : '') + (id === activeId ? ' cur' : '') + '" data-place="' + id + '">'
+      + '<span class="pi-dot">' + appIcon(id === activeId ? 'px-pin' : 'px-chevronRight') + '</span>'
+      + '<b class="pi-name">' + esc(mm.name || ('#' + id)) + '</b>'
+      + (id === activeId ? '<span class="pi-here">' + esc(t('当前')) + '</span>' : '')
+      + '<span class="pi-id">#' + id + '</span></button>';
+  }
+  h += '</div></div><div class="map-actions">'
+    + '<button type="button" id="flybtn" class="map-action' + (flyOpen ? ' on' : '') + '">' + appIcon('px-arrowUp') + '<span>' + esc(t('飞翔')) + '</span></button>'
+    + '<button type="button" id="mapmebtn" class="map-action">' + appIcon('px-pin') + '<span>' + esc(t('我的位置')) + '</span></button>'
+    + '</div>' + flyListHtml()
+    + '<select id="places" class="ui-native">' + opts + '</select></div></div>';
+  // below: the selected place's card (wild encounters on the current map, its items / people, or its grid position)
+  h += '<div class="g-card map-detail"><div class="g-card-head">' + appIcon('ti-map') + '<b>' + esc(cur.name || ('#' + mapSel)) + '</b>'
+    + '<span class="g-card-count">#' + mapSel + '</span></div>';
+  if (activeId === mapSel && cur) h += '<div class="g-pill here map-here-pill">' + esc(t('当前位置')) + '</div>';
+  const enc = guideEncountersHtml(here);
+  if (enc) h += '<div class="map-wild-head">' + appIcon('ti-dex') + '<b>' + esc(t('野生宝可梦')) + '</b></div>' + enc;
+  else if (activeId === mapSel) h += '<div class="map-note">' + esc(t('这里没有野生宝可梦')) + '</div>';
+  else h += '<div class="map-note">' + esc(t('这是区域图上的地点；走到那里后可以查看这里的野生宝可梦。')) + '</div>';
+  h += guideThingsHtml(mapSel);
+  h += '<div class="map-meta"><span>' + esc(t('区域')) + ' ' + (cur.region != null ? cur.region : '—') + '</span><span>X ' + (cur.x != null ? cur.x : '—') + '</span><span>Y ' + (cur.y != null ? cur.y : '—') + '</span><span>' + (cur.w || 1) + '×' + (cur.h || 1) + '</span></div></div>';
+  return h + '</div>';
 }
 
 function drawRegionMap() {
@@ -2495,19 +2819,23 @@ function drawRegionMap() {
   cv.height = maxY * S;
   cv.style.width = '100%';
   const g = cv.getContext('2d');
-  g.fillStyle = '#0b0d12';
+  g.clearRect(0, 0, cv.width, cv.height);
+  // the sea / paper behind the regions, so the cards keep the app's blue family in MODERN and the skin's light paper in RETRO
+  const dark = document.documentElement.dataset.dark === '1';
+  g.fillStyle = dark ? '#16233d' : '#E8F0FF';
   g.fillRect(0, 0, cv.width, cv.height);
   for (const m of list) {
     const sel = m.id === mapSel;
-    g.fillStyle = sel ? '#3d6fe0' : (m.w > 1 || m.h > 1 ? '#24304a' : '#1a2233');
-    g.fillRect(m.x * S, m.y * S, m.w * S, m.h * S);
+    g.fillStyle = sel ? '#3D6FE0' : (dark ? '#2B3F66' : '#B7CCF5');
+    const rx = m.x * S + 0.5, ry = m.y * S + 0.5, rw = m.w * S - 1, rh = m.h * S - 1;
+    g.fillRect(rx, ry, rw, rh);
+    if (sel) { g.strokeStyle = '#FFFFFF'; g.lineWidth = 2; g.strokeRect(rx + 1, ry + 1, rw - 2, rh - 2); }
   }
-  // the player's own map, outlined
-  const cur = list.find(m => m.id === mapSel);
-  if (cur) {
-    g.strokeStyle = '#9fc1ff';
-    g.lineWidth = 1;
-    g.strokeRect(cur.x * S + 0.5, cur.y * S + 0.5, cur.w * S - 1, cur.h * S - 1);
+  // the player's own spot on the region map
+  const active = list.find(m => m.id === mapSel);
+  if (active) {
+    g.strokeStyle = '#CB0707'; g.lineWidth = 2;
+    g.strokeRect(active.x * S + 1.5, active.y * S + 1.5, active.w * S - 3, active.h * S - 3);
   }
 }
 
@@ -2516,36 +2844,60 @@ let flyOpen = false;
 function flyListHtml() {
   if (!flyOpen) return '';
   const f = companion.flyInfo ? companion.flyInfo() : null;
-  if (!f) return '<div class="row">（这个游戏没有 FLY 表）</div>';
-  if (!f.hasFly) return '<div class="row">队伍里没有会飞的宝可梦</div>';
-  if (!f.allowed) return '<div class="row">这里不能起飞（室内，或现在不能飞）</div>';
-  if (!f.dests.length) return '<div class="row">还没有去过能飞的城市</div>';
-  return '<div class="fly-list">' + f.dests.map(d =>
-    '<div class="move"><b>' + d.name + '</b><span>#' + d.mapsec + '</span></div>').join('') + '</div>';
+  let body;
+  if (!f) body = '<div class="fly-note">' + esc(t('（这个游戏没有 FLY 表）')) + '</div>';
+  else if (!f.hasFly) body = '<div class="fly-note">' + esc(t('队伍里没有会飞的宝可梦')) + '</div>';
+  else if (!f.allowed) body = '<div class="fly-note">' + esc(t('这里不能起飞（室内，或现在不能飞）')) + '</div>';
+  else if (!f.dests.length) body = '<div class="fly-note">' + esc(t('还没有去过能飞的城市')) + '</div>';
+  else body = f.dests.map(d => '<button type="button" class="move fly-dest" data-flygo="' + d.mapsec + '">'
+    + '<span class="fd-icon">' + appIcon('px-arrowUp') + '</span><b>' + esc(d.name) + '</b><span class="fd-id">#' + d.mapsec + '</span>' + appIcon('px-chevronRight') + '</button>').join('');
+  const flyer = f && f.hasFly ? (companion.party()[f.flyer] || {}) : null;
+  return '<div class="fly-list fly-card"><div class="fly-head">' + appIcon('px-arrowUp') + '<b>' + esc(t('飞翔目的地')) + '</b>'
+    + (flyer ? '<span class="fly-flyer">' + appIcon('px-pokeBall') + '<span>' + esc(flyer.name || '') + '</span></span>' : '') + '</div>' + body + '</div>';
+}
+
+function selectPlace(id) {
+  mapSel = id;
+  mapSelAuto = false;
+  const s = document.getElementById('places');
+  if (s) { s.value = String(id); s.dispatchEvent(new Event('change', { bubbles: true })); }
+  else renderCompanion();
 }
 
 function wireRegionMap() {
   const sel = document.getElementById('places');
-  if (sel) sel.addEventListener('change', () => { mapSel = Number(sel.value); mapSelAuto = false; drawRegionMap(); });
+  if (sel) sel.addEventListener('change', () => { mapSel = Number(sel.value); mapSelAuto = false; renderCompanion(); });
   const flyBtn = document.getElementById('flybtn');
   if (flyBtn) flyBtn.addEventListener('click', () => { flyOpen = !flyOpen; renderCompanion(); });
+  const meBtn = document.getElementById('mapmebtn');
+  if (meBtn) meBtn.addEventListener('click', () => {
+    const m = companion.mapSection ? companion.mapSection() : null;
+    if (m && m.id >= 0) { mapSelAuto = true; mapSel = m.id; renderCompanion(); }
+  });
+  const filterEl = document.getElementById('placefilter');
+  if (filterEl) {
+    filterEl.addEventListener('change', () => { placeFilter = filterEl.value.trim(); renderCompanion(); });
+    filterEl.addEventListener('keydown', e => { if (e.key === 'Enter') { placeFilter = filterEl.value.trim(); filterEl.blur(); renderCompanion(); } });
+  }
+  document.querySelectorAll('#companion .place-item[data-place]').forEach(el => el.addEventListener('click', () => selectPlace(Number(el.dataset.place))));
+  document.querySelectorAll('#companion .fly-dest[data-flygo]').forEach(el => el.addEventListener('click', () => {
+    const ms = Number(el.dataset.flygo);
+    const ok = companion.flyTo ? companion.flyTo(ms) : false;
+    if (!ok) toast(t('现在不能飞往那里'));
+    flyOpen = false;
+    renderCompanion();
+  }));
   const cv = document.getElementById('regionmap');
   if (cv) cv.addEventListener('click', e => {
     const r = cv.getBoundingClientRect();
+    if (!r.width || !r.height) return;
     const x = Math.floor((e.clientX - r.left) / r.width * cv.width / 6);
     const y = Math.floor((e.clientY - r.top) / r.height * cv.height / 6);
     const maps = tables.maps || {};
-    for (const id of Object.keys(maps).map(Number)) {
+    for (const id of regionMapIds()) {
       const m = maps[id];
       if (!m || m.region !== 0 || !(m.w > 0)) continue;
-      if (x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h) {
-        mapSel = id;
-        mapSelAuto = false;
-        const s = document.getElementById('places');
-        if (s) s.value = String(id);
-        drawRegionMap();
-        break;
-      }
+      if (x >= m.x && x < m.x + m.w && y >= m.y && y < m.y + m.h) { selectPlace(id); break; }
     }
   });
 }
@@ -2699,53 +3051,142 @@ async function switchToParty(index) {
   }
 }
 
-// The foe's whole team (gEnemyParty), each tap opening that Pokémon's facts; the one
-// on the field also has its battle stats, stages, ability and moves (vs. you).
-function foeTeamHtml(bt) {
-  const team = companion.foeParty ? companion.foeParty() : [];
-  if (!team.length) return '';
-  let h = '<div class="row" style="margin-top:6px">' + t('对手队伍') + '（' + t('点击查看') + '）</div>';
-  team.forEach((m, i) => {
-    const tags = [];
-    if (m.active) tags.push(t('场上'));
-    else if (m.next) tags.push(t('下一个'));
-    if (m.hp <= 0) tags.push(t('已倒'));
-    h += '<div class="move' + (foeOpen === i ? ' open' : '') + '" data-foe="' + i + '">'
-      + '<b>' + m.name + ' Lv' + m.level + '</b><span>' + (m.hp <= 0 ? '0' : m.hp) + ' / ' + m.maxHp
-      + (tags.length ? ' · ' + tags.join(' · ') : '') + '</span></div>';
-    if (foeOpen === i) h += foeFactsHtml(m, bt);
+// ---------- BATTLE (Step 5): INFO / SUGGESTIONS, foe team + FOE DETAILS, move / party lists, GEN 4 / GEN 5 battle buttons ----------
+function hpColor(pct) { return pct > 50 ? '#2F9E44' : pct > 20 ? '#D98E04' : '#CB0707'; }
+function statusOfMon(m) {
+  if (!m || !m.status) return '';
+  return STATUS_TEXT[m.status & 0xff] || (t('状态') + ' ' + m.status);
+}
+function battleTypesOf(m) {
+  if (!m) return [];
+  return [m.type1, m.type2].filter((x, i, a) => x != null && x >= 0 && a.indexOf(x) === i);
+}
+function verdictOfPct(pct) {
+  if (pct == null) return null;
+  const cls = pct === 0 ? 'imm' : pct < 100 ? 'res' : pct > 100 ? 'sup' : 'neu';
+  let text;
+  if (pct === 0) text = t('免疫') + ' 0x';
+  else if (pct < 100) text = t('抵抗') + ' ' + (pct === 50 ? '½x' : pct + '%');
+  else if (pct === 100) text = t('普通') + ' 1x';
+  else text = t('克制') + ' ' + (pct / 100) + 'x';
+  return { cls, text };
+}
+function verdictHtml(pct) {
+  const v = verdictOfPct(pct);
+  return v ? '<span class="bm-verdict v-' + v.cls + '">' + esc(v.text) + '</span>' : '';
+}
+
+function battleBattlerCard(side, m, bt) {
+  if (!m) return '';
+  const pct = m.maxHp ? Math.max(0, Math.min(100, Math.round(m.hp * 100 / m.maxHp))) : 0;
+  const status = statusOfMon(m);
+  const types = battleTypesOf(m);
+  const isYou = side === 'you';
+  let h = '<div class="b-card ' + (isYou ? 'b-you-card' : 'b-foe-card') + '" data-bside="' + side + '">'
+    + '<div class="b-card-head"><span class="b-tag' + (isYou ? ' you' : ' foe') + '">' + esc(t(isYou ? '我方' : '对手')) + '</span>'
+    + '<b class="b-name">' + esc(m.name || '?') + '</b><span class="b-lv">Lv' + (m.level || 0) + '</span></div>'
+    + '<div class="b-types">' + types.map(typeTagOf).join(' ') + (status ? '<span class="b-status">' + esc(status) + '</span>' : '') + '</div>'
+    + '<div class="b-hp"><i style="width:' + pct + '%;background:' + hpColor(pct) + '"></i></div>'
+    + '<div class="b-hpnum"><b>' + (m.hp || 0) + '</b> / ' + (m.maxHp || 0) + '<span class="b-hppct">' + pct + '%</span></div>';
+  if (isYou) {
+    const ab = m.ability && companion.abilityName ? companion.abilityName(m.ability) : null;
+    const itm = m.item ? ((tables.items && tables.items[m.item]) || ('#' + m.item)) : '';
+    if (ab || itm) h += '<div class="b-facts-line">'
+      + (ab ? '<span>' + appIcon('ti-sparkles') + esc(t('特性')) + ' <b>' + esc(ab) + '</b></span>' : '')
+      + (itm ? '<span>' + appIcon('ti-bag') + esc(t('携带物')) + ' <b>' + esc(itm) + '</b></span>' : '') + '</div>';
+  }
+  return h + '</div>';
+}
+
+function battleMovesCardHtml(bt, st, team) {
+  if (!bt.you) return '';
+  const moves = bt.you.moves || [];
+  const canPress = st === 'move' || st === 'action' || st === null;
+  let h = '<div class="b-card b-moves-card"><div class="b-card-head"><span class="b-tag you">' + esc(t('技能')) + '</span><em class="b-head-note">' + esc(t('对手的倍数')) + '</em></div><div class="b-move-list">';
+  let any = false;
+  moves.forEach((id, idx) => {
+    if (!id) return;
+    any = true;
+    const mv = tables.moves && tables.moves[id];
+    const ty = companion.moveType(id);
+    const pct = bt.foe && ty != null ? companion.effectiveness(ty, [bt.foe.type1, bt.foe.type2]) : null;
+    const pow = mv && (mv.power || 0) > 0 ? t('威力') + ' ' + mv.power : t('变化');
+    const pp = bt.you.pp && bt.you.pp[idx] != null ? ' · PP ' + bt.you.pp[idx] : '';
+    h += '<button type="button" class="b-move-row bm-row move' + (canPress ? ' clickable' : '') + '" data-move="' + idx + '"' + (canPress ? '' : ' disabled') + '>'
+      + '<span class="bm-type">' + (ty != null ? typeTagOf(ty) : '') + '</span>'
+      + '<span class="bm-main"><b class="bm-name">' + esc(mv ? mv.name : ('#' + id)) + '</b><span class="bm-meta">' + esc(pow) + pp + '</span></span>'
+      + verdictHtml(pct) + '</button>';
   });
+  if (!any) h += '<div class="b-empty">' + esc(t('没有可用的技能')) + '</div>';
+  h += '</div></div>';
+  // Game Boy games: the party's own switch buttons on the battle screen (the same data-switch hook).
+  const gbSwitch = companion.addr && (companion.addr.gen1 || (companion.addr.battleInput && companion.addr.battleInput.partyMenu));
+  if ((st === 'action' || st === 'party') && team && team.length && gbSwitch) {
+    const gbOut = companion.addr && companion.addr.gen1 ? companion.read(companion.addr.playerMonNumber, 1)[0] : -1;
+    h += '<div class="b-card b-quick-switch"><div class="b-card-head"><span class="b-tag">' + esc(t('队伍')) + '</span><em class="b-head-note">' + esc(t('点击换人')) + '</em></div>';
+    team.forEach((mon, i) => {
+      const active = companion.addr && companion.addr.gen1 ? i === gbOut
+        : (bt.you && mon.personality && bt.you.personality === mon.personality);
+      const off = mon.hp <= 0 || active || switching;
+      h += '<div class="b-quick-row' + (off ? ' off' : '') + '"><span class="bq-dot">' + appIcon('px-pokeBall') + '</span><b>' + esc(mon.name) + ' <em>Lv' + mon.level + '</em></b><span class="bq-hp">' + mon.hp + '/' + mon.maxHp + '</span>'
+        + (off ? '<span class="bq-tag">' + esc(active ? t('场上') : t('已倒')) + '</span>' : '<button type="button" class="bq-btn" data-switch="' + i + '">' + esc(t('换')) + '</button>') + '</div>';
+    });
+    h += '</div>';
+  }
   return h;
+}
+
+function battleMatchupHtml(bt) {
+  const f = bt.foe;
+  if (!f) return '';
+  const foeTypes = [f.type1, f.type2];
+  const seen = new Map();
+  for (const id of (bt.you && bt.you.moves) || []) {
+    if (!id) continue;
+    const ty = companion.moveType(id);
+    if (ty == null || seen.has(ty)) continue;
+    seen.set(ty, companion.effectiveness(ty, foeTypes));
+  }
+  const weak = [], res = [], imm = [];
+  for (const [ty, pct] of seen) {
+    if (pct > 100) weak.push([ty, pct]);
+    else if (pct === 0) imm.push([ty, pct]);
+    else if (pct < 100) res.push([ty, pct]);
+  }
+  if (!weak.length && !res.length && !imm.length) return '';
+  const grp = (label, arr, cls) => arr.length ? '<div class="b-mu-row"><span class="b-mu-label ' + cls + '">' + esc(t(label)) + '</span><span class="b-mu-chips">'
+    + arr.map(([ty, pct]) => '<span class="b-mu-chip">' + esc(typeLabelOf(ty) || ('#' + ty)) + (pct > 100 ? ' ' + (pct / 100) + 'x' : pct === 0 ? ' 0x' : ' ½x') + '</span>').join('') + '</span></div>' : '';
+  return '<div class="b-matchups">' + grp('弱点', weak, 'weak') + grp('抵抗', res, 'res') + grp('免疫', imm, 'imm') + '</div>';
 }
 
 function stageText(v) { return v > 0 ? '+' + v : (v < 0 ? String(v) : ''); }
 
+// One foe's facts: types, ability, held item, battle stats with stages (on the field) or HP, and its moves with verdicts flipped (what they do to you).
 function foeFactsHtml(m, bt) {
   const active = m.active && bt.foe ? bt.foe : null;
   const types = active ? [active.type1, active.type2] : (m.types || []);
-  let h = '<div class="mon-detail">';
-  const tl = types.map(typeLabelOf).filter(Boolean).join(' / ');
-  if (tl) h += '<div class="row" style="font-size:11px">' + tl + '</div>';
-  // The active foe's ability comes from gBattleMons (the party record's slot says which of the two).
+  let h = '<div class="mon-detail foe-detail">';
+  const tl = types.filter((x, i, a) => x != null && x >= 0 && a.indexOf(x) === i).map(typeTagOf).join(' ');
+  if (tl) h += '<div class="fd-types">' + tl + '</div>';
   const ab = active && active.ability ? companion.abilityName(active.ability) : null;
-  if (ab) h += '<div class="kv"><span>' + t('特性') + '</span><b>' + ab + '</b></div>';
+  if (ab) h += '<div class="fd-line"><span>' + esc(t('特性')) + '</span><b>' + esc(ab) + '</b></div>';
   const item = active ? active.item : m.item;
-  h += '<div class="kv"><span>' + t('携带物') + '</span><b>'
-    + (item ? ((tables.items && tables.items[item]) || ('#' + item)) : t('无')) + '</b></div>';
-  if (active) {
-    h += '<table class="stats"><tr><th></th><th>' + t('能力') + '</th><th></th></tr>';
+  h += '<div class="fd-line"><span>' + esc(t('携带物')) + '</span><b>'
+    + esc(item ? ((tables.items && tables.items[item]) || ('#' + item)) : t('无')) + '</b></div>';
+  if (active && active.stats) {
+    h += '<table class="stats"><tr><th></th><th>' + esc(t('能力')) + '</th><th></th></tr>';
     const order = [[1, 0], [2, 1], [3, 3], [4, 4], [5, 2]];   // ATK, DEF, SP.A, SP.D, SPE in battleMon.stats
     for (const [slot, k] of order) {
-      h += '<tr><td>' + STAT_NAMES[slot] + '</td><td>' + active.stats[k] + '</td><td>'
+      h += '<tr><td>' + esc(t(STAT_NAMES[slot])) + '</td><td>' + active.stats[k] + '</td><td>'
         + stageText((active.stages[k] || 6) - 6) + '</td></tr>';
     }
     h += '</table>';
   } else {
     const hp = m.maxHp ? Math.round(m.hp * 100 / m.maxHp) : 0;
-    h += '<div class="kv"><span>' + t('HP') + '</span><b>' + m.hp + ' / ' + m.maxHp + ' (' + hp + '%)</b></div>';
+    h += '<div class="fd-line"><span>' + esc(t('HP')) + '</span><b>' + m.hp + ' / ' + m.maxHp + ' (' + hp + '%)</b></div>';
   }
   const moves = active ? active.moves : (m.moves || []);
-  h += '<div class="row" style="font-size:11px;color:#6b7280">' + t('技能（对你）') + '</div>';
+  h += '<div class="fd-moves-title">' + esc(t('技能（对你）')) + '</div><div class="fd-moves">';
   let any = false;
   for (const id of moves) {
     if (!id) continue;
@@ -2754,104 +3195,215 @@ function foeFactsHtml(m, bt) {
     const ty = companion.moveType(id);
     const pct = bt.you && ty != null ? companion.effectiveness(ty, [bt.you.type1, bt.you.type2]) : null;
     const parts = [];
-    if (ty != null) parts.push(typeLabelOf(ty));
     if (mv && (mv.power || 0) > 0) parts.push('PWR ' + mv.power);
-    if (pct != null) parts.push(pct + '%');
-    h += '<div class="move"><b>' + (mv ? mv.name : ('#' + id)) + '</b><span>' + parts.join(' · ') + '</span></div>';
+    h += '<div class="foe-move-row"><span class="fm-type">' + (ty != null ? typeTagOf(ty) : '') + '</span>'
+      + '<b class="fm-name">' + esc(mv ? mv.name : ('#' + id)) + '</b><span class="fm-meta">' + esc(parts.join(' · ') || '—') + '</span>' + verdictHtml(pct) + '</div>';
   }
-  if (!any) h += '<div class="row">' + t('（没有技能）') + '</div>';
+  if (!any) h += '<div class="b-empty">' + esc(t('（没有技能）')) + '</div>';
+  return h + '</div></div>';
+}
+
+// The foe's whole team (gEnemyParty), each slot opening that Pokémon's facts; the one on the field also has its battle stats.
+function foeTeamHtml(bt) {
+  const team = companion.foeParty ? companion.foeParty() : [];
+  if (!team.length) return '';
+  let h = '<div class="b-section-title"><span>' + appIcon('ti-party') + esc(t('对手队伍')) + '</span><em>' + esc(t('点击查看')) + '</em></div><div class="foe-team-strip">';
+  team.forEach((m, i) => {
+    const tags = [];
+    if (m.active) tags.push(t('场上'));
+    else if (m.next) tags.push(t('下一个'));
+    if (m.hp <= 0) tags.push(t('已倒'));
+    const pct = m.maxHp ? Math.max(0, Math.min(100, Math.round(m.hp * 100 / m.maxHp))) : 0;
+    h += '<button type="button" class="foe-slot' + (foeOpen === i ? ' open' : '') + (m.hp <= 0 ? ' fainted' : '') + '" data-foe="' + i + '">'
+      + '<span class="fs-ball">' + appIcon('px-pokeBall') + '</span>'
+      + '<span class="fs-main"><span class="fs-top"><b class="fs-name">' + esc(m.name) + '</b><span class="fs-lv">Lv' + m.level + '</span></span>'
+      + '<span class="fs-hp"><i style="width:' + pct + '%;background:' + hpColor(pct) + '"></i></span>'
+      + '<span class="fs-num">' + (m.hp <= 0 ? '0' : m.hp) + ' / ' + m.maxHp + (tags.length ? ' · ' + esc(tags.join(' · ')) : '') + '</span></span>'
+      + (tags.length ? '<span class="fs-state">' + esc(tags[tags.length - 1]) + '</span>' : '') + '</button>';
+    if (foeOpen === i) h += '<div class="foe-slot-detail">' + foeFactsHtml(m, bt) + '</div>';
+  });
   return h + '</div>';
+}
+
+function battleSuggestHtml(bt) {
+  if (!bt.you || !bt.foe) return '';
+  const sg = companion.suggestions ? companion.suggestions() : [];
+  if (!sg.length) return '<div class="g-empty">' + appIcon('px-info') + '<span>' + esc(t('没有建议')) + '</span></div>';
+  const ranks = ['1ST', '2ND', '3RD'];
+  const team = companion.party();
+  let h = '<div class="sg-wrap">';
+  sg.forEach((x, i) => {
+    const rank = ranks[i] || ('#' + (i + 1));
+    if (x.kind === 'move') {
+      const ty = companion.moveType(x.id);
+      const mv = tables.moves && tables.moves[x.id];
+      const eff = bt.foe && ty != null ? companion.effectiveness(ty, [bt.foe.type1, bt.foe.type2]) : (x.eff != null ? x.eff : null);
+      h += '<div class="sg-card" data-sg="' + i + '" data-kind="move"><span class="sg-rank">' + rank + '</span>'
+        + '<div class="sg-half sg-left"><span class="sg-mon">' + appIcon('px-pokeBall') + '<b>' + esc(bt.you.name) + '</b></span>'
+        + '<span class="sg-sub"><span class="sg-tag out">' + esc(t('场上')) + '</span>Lv' + bt.you.level + '</span>'
+        + '<span class="sg-types">' + battleTypesOf(bt.you).map(typeTagOf).join(' ') + '</span></div>'
+        + '<div class="sg-half sg-right"><div class="sg-move"><span class="bm-type">' + (ty != null ? typeTagOf(ty) : '') + '</span><b>' + esc(x.name) + '</b></div>'
+        + '<div class="sg-verdict">' + verdictHtml(eff) + (x.stab ? '<span class="sg-stab">STAB</span>' : '') + (mv && mv.power ? '<span class="sg-pwr">' + esc(t('威力')) + ' ' + mv.power + '</span>' : '') + '</div>'
+        + '<div class="sg-score"><i style="width:' + Math.max(8, Math.min(100, Math.round((x.score || 0) * 2))) + '%"></i><em>' + esc(t('评分')) + ' ' + Math.round(x.score || 0) + '</em></div></div></div>';
+    } else {
+      const m = team[x.index] || {};
+      h += '<div class="sg-card" data-sg="' + i + '" data-kind="switch"><span class="sg-rank">' + rank + '</span>'
+        + '<div class="sg-half sg-left"><span class="sg-mon">' + appIcon('px-pokeBall') + '<b>' + esc(x.name) + '</b></span>'
+        + '<span class="sg-sub"><span class="sg-tag sw">' + esc(t('换人')) + '</span>Lv' + x.level + '</span>'
+        + '<span class="sg-types">' + miniTypesOf(m.species) + '</span></div>'
+        + '<div class="sg-half sg-right"><div class="sg-move"><b>' + esc(x.move) + '</b></div><div class="sg-verdict"><span class="sg-stab">' + esc(t('推荐')) + '</span></div>'
+        + '<div class="sg-score"><i style="width:' + Math.max(8, Math.min(100, Math.round((x.score || 0) * 2))) + '%"></i><em>' + esc(t('评分')) + ' ' + Math.round(x.score || 0) + '</em></div></div></div>';
+    }
+  });
+  return h + '</div>';
+}
+
+function battleActionsHtml() {
+  const labels = [t('战斗'), t('背包'), t('宝可梦'), t('逃跑')];
+  const icons = ['ti-battle', 'ti-bag', 'ti-party', 'px-close'];
+  const cls = ['fight', 'bag', 'party', 'run'];
+  return '<div class="battle-actions">' + labels.map((k, i) =>
+    '<button type="button" class="b-action ba-' + cls[i] + '" data-act="' + i + '">' + appIcon(icons[i]) + '<span>' + esc(k) + '</span></button>').join('') + '</div>';
+}
+
+function battleMovesListHtml(bt) {
+  const st = companion.battleState ? companion.battleState() : null;
+  const canPress = st === 'move' || st === 'action' || st === null;
+  const moves = bt.you ? (bt.you.moves || []) : [];
+  let h = '<div class="battle-list b-moves-list"><div class="b-list-head"><span>' + appIcon('ti-battle') + '<b>' + esc(t('技能')) + '</b></span><em>' + esc(t('对手的倍数')) + '</em></div>';
+  let any = false;
+  moves.forEach((id, idx) => {
+    if (!id) return;
+    any = true;
+    const mv = tables.moves && tables.moves[id];
+    const ty = companion.moveType(id);
+    const pct = bt.foe && ty != null ? companion.effectiveness(ty, [bt.foe.type1, bt.foe.type2]) : null;
+    const pp = bt.you.pp && bt.you.pp[idx] != null ? 'PP ' + bt.you.pp[idx] : '';
+    const pow = mv && (mv.power || 0) > 0 ? t('威力') + ' ' + mv.power : t('变化');
+    h += '<button type="button" class="battle-list-row b-list-move" data-move="' + idx + '"' + (canPress ? '' : ' disabled') + '>'
+      + '<span class="bm-type">' + (ty != null ? typeTagOf(ty) : '') + '</span>'
+      + '<span class="bm-main"><b class="bm-name">' + esc(mv ? mv.name : ('#' + id)) + '</b><span class="bm-meta">' + esc(pp + (pp ? ' · ' : '') + pow) + '</span></span>'
+      + verdictHtml(pct) + '</button>';
+  });
+  if (!any) h += '<div class="b-empty">' + esc(t('没有可用的技能')) + '</div>';
+  h += '<button type="button" class="battle-list-cancel" data-blistcancel>' + appIcon('px-close') + '<span>' + esc(t('取消')) + '</span></button></div>';
+  return h;
+}
+
+function battlePartyListHtml(bt) {
+  const team = companion.party();
+  const sg = companion.suggestions ? companion.suggestions() : [];
+  const bestIdx = (sg.find(x => x.kind === 'switch') || {}).index;
+  const gbOut = companion.addr && companion.addr.gen1 ? companion.read(companion.addr.playerMonNumber, 1)[0] : -1;
+  let h = '<div class="battle-list b-party-list"><div class="b-list-head"><span>' + appIcon('ti-party') + '<b>' + esc(t('队伍')) + '</b></span><em>' + esc(t('点击换人')) + '</em></div>';
+  team.forEach((mon, i) => {
+    const active = companion.addr && companion.addr.gen1 ? i === gbOut
+      : (bt.you && mon.personality && bt.you.personality === mon.personality);
+    const off = mon.hp <= 0 || active || switching;
+    const pct = mon.maxHp ? Math.max(0, Math.min(100, Math.round(mon.hp * 100 / mon.maxHp))) : 0;
+    h += '<button type="button" class="b-party-row" data-switch="' + i + '"' + (off ? ' disabled' : '') + '>'
+      + '<span class="bp-ball">' + appIcon('px-pokeBall') + '</span>'
+      + '<span class="bp-main"><span class="bp-top"><b>' + esc(mon.name) + '</b><span class="bp-lv">Lv' + mon.level + '</span>'
+      + (active ? '<span class="bp-tag out">' + esc(t('场上')) + '</span>' : '') + (i === bestIdx && !active ? '<span class="bp-tag best">BEST</span>' : '')
+      + '<span class="bp-status">' + esc(statusOfMon(mon) || '') + '</span></span>'
+      + '<span class="bp-types">' + miniTypesOf(mon.species) + '</span>'
+      + '<span class="bp-hp"><i style="width:' + pct + '%;background:' + hpColor(pct) + '"></i></span>'
+      + '<span class="bp-hpnum">' + mon.hp + ' / ' + mon.maxHp + '</span></span></button>';
+  });
+  h += '<button type="button" class="battle-list-cancel" data-blistcancel>' + appIcon('px-close') + '<span>' + esc(t('取消')) + '</span></button></div>';
+  return h;
+}
+
+async function chooseBattleMove(idx) {
+  try {
+    let st = companion.battleState ? companion.battleState() : null;
+    if (st === 'action') {
+      if (companion.battlePick('action', 0)) {
+        tapKey(KEY.A);
+        for (let i = 0; i < 24; i++) { await sleepMs(180); if (companion.battleState() === 'move') break; }
+      }
+    }
+    if (companion.battlePick('move', idx)) tapKey(KEY.A);
+  } catch (e) {}
+  battleList = '';
+  renderCompanion();
 }
 
 function renderBattle(bt) {
   const st = companion.battleState ? companion.battleState() : null;
-  let h = '<h2>战斗</h2>' + (bt.trainer ? '<div class="row">训练家战</div>' : '');
-  h += battleCard('对手', bt.foe, false);
-  h += foeTeamHtml(bt);
-  h += battleCard('我方', bt.you, true);
-  if (bt.you && (bt.you.ability || bt.you.item)) {
-    const ab = bt.you.ability ? companion.abilityName(bt.you.ability) : null;
-    h += '<div class="row" style="font-size:11px">'
-      + (ab ? t('特性') + ' ' + ab + ' · ' : '')
-      + t('携带物') + ' ' + (bt.you.item ? ((tables.items && tables.items[bt.you.item]) || ('#' + bt.you.item)) : t('无'))
-      + '</div>';
-  }
-  // The player's battler's own stats with their stage changes (the summary has the full IV / EV page).
-  if (bt.you && bt.you.stats) {
-    const order = [0, 1, 3, 4, 2];   // battleMon.stats: ATK, DEF, SPE, SP.A, SP.D
-    h += '<div class="row" style="font-size:11px">' + order.map((k, i) => t(STAT_NAMES[i + 1]) + ' '
-      + bt.you.stats[k] + stageText((bt.you.stages[k] || 6) - 6)).join(' · ') + '</div>';
-  }
-  if (bt.you) {
-    h += '<div class="row" style="margin-top:6px">技能（对手的倍数）</div>';
-    const stForMoves = companion.battleState ? companion.battleState() : null;
-    let any = false;
-    for (let idx = 0; idx < bt.you.moves.length; idx++) {
-      const id = bt.you.moves[idx];
-      if (!id) continue;
-      any = true;
-      const mv = tables.moves && tables.moves[id];
-      const t = companion.moveType(id);
-      const pct = bt.foe && t != null ? companion.effectiveness(t, [bt.foe.type1, bt.foe.type2]) : null;
-      const kind = mv && (mv.power || 0) === 0 ? '变化' : (pct == null ? '' : pct + '%');
-      const canPress = stForMoves === 'move' || stForMoves === null;
-      h += '<div class="move' + (canPress ? ' clickable' : '') + '" data-move="' + (idx) + '">'
-        + '<b>' + (mv ? mv.name : ('#' + id)) + '</b><span>' + kind + '</span></div>';
-    }
-    if (!any) h += '<div class="row">（没有技能）</div>';
-    const sg = companion.suggestions ? companion.suggestions() : [];
-    if (sg.length) {
-      h += '<div class="row" style="margin-top:6px">建议</div>';
-      sg.forEach((x, i) => {
-        const label = x.kind === 'move' ? x.name : ('换 ' + x.name + ' Lv' + x.level + '（' + x.move + '）');
-        h += '<div class="move"><b>' + (i + 1) + '. ' + label + '</b><span>' + x.score + '</span></div>';
-      });
-    }
-  }
   const team = companion.party();
-  const gbSwitch = companion.addr && (companion.addr.gen1 || (companion.addr.battleInput && companion.addr.battleInput.partyMenu));
-  if ((st === 'action' || st === 'party') && team.length && gbSwitch) {
-    h += '<div class="row" style="margin-top:6px">' + t('队伍') + '（' + t('点击换人') + '）</div>';
-    const gbOut = companion.addr && companion.addr.gen1 ? companion.read(companion.addr.playerMonNumber, 1)[0] : -1;
-    team.forEach((mon, i) => {
-      const active = companion.addr && companion.addr.gen1 ? i === gbOut
-        : (bt.you && mon.personality && bt.you.personality === mon.personality);
-      const off = mon.hp <= 0 || active || switching;
-      h += '<div class="move"><b>' + mon.name + ' Lv' + mon.level + '</b><span>' + mon.hp + '/' + mon.maxHp + '</span>'
-        + (off ? '' : '<button data-switch="' + i + '" style="margin-left:6px">' + t('换') + '</button>') + '</div>';
-    });
-  }
-  if (switchMsg) h += '<div class="row" style="color:#ffcf6e">' + switchMsg + '</div>';
-  h += '<div class="battle-keys">'
-    + [(language() === 'en' ? 'Fight' : '战斗'), (language() === 'en' ? 'Bag' : '背包'),
-       (language() === 'en' ? 'Pokémon' : '宝可梦'), (language() === 'en' ? 'Run' : '逃跑')].map((k, i) =>
-      '<button data-act="' + i + '">' + k + '</button>').join('')
+  let h = '<div class="battle-wrap" data-bstyle="' + battleStyle + '" data-bview="' + battleView + '"' + (battleFoeFocus ? ' data-foefocus="1"' : '') + '>'
+    + '<div class="battle-head"><span class="battle-title">' + appIcon('ti-battle') + '<b>' + esc(t('战斗')) + '</b>'
+    + '<span class="b-kind' + (bt.trainer ? ' trainer' : ' wild') + '">' + esc(t(bt.trainer ? '训练家战' : '野外战斗')) + '</span></span>'
+    + '<span class="battle-tools">'
+    + '<button type="button" class="b-tool" id="foefocus" aria-pressed="' + (battleFoeFocus ? 'true' : 'false') + '">' + appIcon('px-expand') + '<span>' + esc(t('对手详情')) + '</span></button>'
+    + '<button type="button" class="b-tool" id="bstylebtn">' + appIcon('ti-battle') + '<span>' + (battleStyle === 'gen5' ? 'GEN 5' : 'GEN 4') + '</span></button>'
+    + '</span></div>';
+  h += '<div class="battle-views">'
+    + '<button type="button" class="bview-tab' + (battleView === 'INFO' ? ' on' : '') + '" data-bview="INFO">' + esc(t('信息')) + '</button>'
+    + '<button type="button" class="bview-tab' + (battleView === 'SUGGESTIONS' ? ' on' : '') + '" data-bview="SUGGESTIONS">' + esc(t('建议')) + '</button>'
     + '</div>';
+  if (switchMsg) h += '<div class="b-switch-msg">' + esc(switchMsg) + '</div>';
+  if (battleList === 'moves' || battleList === 'party') {
+    // the move / party list takes the panel's body (the action buttons step aside while it is open)
+    h += battleList === 'moves' ? battleMovesListHtml(bt) : battlePartyListHtml(bt);
+  } else if (battleView === 'SUGGESTIONS') {
+    h += battleSuggestHtml(bt);
+    h += foeTeamHtml(bt);
+    h += battleActionsHtml();
+  } else {
+    h += '<div class="battle-info' + (battleFoeFocus ? ' foe-focus' : '') + '">';
+    // YOU column: a compact strip (foe-focus only) + the battler card and its moves with verdicts
+    h += '<div class="b-col b-you"><div class="b-you-strip"><span class="b-tag you">' + esc(t('我方')) + '</span><b>' + esc(bt.you ? bt.you.name : '') + '</b><span>Lv' + (bt.you ? bt.you.level : 0) + '</span>'
+      + '<span class="b-strip-hp"><i style="width:' + (bt.you && bt.you.maxHp ? Math.max(0, Math.min(100, Math.round(bt.you.hp * 100 / bt.you.maxHp))) : 0) + '%;background:' + hpColor(bt.you && bt.you.maxHp ? Math.round(bt.you.hp * 100 / bt.you.maxHp) : 0) + '"></i></span>'
+      + '<em>' + (bt.you ? bt.you.hp : 0) + '/' + (bt.you ? bt.you.maxHp : 0) + '</em></div>';
+    h += '<div class="b-you-main">' + battleBattlerCard('you', bt.you, bt) + battleMovesCardHtml(bt, st, team) + '</div></div>';
+    // FOE column: the battler card, the move-type matchup chips and the foe's full facts
+    h += '<div class="b-col b-foe">' + battleBattlerCard('foe', bt.foe, bt) + battleMatchupHtml(bt)
+      + (bt.foe ? foeFactsHtml(Object.assign({ active: true }, bt.foe), bt) : '') + '</div>';
+    h += '</div>';
+    h += foeTeamHtml(bt);
+    h += battleActionsHtml();
+  }
+  h += '</div>';
   paintCompanion('BATTLE', h, true);
   const dl = document.getElementById('dexlist'); if (dl) dl.textContent = '';
   wireCompanionTabs();
-  document.querySelectorAll('#companion [data-act]').forEach(b => {
-    b.addEventListener('click', () => {
-      const i = Number(b.dataset.act);
-      if (companion.battlePick('action', i)) tapKey(KEY.A);
-      bagMsg = '';
-    });
+  document.querySelectorAll('#companion .bview-tab[data-bview]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); battleView = b.dataset.bview; battleList = ''; renderCompanion(); }));
+  const bstyleBtn = document.getElementById('bstylebtn');
+  if (bstyleBtn) bstyleBtn.addEventListener('click', () => {
+    battleStyle = battleStyle === 'gen5' ? 'gen4' : 'gen5';
+    try { localStorage.setItem('pd-battle-style', battleStyle); } catch (e) {}
+    renderCompanion();
   });
-  document.querySelectorAll('#companion .move.clickable').forEach(el => {
-    el.addEventListener('click', () => {
-      if (companion.battlePick('move', Number(el.dataset.move))) tapKey(KEY.A);
-    });
-  });
-  document.querySelectorAll('#companion [data-switch]').forEach(el => {
-    el.addEventListener('click', (e) => { e.stopPropagation(); switchToParty(Number(el.dataset.switch)); });
-  });
-  document.querySelectorAll('#companion [data-foe]').forEach(el => {
-    el.addEventListener('click', () => {
-      const i = Number(el.dataset.foe);
-      foeOpen = foeOpen === i ? -1 : i;
-      renderCompanion();
-    });
-  });
+  const foeFocusBtn = document.getElementById('foefocus');
+  if (foeFocusBtn) foeFocusBtn.addEventListener('click', () => { battleFoeFocus = !battleFoeFocus; renderCompanion(); });
+  document.querySelectorAll('#companion [data-act]').forEach(b => b.addEventListener('click', () => {
+    const i = Number(b.dataset.act);
+    if (i === 0) battleList = 'moves';
+    else if (i === 2) battleList = 'party';
+    if (companion.battlePick('action', i)) tapKey(KEY.A);
+    bagMsg = '';
+    if (i === 0 || i === 2) renderCompanion();
+  }));
+  document.querySelectorAll('#companion [data-move]').forEach(el => el.addEventListener('click', (e) => {
+    if (el.disabled) return;
+    e.stopPropagation();
+    chooseBattleMove(Number(el.dataset.move));
+  }));
+  const cancelBtns = document.querySelectorAll('#companion [data-blistcancel]');
+  cancelBtns.forEach(el => el.addEventListener('click', () => { battleList = ''; renderCompanion(); }));
+  document.querySelectorAll('#companion [data-switch]').forEach(el => el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (el.disabled) return;
+    battleList = '';
+    switchToParty(Number(el.dataset.switch));
+  }));
+  document.querySelectorAll('#companion [data-foe]').forEach(el => el.addEventListener('click', () => {
+    const i = Number(el.dataset.foe);
+    foeOpen = foeOpen === i ? -1 : i;
+    renderCompanion();
+  }));
 }
 
 // M2: USE / GIVE / TAKE on the bag and the party, through the game's own functions.
@@ -2884,6 +3436,95 @@ function takeButtonHtml(slot) {
   if (!tg || !tg.held) return '';
   if (tg.verdict === 'OK') return '<button data-take="' + slot + '">' + t('拿取') + '</button>';
   return '<div class="row" style="font-size:11px;color:#ffcf6e">' + itemResultText({ result: tg.verdict }) + '</div>';
+}
+
+// Item descriptions come from the player's own ROM (never bundled): the vanilla struct Item's
+// description pointer (+0x14) for Emerald / FireRed and binary hacks on the same table.
+const ITEM_DESC_BASES = { emerald: 0x085839A0, firered: 0x083DB028 };
+const itemDescCache = {};
+function itemDescription(id) {
+  if (!id || !romBytesCache) return '';
+  const key = ((detected && detected.name) || '') + ':' + id;
+  if (key in itemDescCache) return itemDescCache[key];
+  let text = '';
+  const base = ITEM_DESC_BASES[detected && detected.name];
+  const rom = romBytesCache;
+  if (base && rom) {
+    const rec = (base - 0x08000000) + id * 44;
+    if (rec >= 0 && rec + 0x18 <= rom.length) {
+      const idAt = rom[rec + 0x0e] | (rom[rec + 0x0f] << 8);
+      const ptr = (rom[rec + 0x14] | (rom[rec + 0x15] << 8) | (rom[rec + 0x16] << 16) | (rom[rec + 0x17] << 24)) >>> 0;
+      if (idAt === id && ptr >= 0x08000000 && ptr < 0x08000000 + rom.length - 2) {
+        const at = ptr - 0x08000000;
+        let end = at;
+        while (end < rom.length && end < at + 256 && rom[end] !== 0xff) end++;
+        text = decodeG3(rom.subarray(at, end));
+      }
+    }
+  }
+  itemDescCache[key] = text;
+  return text;
+}
+
+function pocketIconOf(name) {
+  const n = String(name || '').toLowerCase();
+  if (n.includes('ball')) return 'px-pokeBall';
+  if (n.includes('tm') || n.includes('hm')) return 'px-disc';
+  if (n.includes('berr')) return 'px-star';
+  if (n.includes('key')) return 'px-lockClosed';
+  if (n.includes('med') || n.includes('health')) return 'px-heart';
+  if (n.includes('battle')) return 'px-trophy';
+  return 'px-itemBall';
+}
+
+function bagPanelHtml(bg, p) {
+  let h = '<div class="bag-wrap">';
+  if (!bg || !bg.length) return h + '<div class="ui-card"><div class="empty-state">' + appIcon('ti-bag') + '<b>' + esc(t('背包')) + '</b></div></div></div>';
+  if (bagPocket >= bg.length) bagPocket = 0;
+  const cur = bg[bagPocket];
+  const pocketLabel = (px) => (tables.zh && tables.zh.pockets && tables.zh.pockets[px.name]) || px.name;
+  const sortLabel = { id: '编号', name: '名字', qty: '数量' }[bagSort] || '编号';
+  const left = companion.repelLeft ? companion.repelLeft() : 0;
+  h += '<div class="bag-head"><div class="bag-title">' + appIcon('ti-bag') + '<b>' + esc(t('背包')) + '</b><span class="bag-cap">' + cur.items.length + ' / ' + cur.capacity + '</span></div>'
+    + '<div class="bag-tools"><button type="button" class="bag-chip" id="bagsort">' + appIcon('px-filter') + '<span>' + esc(t('排序')) + ' · ' + esc(t(sortLabel)) + '</span></button>'
+    + '<button type="button" class="bag-chip' + (bagFavOnly ? ' on' : '') + '" id="bagfav">' + appIcon('px-star') + '<span>' + esc(t('收藏')) + '</span></button></div></div>';
+  if (left) h += '<div class="bag-left">' + appIcon('px-clock') + '<span>' + esc(t('驱虫喷雾还剩')) + ' ' + left + ' ' + esc(t('步')) + '</span></div>';
+  h += '<div class="bag-tabs">' + bg.map((px, i) => '<button type="button" class="' + (i === bagPocket ? 'on' : '') + '" data-bag="' + i + '">'
+    + appIcon(pocketIconOf(px.name)) + '<span>' + esc(pocketLabel(px)) + '</span>' + (px.items && px.items.length ? '<em>' + px.items.length + '</em>' : '') + '</button>').join('') + '</div>';
+  let items = cur.items.slice();
+  if (bagFavOnly) items = items.filter(x => bagFav.has(x.id));
+  items.sort((a, b) => bagSort === 'name' ? a.name.localeCompare(b.name) : bagSort === 'qty' ? b.qty - a.qty || a.id - b.id : a.id - b.id);
+  h += '<div class="bag-panel"><div class="bag-list">';
+  if (!items.length) h += '<div class="empty-state">' + appIcon('ti-bag') + '<b>' + esc(t('（空）')) + '</b><span>' + esc(bagFavOnly ? t('收藏') : '') + '</span></div>';
+  for (const it of items) {
+    const fav = bagFav.has(it.id);
+    h += '<div class="bag-item' + (openItem === it.id ? ' open' : '') + '" data-item="' + it.id + '">'
+      + '<span class="fav' + (fav ? ' on' : '') + '" data-fav="' + it.id + '" role="button" aria-label="' + esc(t('收藏')) + '">' + appIcon('px-star') + '</span>'
+      + '<b class="bag-iname">' + esc(it.name) + '</b>'
+      + '<span class="bag-qty">×' + it.qty + '</span>'
+      + '<span class="bag-chev">' + appIcon('px-chevronRight') + '</span></div>';
+  }
+  h += '</div>';
+  const sel = items.find(x => x.id === openItem);
+  if (sel) {
+    const usage = companion.itemUsage ? companion.itemUsage(sel.id) : { use: false, give: false };
+    const canUseRepel = companion.canUse(sel.id);
+    const desc = itemDescription(sel.id);
+    h += '<div class="bag-detail"><div class="bd-head"><b>' + esc(sel.name) + '</b><span class="bd-qty">×' + sel.qty + '</span></div>'
+      + '<div class="bd-meta"><span>#' + sel.id + '</span><span>' + esc(pocketLabel(cur)) + '</span></div>'
+      + (desc ? '<div class="bd-desc">' + esc(desc) + '</div>' : '')
+      + '<div class="bd-actions">'
+      + (canUseRepel ? '<button type="button" class="ui-btn small" id="useitem">' + appIcon('px-sparkle') + esc(t('使用')) + '</button>' : '')
+      + (!canUseRepel && usage.use ? '<button type="button" class="ui-btn small" data-pick="use">' + appIcon('px-check') + esc(t('使用')) + '</button>' : '')
+      + (usage.give ? '<button type="button" class="ui-btn small" data-pick="give">' + appIcon('px-heart') + esc(t('给予')) + '</button>' : '')
+      + '</div>'
+      + tmRowHtml(sel.id)
+      + (bagMsg ? '<div class="bag-msg">' + esc(bagMsg) + '</div>' : '')
+      + (itemMsg ? '<div class="bag-msg">' + esc(itemMsg) + '</div>' : '')
+      + '</div>';
+  }
+  h += '</div>' + itemPickHtml(p) + '</div>';
+  return h;
 }
 
 function itemPickHtml(p) {
@@ -2961,45 +3602,151 @@ function finishItem(r) {
   renderCompanion();
 }
 
-// The app's summary page, in the web's own pieces: the six stats with their IVs and EVs, the
-// nature, the four moves with their PP, the held item.
-function monDetailHtml(m) {
-  let h = '<div class="mon-detail">';
-  const tags = [];
-  if (m.shiny) tags.push('★ 闪光');
-  if (m.egg) tags.push('蛋');
-  if (m.pokerus) tags.push('病毒');
-  if (tags.length) h += '<div class="badges">' + tags.map(t => '<span>' + t + '</span>').join('') + '</div>';
+// ---------- PARTY (Step 5): app-style party list + a full summary page in the web's own pieces ----------
+const TYPE_TONES = { normal: 'normal', fighting: 'fighting', flying: 'flying', poison: 'poison', ground: 'ground', rock: 'rock', bug: 'bug', ghost: 'ghost', steel: 'steel', mystery: 'normal', fire: 'fire', water: 'water', grass: 'grass', electric: 'electric', psychic: 'psychic', ice: 'ice', dragon: 'dragon', dark: 'dark', fairy: 'fairy' };
+function typeToneOf(id) {
+  const n = (tables && tables.types && tables.types.names && tables.types.names[id]) || '';
+  return 'tone-' + (TYPE_TONES[String(n).toLowerCase()] || 'normal');
+}
+function typeTagOf(id) {
+  if (id == null || id < 0) return '';
+  const name = typeLabelOf(id) || ('#' + id);
+  return '<span class="ui-tag pm-tag ' + typeToneOf(id) + '">' + esc(String(name).toUpperCase()) + '</span>';
+}
+function statusOf(status) {
+  const s = Number(status) || 0;
+  if (!s) return null;
+  if ((s & 7) !== 0) return { text: t('睡眠'), tone: 'slp' };
+  if (s & 0x8) return { text: t('中毒'), tone: 'psn' };
+  if (s & 0x10) return { text: t('灼伤'), tone: 'brn' };
+  if (s & 0x20) return { text: t('冰冻'), tone: 'frz' };
+  if (s & 0x40) return { text: t('麻痹'), tone: 'par' };
+  if (s & 0x80) return { text: t('剧毒'), tone: 'tox' };
+  return null;
+}
+function hpClassOf(pct) { return pct > 50 ? 'hi' : pct > 20 ? 'mid' : 'low'; }
+function moveInfoOf(id) { return (id && tables && tables.moves && tables.moves[id]) || null; }
+function moveCellHtml(m, k) {
+  const id = m.moves ? m.moves[k] : 0;
+  if (!id) return '<div class="pm-move empty"></div>';
+  const mv = moveInfoOf(id);
+  const pp = m.pp && m.pp[k] != null ? m.pp[k] : '?';
+  return '<div class="pm-move"><div class="pm-mtop"><b class="pm-mname">' + esc(mv ? mv.name : ('#' + id)) + '</b>' + typeTagOf(mv ? mv.type : -1) + '</div>'
+    + '<div class="pm-mmeta"><span>PP ' + esc(String(pp)) + '</span><span>' + esc(t('威力')) + ' <b>' + (mv && mv.power ? mv.power : '—') + '</b></span></div></div>';
+}
+let partyGiveFor = -1;
+
+function partyDetailHtml(m, slot) {
   const gbMon = platform === 1;
-  h += '<div class="kv"><span>性格</span><b>' + (m.nature || '—') + '</b></div>'
-    + '<div class="kv"><span>特性</span><b>' + (gbMon ? '—' : (m.abilityNum ? '第二特性' : '第一特性')) + '</b></div>'
-    + '<table class="stats"><tr><th></th><th>能力</th><th>个体</th><th>努力</th></tr>';
-  for (let k = 0; k < 6; k++) {
-    h += '<tr><td>' + STAT_NAMES[k] + '</td><td>' + m.stats[k] + '</td><td>' + m.ivs[k] + '</td><td>' + m.evs[k] + '</td></tr>';
-  }
-  h += '</table><div class="row" style="font-size:11px;color:#6b7280">技能</div>';
-  let any = false;
-  for (let k = 0; k < 4; k++) {
-    if (!m.moves[k]) continue;
-    any = true;
-    const mv = tables.moves && tables.moves[m.moves[k]];
-    const name = mv ? mv.name : ('#' + m.moves[k]);
-    h += '<div class="move"><b>' + name + '</b><span>PP ' + m.pp[k] + '</span></div>';
-  }
-  if (!any) h += '<div class="row">（没有技能）</div>';
-  h += '<div class="kv" style="margin-top:6px"><span>携带物</span><b>'
-    + (m.item ? ((tables.items && tables.items[m.item]) || ('#' + m.item)) : '无') + '</b></div>'
-    + '<div class="kv"><span>亲密度</span><b>' + (gbMon ? '—' : m.friendship) + '</b></div>'
+  const pct = m.maxHp ? Math.max(0, Math.min(100, Math.round(m.hp * 100 / m.maxHp))) : 0;
+  const st = statusOf(m.status);
+  const types = companion.speciesTypes ? companion.speciesTypes(m.species) : null;
+  const typeHtml = types ? types.filter(t => t != null && t >= 0).map(typeTagOf).join(' ') : '';
+  const itemName = m.item ? ((tables.items && tables.items[m.item]) || ('#' + m.item)) : t('无');
+  let h = '<div class="mon-detail party-detail">';
+  h += '<div class="pd-types">' + typeHtml
+    + (st ? '<span class="pd-status ' + st.tone + '">' + esc(st.text) + '</span>' : '')
+    + (m.shiny ? '<span class="ui-badge new">★ ' + esc(t('闪光')) + '</span>' : '')
+    + (m.egg ? '<span class="ui-badge beta">' + esc(t('蛋')) + '</span>' : '')
+    + (m.pokerus ? '<span class="ui-badge beta">' + esc(t('病毒')) + '</span>' : '') + '</div>';
+  // summary cells: nature / ability / friendship / held item
+  h += '<div class="pd-grid">'
+    + '<div class="pd-cell"><span>' + esc(t('性格')) + '</span><b>' + esc(m.nature || '—') + '</b></div>'
+    + '<div class="pd-cell"><span>' + esc(t('特性')) + '</span><b>' + esc(gbMon ? '—' : (m.abilityNum ? t('第二特性') : t('第一特性'))) + '</b></div>'
+    + '<div class="pd-cell"><span>' + esc(t('亲密度')) + '</span><b>' + esc(gbMon || m.friendship == null ? '—' : String(m.friendship)) + '</b></div>'
+    + '<div class="pd-cell"><span>' + esc(t('携带物')) + '</span><b>' + esc(itemName) + '</b></div>'
     + '</div>';
+  // stats with bars, IVs and EVs
+  let maxStat = 1;
+  for (let k = 0; k < 6; k++) maxStat = Math.max(maxStat, Number(m.stats && m.stats[k]) || 0);
+  h += '<div class="pd-section-title">' + esc(t('能力')) + '</div><table class="stats pd-stats"><tr><th></th><th>' + esc(t('能力')) + '</th><th>IV</th><th>EV</th></tr>';
+  for (let k = 0; k < 6; k++) {
+    const val = m.stats ? m.stats[k] : null, iv = m.ivs ? m.ivs[k] : null, ev = m.evs ? m.evs[k] : null;
+    const pctS = Math.min(100, Math.round((Number(val) || 0) * 100 / maxStat));
+    h += '<tr><td>' + esc(t(STAT_NAMES[k])) + '</td><td class="pd-num"><b>' + (val == null ? '—' : val) + '</b><i class="pd-sbar"><em style="width:' + pctS + '%"></em></i></td><td>' + (iv == null ? '—' : iv) + '</td><td>' + (ev == null ? '—' : ev) + '</td></tr>';
+  }
+  h += '</table>';
+  // moves: 2 x 2 app cells with type tag, PP and power
+  h += '<div class="pd-section-title">' + esc(t('技能')) + '</div><div class="pm-grid">';
+  let anyMove = false;
+  for (let k = 0; k < 4; k++) { if (m.moves && m.moves[k]) anyMove = true; h += moveCellHtml(m, k); }
+  if (!anyMove) h += '<div class="pd-note">' + esc(t('（没有技能）')) + '</div>';
+  h += '</div>';
+  // held item actions: take / give / deposit (the game's own checks in companion.js)
+  h += '<div class="pd-actions">';
+  const takeHtml = takeButtonHtml(slot);
+  if (takeHtml) h += takeHtml;
+  if (!m.egg && companion.giveItemToMon) h += '<button type="button" class="ui-btn small" data-give-item="' + slot + '">' + esc(t('给予道具')) + '</button>';
+  if (companion.depositToBox && companion.addr && companion.addr.boxes) h += '<button type="button" class="ui-btn small" data-deposit="' + slot + '">' + esc(t('存入电脑')) + '</button>';
+  h += '</div>';
+  if (partyGiveFor === slot && !m.egg) {
+    const items = [];
+    try {
+      for (const pocket of companion.bag()) for (const it of pocket.items) { const u = companion.itemUsage ? companion.itemUsage(it.id) : null; if (u && u.give) items.push(it); }
+    } catch (e) {}
+    h += '<div class="party-give-list"><div class="pd-sub">' + esc(t('选择要给予的道具')) + '</div>';
+    if (!items.length) h += '<div class="pd-note">' + esc(t('袋子里没有可给予的道具')) + '</div>';
+    else h += items.slice(0, 24).map(it => '<button type="button" class="ui-btn small" data-give-id="' + it.id + '" data-give-slot="' + slot + '">' + esc(it.name) + ' ×' + it.qty + '</button>').join('');
+    h += '</div>';
+  }
+  if (itemMsg) h += '<div class="party-msg">' + esc(itemMsg) + '</div>';
+  // evolutions from the ROM's own table
+  h += '<div class="pd-section-title">' + esc(t('进化')) + '</div>';
+  const evos = companion.evolutions ? companion.evolutions(m.species) : [];
+  if (evos && evos.length) {
+    h += '<div class="pd-evos">' + evos.slice(0, 6).map(e => '<div class="pd-evo"><b>' + esc(e.targetName || ('#' + e.target)) + '</b><span>' + esc(e.name || '') + '</span></div>').join('') + '</div>';
+  } else h += '<div class="pd-note">' + esc(t('没有更多进化')) + '</div>';
+  // next level-up moves with a plain advice (the weakest move it would replace)
+  const ls = companion.learnset ? companion.learnset(m.species) : [];
+  const next = (ls || []).filter(x => x.level > m.level).sort((a, b) => a.level - b.level).slice(0, 4);
+  h += '<div class="pd-section-title">' + esc(t('学招建议')) + '</div>';
+  if (next.length) {
+    const cur = [0, 1, 2, 3].map(k => moveInfoOf(m.moves && m.moves[k])).filter(Boolean);
+    const weakest = cur.length >= 4 ? cur.reduce((a, b) => ((b.power || 0) < (a.power || 0) ? b : a)) : null;
+    h += '<div class="pd-learn">' + next.map(x => {
+      const mv = moveInfoOf(x.move); const pw = mv ? (mv.power || 0) : 0;
+      const adv = !weakest ? t('有空位，建议学习') : (pw > (weakest.power || 0) + 10 ? t('建议替换') + ' ' + weakest.name : t('可跳过'));
+      return '<div class="pd-learn-row"><span class="pl-lv">Lv' + x.level + '</span><b>' + esc(mv ? mv.name : ('#' + x.move)) + '</b>' + (mv ? typeTagOf(mv.type) : '') + '<em>' + (pw || '—') + '</em><i>' + esc(adv) + '</i></div>';
+    }).join('') + '</div>';
+  } else h += '<div class="pd-note">' + esc(t('没有即将学会的招式')) + '</div>';
+  h += '<div class="pd-note pd-center">' + esc(t('治疗、回忆与改名请在游戏内进行（Web 内核暂不提供这些调用）。')) + '</div>';
+  h += '</div>';
   return h;
+}
+
+function partyPanelHtml(p) {
+  if (openMon !== partyGiveFor) partyGiveFor = -1;
+  let h = '<div class="party-wrap"><div class="party-head"><span class="party-count">' + appIcon('ti-party') + '<b>' + esc(t('队伍')) + '</b> ' + p.length + '/6</span>';
+  if (partyGiveFor >= 0) h += '<button type="button" class="ui-btn small ghost" id="partygivecancel">' + esc(t('取消')) + '</button>';
+  h += '</div>';
+  if (!p.length) return h + '<div class="ui-card"><div class="empty-state">' + appIcon('ti-party') + '<b>' + esc(t('（没有读到队伍）')) + '</b></div></div></div>';
+  const hasOpen = openMon >= 0 && openMon < p.length;
+  if (itemMsg && !hasOpen) h += '<div class="party-flash">' + esc(itemMsg) + '</div>';
+  for (let i = 0; i < p.length; i++) {
+    const m = p[i], open = openMon === i;
+    const pct = m.maxHp ? Math.max(0, Math.min(100, Math.round(m.hp * 100 / m.maxHp))) : 0;
+    const st = statusOf(m.status);
+    h += '<div class="mon party-mon' + (open ? ' open' : '') + '" data-i="' + i + '"><div class="party-row">'
+      + '<span class="hm-ball">' + appIcon('px-pokeBall') + '</span>'
+      + '<div class="pm-main"><div class="pm-title"><b class="hm-name">' + esc(m.name) + '</b>'
+      + (st ? '<span class="pd-status ' + st.tone + '">' + esc(st.text) + '</span>' : '')
+      + (m.shiny ? '<span class="pm-star">★</span>' : '')
+      + (m.egg ? '<span class="hm-status">' + esc(t('蛋')) + '</span>' : '')
+      + '<span class="hm-lv">Lv' + m.level + '</span></div>'
+      + '<div class="pm-bars"><span class="hm-hp ' + hpClassOf(pct) + '"><i style="width:' + pct + '%"></i></span><span class="hm-hpnum">' + m.hp + ' / ' + m.maxHp + '</span></div></div>'
+      + '<span class="pm-item">' + (m.item ? esc((tables.items && tables.items[m.item]) || ('#' + m.item)) : '') + '</span>'
+      + '<span class="pm-chev">' + appIcon('px-chevronRight') + '</span></div>'
+      + (open ? partyDetailHtml(m, i) : '') + '</div>';
+  }
+  return h + '</div>';
 }
 
 // M2: the companion's tab bar and HOME. The five most-used panels sit on the
 // bar; the rest live under MORE. The page keeps one selected tab across samples.
 let selectedTab = 'HOME', battleWas = false;
 const TABS = [['HOME', '首页'], ['PARTY', '队伍'], ['DEX', '图鉴'], ['MAP', '地图'], ['BAG', '背包']];
-const MORE_TABS_BASE = [['GUIDE', '攻略'], ['CARD', '训练家卡'], ['BOXES', '电脑盒子'], ['STATES', '即时存档']];
-const moreTabs = () => MORE_TABS_BASE.concat(missionTable ? [['MISSIONS', '任务']] : []);
+const MORE_TABS_BASE = [['GUIDE', '攻略'], ['CARD', '训练家卡'], ['BOXES', '电脑盒子'], ['STATES', '即时存档'], ['MISSIONS', '任务'], ['HUNT', '闪光狩猎'], ['NUZLOCKE', 'Nuzlocke'], ['SPOILERS', '防剧透'], ['FEATURETIPS', '功能提示']];
+const moreTabs = () => MORE_TABS_BASE;
 
 function tabBarHtml(active, inBattle) {
   const MORE_TABS = moreTabs();
@@ -3017,37 +3764,92 @@ function tabBarHtml(active, inBattle) {
   return h;
 }
 
+function fmtMoneyShort(m) {
+  return (typeof m === 'number' && m >= 0) ? '¥' + String(Math.round(m)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '¥?';
+}
+
+function tabIconFor(id) {
+  return ({
+    HOME: 'ti-home', PARTY: 'ti-party', DEX: 'ti-dex', MAP: 'ti-map', BAG: 'ti-bag', GUIDE: 'ti-guide', CARD: 'ti-card',
+    BOXES: 'ti-boxes', STATES: 'ti-states', MISSIONS: 'ti-missions', BATTLE: 'ti-battle', HUNT: 'ti-sparkles', NUZLOCKE: 'ti-grave', SPOILERS: 'px-eyeOpen', FEATURETIPS: 'px-bulb',
+  })[id] || 'px-more';
+}
+
 function homeHtml(p, m, map, bt) {
-  let h = '';
+  const now = new Date();
+  const clock = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
   const card = companion.trainerCard ? companion.trainerCard() : null;
-  if (card) {
-    h += '<div class="row">' + t('游戏时间') + ' <b>' + card.hours + ':' + String(card.minutes).padStart(2, '0')
-      + '</b> · ' + t('徽章') + ' <b>' + card.badges.length + '</b></div>';
-  }
-  if (bt) h += '<div class="row">' + (bt.trainer ? t('训练家战') : t('战斗中')) + '</div>';
-  h += '<div class="row" style="margin-top:6px">' + t('队伍') + '</div>';
-  if (!p.length) h += '<div class="row">' + t('（没有读到队伍）') + '</div>';
-  p.forEach((mon, i) => {
-    const pct = mon.maxHp ? Math.max(0, Math.min(100, Math.round(mon.hp * 100 / mon.maxHp))) : 0;
-    const color = pct > 50 ? '#6ee7a0' : pct > 20 ? '#ffcf6e' : '#ff7a7a';
-    h += '<div class="mon" data-i="' + i + '">'
-      + '<div class="mon-top"><b>' + mon.name + '</b><span>Lv' + mon.level + '</span></div>'
-      + '<div class="bar"><i style="width:' + pct + '%;background:' + color + '"></i></div>'
-      + '<div class="mon-hp">' + mon.hp + ' / ' + mon.maxHp + '</div></div>';
-  });
-  h += '<div class="row" style="margin-top:8px">' + t('快捷键') + '</div><div class="shortcuts">'
-    + [['PARTY', '队伍'], ['BAG', '背包'], ['MAP', '地图'], ['DEX', '图鉴'], ['GUIDE', '攻略'], ['BOXES', '电脑盒子']]
-      .map(([id, label]) => '<button data-tab="' + id + '">' + t(label) + '</button>').join('')
+  const gameName = detected && detected.name
+    ? ((detected.chinese && detected.name === 'polishedcrystal') ? '抛光水晶' : (GAME_ZH[detected.name] || detected.name))
+    : (platform === 1 ? 'Game Boy' : (language() === 'en' ? 'Unknown' : '未识别'));
+  const batt = batteryState ? Math.round(batteryState.level * 100) + '%' : '';
+  let h = '<div class="home-wrap">';
+  // GameStatusBar at the top of HOME: the game, money, clock, battery
+  h += '<div class="home-status"><span class="hs-game">' + appIcon('ti-home') + '<b>' + esc(gameName) + '</b>'
+    + (detected && detected.guessed ? '<span class="hs-guess">' + esc(language() === 'en' ? '(guessed)' : '（猜的）') + '</span>' : '')
+    + '</span><span class="hs-spacer"></span>'
+    + '<span class="hs-money">' + esc(fmtMoneyShort(m)) + '</span>'
+    + '<span class="hs-clock">' + clock + '</span>'
+    + (batt ? '<span class="hs-batt">' + appIcon('px-sparkle') + esc(batt) + '</span>' : '')
     + '</div>';
+  // PARTY card: always six rows (one Pokémon each), empty places kept, like the app's HOME
+  h += '<section class="home-card home-party"><div class="home-card-head"><span class="hc-ico">' + appIcon('ti-party') + '</span>'
+    + '<span class="hc-title">' + esc(t('队伍')) + '</span><span class="hc-sub">' + p.length + '/6</span>'
+    + '<button type="button" class="hc-action" data-home="PARTY">' + esc(t('查看')) + appIcon('px-chevronRight') + '</button></div>';
+  for (let i = 0; i < 6; i++) {
+    const mon = p[i];
+    if (!mon) {
+      h += '<div class="home-mon-empty"><span class="hm-ball">' + appIcon('px-pokeBall') + '</span><span class="hm-name">' + esc(t('空位')) + '</span></div>';
+      continue;
+    }
+    const pct = mon.maxHp ? Math.max(0, Math.min(100, Math.round(mon.hp * 100 / mon.maxHp))) : 0;
+    const cls = pct > 50 ? 'hi' : pct > 20 ? 'mid' : 'low';
+    const status = mon.status && mon.status !== 'OK' && mon.status !== 'None' && mon.status !== 'none' ? String(mon.status) : '';
+    h += '<div class="mon" data-i="' + i + '"><span class="hm-ball">' + appIcon('px-pokeBall') + '</span>'
+      + '<span class="hm-name">' + esc(mon.name) + '</span>'
+      + (status ? '<span class="hm-status">' + esc(status) + '</span>' : '')
+      + '<span class="hm-lv">Lv' + mon.level + '</span>'
+      + '<span class="hm-hp ' + cls + '"><i style="width:' + pct + '%"></i></span>'
+      + '<span class="hm-hpnum">' + mon.hp + ' / ' + mon.maxHp + '</span></div>';
+  }
+  h += '</section>';
+  // shortcut strip: app tiles (HOME ACTIONS): quick actions + tabs
+  const shorts = [
+    ['FF', 'px-sparkle', t('快进'), fastForward], ['SAVE', 'px-check', t('存档'), false],
+    ['PARTY', 'ti-party', t('队伍'), false], ['BAG', 'ti-bag', t('背包'), false],
+    ['MAP', 'ti-map', t('地图'), false], ['DEX', 'ti-dex', t('图鉴'), false],
+    [moreTabs().some(x => x[0] === 'GUIDE') ? 'GUIDE' : 'BOXES', moreTabs().some(x => x[0] === 'GUIDE') ? 'ti-guide' : 'ti-boxes', moreTabs().some(x => x[0] === 'GUIDE') ? t('攻略') : t('电脑盒子'), false],
+    [moreTabs().some(x => x[0] === 'BOXES') ? 'BOXES' : 'STATES', moreTabs().some(x => x[0] === 'BOXES') ? 'ti-boxes' : 'ti-states', moreTabs().some(x => x[0] === 'BOXES') ? t('电脑盒子') : t('即时存档'), false],
+  ];
+  h += '<div class="home-shorts">' + shorts.map(([id, ic, label, on]) =>
+    '<button type="button" class="home-short' + (on ? ' on' : '') + '" data-home="' + id + '">' + appIcon(ic) + '<span>' + esc(label) + '</span></button>').join('') + '</div>';
+  // MAP + TRAINER cards
+  const mapName = map && map.name ? map.name : t('未知地点');
+  const totalSeen = card ? (card.seen || 0) : (companion.seenSpecies ? companion.seenSpecies().length : 0);
+  const totalOwned = card ? (card.owned || 0) : (companion.ownedSpecies ? companion.ownedSpecies().length : 0);
+  h += '<div class="home-pair">';
+  h += '<section class="home-card home-map"><div class="home-card-head"><span class="hc-ico">' + appIcon('ti-map') + '</span><span class="hc-title">' + esc(t('地图')) + '</span>'
+    + '<button type="button" class="hc-action" data-home="MAP">' + esc(t('查看')) + appIcon('px-chevronRight') + '</button></div>'
+    + '<div class="hm-place">' + appIcon('px-pin') + '<span>' + esc(mapName) + '</span></div>'
+    + '<div class="hm-meta">' + (bt ? '<span class="hm-tag">' + esc(bt.trainer ? t('训练家战') : t('战斗中')) + '</span>' : '<span class="hm-tag ok">' + esc(t('探索中')) + '</span>')
+    + (map && map.id != null ? '<span class="hm-tag">#' + esc(String(map.id)) + '</span>' : '') + '</div></section>';
+  h += '<section class="home-card home-trainer"><div class="home-card-head"><span class="hc-ico">' + appIcon('ti-card') + '</span><span class="hc-title">' + esc(t('训练家卡')) + '</span>'
+    + '<button type="button" class="hc-action" data-home="' + (card ? 'CARD' : 'DEX') + '">' + esc(t('查看')) + appIcon('px-chevronRight') + '</button></div>'
+    + (card ? '<div class="ht-name">' + esc(card.name) + '<span>ID ' + String(card.id).padStart(5, '0') + '</span></div>' : '')
+    + '<div class="ht-stats"><div><b>' + (card ? card.hours + ':' + String(card.minutes).padStart(2, '0') : '--') + '</b><span>' + esc(t('游戏时间')) + '</span></div>'
+    + '<div><b>' + (card ? card.badges.length : 0) + '</b><span>' + esc(t('徽章')) + '</span></div>'
+    + '<div><b>' + totalOwned + '/' + totalSeen + '</b><span>' + esc(t('图鉴')) + '</span></div></div></section>';
+  h += '</div></div>';
   return h;
 }
 
 function moreHtml() {
-  let h = '<div class="row">' + t('更多') + '</div><div class="shortcuts">';
-  for (const [id, label] of moreTabs()) h += '<button data-tab="' + id + '">' + t(label) + '</button>';
-  h += '<button data-settings="1">' + t('设置') + '</button></div>';
+  let h = '<div class="more-wrap"><div class="row more-title">' + esc(t('更多')) + '</div><div class="more-grid">';
+  for (const [id, label] of moreTabs()) h += '<button type="button" class="more-tile" data-tab="' + id + '">' + appIcon(tabIconFor(id)) + '<span>' + esc(t(label)) + '</span></button>';
+  h += '</div><button type="button" class="ui-btn more-tabbar" data-settings="1">' + appIcon('ti-home') + '<span>' + esc(t('标签栏')) + '</span></button></div>';
   return h;
 }
+
 
 // The content pane scrolls on its own. A live sample re-renders the pane every moment, so keep each
 // tab's scroll position across renders (the same state the app keeps per tab).
@@ -3056,9 +3858,8 @@ let compTabShown = '';
 function paintCompanion(tab, html, inBattle) {
   const old = document.getElementById('compcontent');
   if (old && compTabShown) compScroll[compTabShown] = old.scrollTop;
-  // HOME is a single white card on the blue backdrop, like the app's companion.
-  const body = (tab === 'HOME' && !inBattle) ? '<div class="homecard">' + html + '</div>' : html;
-  document.getElementById('companion').innerHTML = '<div id="compcontent">' + body + '</div>' + tabBarHtml(tab, inBattle);
+  // HOME carries its own app cards (status strip, party card, shortcuts, map / trainer cards).
+  document.getElementById('companion').innerHTML = '<div id="compcontent">' + html + '</div>' + tabBarHtml(tab, inBattle);
   compTabShown = tab;
   const nc = document.getElementById('compcontent');
   if (nc) nc.scrollTop = compScroll[tab] || 0;
@@ -3074,25 +3875,180 @@ function wireCompanionTabs() {
 }
 
 function mapPanelHtml(map) {
-  let h = '<div class="row">' + t('地图') + ' <b>' + (map && map.name ? map.name : '') + '</b></div>';
+  const curName = map && map.name ? map.name : '';
+  let h = '<div class="map-wrap"><div class="map-head"><span class="map-title">' + appIcon('ti-map') + '<b>' + esc(t('地图')) + '</b></span>'
+    + '<span class="map-now">' + appIcon('px-pin') + '<span>' + esc(t('当前位置')) + '</span><b>' + esc(curName) + '</b></span></div>';
   h += regionMapHtml(map ? map.id : -1);
-  return h;
+  return h + '</div>';
 }
 
+// ---------- Step 5 extra tabs: MISSIONS, HUNT, NUZLOCKE, SPOILERS, FEATURETIPS ----------
+let extraCrc = -1, hunts = null, huntBattleSeen = false, nuz = null, spoilerHide = null, tipsState = null;
+const loadJsonPref = (key, fb) => { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fb : v; } catch (e) { return fb; } };
+const saveJsonPref = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} };
+const extraKey = (prefix) => prefix + '-' + ((detected && detected.crc32) || 0);
+
+// MISSIONS: the game's own mission log (Unbound's Mission Log and the expansion quest menus), app cards by state
 function missionsHtml() {
   const list = companion.missions ? companion.missions() : null;
-  if (!list) return '<div class="row">' + t('（没有任务表）') + '</div>';
-  if (!list.length) return '<div class="row">' + t('没有已开始的任务') + '</div>';
+  let h = '<div class="missions-wrap"><div class="missions-head"><span class="missions-title">' + appIcon('ti-missions') + '<b>' + esc(t('任务')) + '</b></span>'
+    + (list && list.length ? '<span class="missions-count">' + list.length + '</span>' : '') + '</div>';
+  if (!list) return h + '<div class="g-empty">' + appIcon('ti-missions') + '<span>' + esc(t('这个游戏没有任务记录')) + '</span><span class="hunt-sub">' + esc(t('任务日志会读取改版自带的任务表；当前游戏没有可读取的任务。')) + '</span></div></div>';
+  if (!list.length) return h + '<div class="g-empty">' + appIcon('ti-missions') + '<span>' + esc(t('没有已开始的任务')) + '</span></div></div>';
   const stateText = { unlocked: '未开始', active: '进行中', reward: '可领奖', done: '已完成' };
-  return '<div class="row">' + t('任务') + ' <span style="color:#6b7280">' + list.length + '</span></div>'
-    + list.map(m => '<div class="mon"><div class="mon-top"><b>' + m.name + '</b><span>'
-      + (stateText[m.state] || m.state) + '</span></div>'
-      + (m.text ? '<div class="mon-hp">' + m.text.slice(0, 140) + '</div>' : '') + '</div>').join('');
+  const count = (st) => list.filter((m) => m.state === st).length;
+  h += '<div class="missions-sum"><span class="ms-pill active">' + esc(t('进行中')) + ' <b>' + (count('active') + count('reward')) + '</b></span><span class="ms-pill done">' + esc(t('已完成')) + ' <b>' + count('done') + '</b></span></div>';
+  h += '<div class="missions-list">' + list.map((m) => '<div class="mission-card" data-state="' + esc(m.state || '') + '">'
+    + '<div class="mc-head"><span class="mc-dot"></span><b class="mc-name">' + esc(m.name) + '</b><span class="mc-state ' + esc(m.state || '') + '">' + esc(t(stateText[m.state] || m.state || '')) + '</span></div>'
+    + (m.text ? '<div class="mc-text">' + esc(String(m.text).slice(0, 180)) + '</div>' : '') + '</div>').join('') + '</div>';
+  return h + '</div>';
+}
+
+// HUNT: shiny hunts counted per ROM, target picker, +1 / +10 / +50, reset, found, history
+const HUNT_ODDS = { emerald: 8192, firered: 8192, polishedcrystal: 8192, soulgold: 4096, mercury: 4096, wishes: 4096 };
+function huntOdds() { return HUNT_ODDS[detected && detected.name] || 8192; }
+function loadHunts() { if (!hunts) { const v = loadJsonPref(extraKey('pd-hunts'), null); hunts = v && Array.isArray(v.hunts) ? { hunts: v.hunts, active: v.active || null } : { hunts: [], active: null }; } return hunts; }
+function saveHunts() { saveJsonPref(extraKey('pd-hunts'), hunts); }
+function activeHunt() { const st = loadHunts(); let h = st.hunts.find((x) => x.id === st.active && !x.done); if (!h) h = st.hunts.find((x) => !x.done); if (h) st.active = h.id; return h || null; }
+function newHunt(species) { const st = loadHunts(); const id = 'h' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); st.hunts.unshift({ id, species: Number(species), name: (tables.species && tables.species[species]) || ('#' + species), method: 'encounter', count: 0, startedAt: Date.now(), done: false }); st.active = id; saveHunts(); return id; }
+/** one wild battle counts once for the active hunt when its foe is the hunted species. */
+function huntObserve(bt) {
+  if (!bt || !bt.foe) { huntBattleSeen = false; return; }
+  if (bt.trainer) return;
+  if (huntBattleSeen) return;
+  huntBattleSeen = true;
+  const h = activeHunt();
+  if (h && !h.done && Number(h.species) === Number(bt.foe.species)) { h.count = (Number(h.count) || 0) + 1; h.lastAt = Date.now(); saveHunts(); }
+}
+function huntHtml() {
+  const st = loadHunts(); const active = activeHunt(); const odds = huntOdds();
+  const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+  let h = '<div class="hunt-wrap"><div class="hunt-head"><span class="hunt-title">' + appIcon('ti-sparkles') + '<b>' + esc(t('闪光狩猎')) + '</b></span><span class="hunt-odds">1 / ' + fmt(odds) + '</span></div>';
+  h += '<div class="hunt-bar"><button type="button" id="huntnew" class="hunt-newbtn">' + appIcon('px-star') + '<span>' + esc(t('新的狩猎')) + '</span></button>'
+    + (active ? '<button type="button" id="huntdone" class="hunt-donebtn">' + appIcon('px-tick') + '<span>' + esc(t('找到了！')) + '</span></button>' : '') + '</div>';
+  if (active) {
+    const pct = Math.min(100, active.count * 100 / odds);
+    h += '<div class="hunt-card" data-hunt="' + esc(active.id) + '"><div class="hunt-card-head"><span class="hunt-star">' + appIcon('px-star') + '</span><div class="hunt-target"><b class="htarget-name">' + esc(active.name) + '</b><span class="htarget-method">' + esc(t('遭遇计数')) + '</span></div><span class="hunt-count">' + fmt(active.count) + '</span></div>'
+      + '<div class="hunt-progress"><i style="width:' + Math.max(2, pct) + '%"></i></div>'
+      + '<div class="hunt-meta"><span>' + esc(t('概率约')) + ' 1 / ' + fmt(odds) + '</span><em>' + esc(t('累计')) + ' ' + fmt(active.count) + ' ' + esc(t('次遭遇')) + '</em></div>'
+      + '<div class="hunt-actions"><button type="button" class="hunt-btn" data-hunt-inc="1">+1</button><button type="button" class="hunt-btn" data-hunt-inc="10">+10</button><button type="button" class="hunt-btn" data-hunt-inc="50">+50</button><button type="button" class="hunt-btn ghost" id="huntreset">' + esc(t('重置计数')) + '</button></div>'
+      + '<div class="hunt-note">' + appIcon('px-info') + '<span>' + esc(t('遇到目标时会自动 +1；也可以手动补记。')) + '</span></div></div>';
+  } else {
+    h += '<div class="g-empty">' + appIcon('ti-sparkles') + '<span>' + esc(t('还没有进行中的闪光狩猎')) + '</span><span class="hunt-sub">' + esc(t('点「新的狩猎」选一只宝可梦开始计数')) + '</span></div>';
+  }
+  const hist = st.hunts.filter((x) => !active || x.id !== active.id);
+  if (hist.length) {
+    h += '<div class="hunt-history"><div class="hunt-sec-title">' + appIcon('px-clock') + '<b>' + esc(t('狩猎记录')) + '</b></div>';
+    for (const x of hist) h += '<div class="hunt-hrow' + (x.done ? ' done' : '') + '"><span class="hh-star">' + appIcon('px-star') + '</span><b>' + esc(x.name) + '</b><span class="hh-count">' + fmt(x.count) + '</span>'
+      + (x.done ? '<span class="hh-badge">' + esc(t('已找到')) + '</span>' : '') + '<button type="button" class="hh-del" data-hunt-del="' + esc(x.id) + '" aria-label="' + esc(t('删除')) + '">' + appIcon('px-close') + '</button></div>';
+    h += '</div>';
+  }
+  return h + '</div>';
+}
+
+// NUZLOCKE: a run tracker per ROM - caught / dead rows for the party, rules card, ON / OFF
+function loadNuz() { if (!nuz) { const v = loadJsonPref(extraKey('pd-nuz'), null); nuz = v && typeof v === 'object' ? { on: !!v.on, entries: Array.isArray(v.entries) ? v.entries : [], startedAt: v.startedAt || 0 } : { on: false, entries: [], startedAt: 0 }; } return nuz; }
+function saveNuz() { saveJsonPref(extraKey('pd-nuz'), nuz); }
+function nuzlockeHtml() {
+  const st = loadNuz(); const map = companion.mapSection ? companion.mapSection() : null; const mapName = (map && map.name) || '';
+  const team = companion.party();
+  // any tracked party member whose HP reached 0 is marked dead
+  let changed = false;
+  for (const e of st.entries) { if (e.status !== 'dead' && e.slot != null) { const mon = team[e.slot]; if (mon && mon.species === e.species && mon.hp <= 0) { e.status = 'dead'; changed = true; } } }
+  if (changed) saveNuz();
+  const alive = st.entries.filter((e) => e.status !== 'dead').length, dead = st.entries.filter((e) => e.status === 'dead').length;
+  let h = '<div class="nuz-wrap"><div class="nuz-head"><span class="nuz-title">' + appIcon('ti-grave') + '<b>Nuzlocke</b></span>'
+    + '<button type="button" id="nuztoggle" class="nuz-toggle' + (st.on ? ' on' : '') + '" aria-pressed="' + (st.on ? 'true' : 'false') + '"><i></i><span>' + esc(t(st.on ? '已开启' : '未开启')) + '</span></button></div>';
+  h += '<div class="nuz-rules"><div class="nuz-rule"><span class="nr-n">1</span><span>' + esc(t('每个区域只能收服遇到的第一只宝可梦。')) + '</span></div>'
+    + '<div class="nuz-rule"><span class="nr-n">2</span><span>' + esc(t('倒下的宝可梦视为死亡，不能再使用。')) + '</span></div>'
+    + '<div class="nuz-rule"><span class="nr-n">3</span><span>' + esc(t('全队倒下时挑战失败。')) + '</span></div></div>';
+  if (st.on) {
+    h += '<div class="nuz-scene"><span class="nuz-scene-icon">' + appIcon('ti-map') + '</span><div class="nuz-scene-text"><span>' + esc(t('当前区域')) + '</span><b>' + esc(mapName || '—') + '</b></div>'
+      + '<span class="nuz-stat alive">' + esc(t('存活')) + ' ' + alive + '</span><span class="nuz-stat dead">' + esc(t('阵亡')) + ' ' + dead + '</span></div>';
+    if (st.entries.length && alive === 0) h += '<div class="nuz-fail">' + appIcon('ti-grave') + '<b>' + esc(t('全队倒下，挑战失败')) + '</b></div>';
+    h += '<div class="nuz-actions"><button type="button" id="nuzsync" class="nuz-btn primary">' + appIcon('ti-party') + '<span>' + esc(t('记录当前队伍')) + '</span></button>'
+      + '<button type="button" id="nuzreset" class="nuz-btn ghost">' + appIcon('px-rotate') + '<span>' + esc(t('重新开始')) + '</span></button></div>';
+    if (st.entries.length) {
+      h += '<div class="nuz-list">';
+      for (const e of st.entries) {
+        h += '<div class="nuz-entry' + (e.status === 'dead' ? ' dead' : '') + '" data-nuz-id="' + esc(e.id) + '"><span class="ne-ball">' + appIcon('px-pokeBall') + '</span>'
+          + '<div class="ne-main"><b class="ne-name">' + esc(e.name) + '</b><span class="ne-meta">' + esc(e.area || '—') + ' · Lv' + e.level + '</span></div>'
+          + '<span class="ne-status ' + (e.status === 'dead' ? 'dead' : 'alive') + '">' + esc(t(e.status === 'dead' ? '阵亡' : '存活')) + '</span>'
+          + '<button type="button" class="ne-btn" data-nuz-toggle="' + esc(e.id) + '">' + esc(t(e.status === 'dead' ? '复活' : '标记阵亡')) + '</button>'
+          + '<button type="button" class="ne-del" data-nuz-del="' + esc(e.id) + '" aria-label="' + esc(t('删除')) + '">' + appIcon('px-close') + '</button></div>';
+      }
+      h += '</div>';
+    } else h += '<div class="g-empty small">' + appIcon('ti-grave') + '<span>' + esc(t('还没有记录。点「记录当前队伍」把队伍加入这次挑战。')) + '</span></div>';
+  } else {
+    h += '<div class="g-empty">' + appIcon('ti-grave') + '<span>' + esc(t('开启后记录这次挑战的队伍与阵亡情况')) + '</span></div>';
+  }
+  return h + '</div>';
+}
+
+// SPOILERS: per-ROM spoiler-free switch; hides unseen DEX names and GUIDE's NEXT BOSS team
+function spoilerHidden() { if (spoilerHide == null) spoilerHide = localStorage.getItem(extraKey('pd-spoilers')) === 'hide'; return spoilerHide; }
+function setSpoilerHidden(v) { spoilerHide = !!v; try { localStorage.setItem(extraKey('pd-spoilers'), spoilerHide ? 'hide' : 'show'); } catch (e) {} }
+function spoilersHtml() {
+  const hid = spoilerHidden();
+  let h = '<div class="spoil-wrap"><div class="spoil-head"><span class="spoil-title">' + appIcon('px-eyeOpen') + '<b>' + esc(t('防剧透')) + '</b></span>'
+    + '<span class="spoil-state' + (hid ? ' on' : '') + '">' + esc(t(hid ? '已开启' : '未开启')) + '</span></div>';
+  h += '<div class="spoil-card"><div class="spoil-card-head">' + appIcon('px-lockClosed') + '<b>' + esc(t('把还没见到的内容藏起来')) + '</b></div>'
+    + '<p>' + esc(t('防剧透只影响伴侣的显示，不会改动游戏存档或进度。每款游戏单独记住你的选择。')) + '</p></div>';
+  h += '<div class="spoil-seg"><button type="button" class="spoil-opt' + (!hid ? ' on' : '') + '" data-spoiler="show">' + appIcon('px-eyeOpen') + '<span>' + esc(t('显示全部')) + '</span></button>'
+    + '<button type="button" class="spoil-opt' + (hid ? ' on' : '') + '" data-spoiler="hide">' + appIcon('px-lockClosed') + '<span>' + esc(t('防剧透')) + '</span></button></div>';
+  h += '<div class="spoil-list"><div class="spoil-row"><span class="sr-icon">' + appIcon('ti-dex') + '</span><div class="sr-main"><b>' + esc(t('图鉴里未遇见的宝可梦')) + '</b><span>' + esc(t('没见过的名字会显示为 ???')) + '</span></div>'
+    + '<span class="sr-prev">' + esc(hid ? '???' : t('未遇见的宝可梦')) + '</span></div>'
+    + '<div class="spoil-row"><span class="sr-icon">' + appIcon('ti-guide') + '</span><div class="sr-main"><b>' + esc(t('攻略里的下一个头目')) + '</b><span>' + esc(t('开启后隐藏头目名称与队伍')) + '</span></div>'
+    + '<span class="sr-prev">' + esc(hid ? '???' : t('头目情报')) + '</span></div></div>';
+  return h + '</div>';
+}
+
+// FEATURETIPS: the app's flower tip card (NO THANKS / TRY IT, a bar that runs out) and the list of web tips
+const TIP_DEFS = [
+  { id: 'quickmenu', icon: 'ti-sparkles', title: '快速菜单', text: '点游戏画面上的「菜单」按钮打开快捷菜单：PC、飞翔、驱虫喷雾、自行车和存档都在里面。', cta: '打开快捷菜单', act: () => { const q = document.getElementById('quickmenu'); if (q && !q.classList.contains('on')) toggleQuickMenu(); } },
+  { id: 'states', icon: 'ti-states', title: '五个即时存档槽', text: '在 MORE > 即时存档 里保存最多五份带缩略图的存档，可以导出 .ss 文件备份，也能把文件导入到空槽位。', cta: '查看存档槽', act: () => { selectedTab = 'STATES'; renderCompanion(); } },
+  { id: 'boxes', icon: 'ti-boxes', title: '电脑盒子整理', text: '在 MORE > 电脑盒子 里存取、交换或按编号和名称排序盒子里的宝可梦，还能换四种壁纸。', cta: '打开电脑盒子', act: () => { selectedTab = 'BOXES'; renderCompanion(); } },
+  { id: 'dexfilter', icon: 'ti-dex', title: '图鉴筛选', text: '图鉴里可以按属性、名字或能力排序，还能只看队伍和电脑盒子里持有的宝可梦。', cta: '打开图鉴', act: () => { selectedTab = 'DEX'; renderCompanion(); } },
+  { id: 'spoilers', icon: 'px-eyeOpen', title: '防剧透模式', text: '开启防剧透后，还没遇见的宝可梦名字和攻略里的下一个头目会被隐藏。', cta: '打开防剧透', act: () => { selectedTab = 'SPOILERS'; renderCompanion(); } },
+];
+function loadTips() { if (!tipsState) { const v = loadJsonPref('pd-tips', null); tipsState = v && typeof v === 'object' ? { enabled: v.enabled !== false, used: Array.isArray(v.used) ? v.used : [], dismissed: Array.isArray(v.dismissed) ? v.dismissed : [] } : { enabled: true, used: [], dismissed: [] }; } return tipsState; }
+function saveTips() { saveJsonPref('pd-tips', tipsState); }
+function hideTipCard() { const el = document.getElementById('tipoverlay'); if (el) el.remove(); }
+function showTipCard(id) {
+  const d = TIP_DEFS.find((x) => x.id === id); if (!d) return;
+  hideTipCard();
+  const ov = document.createElement('div'); ov.id = 'tipoverlay'; ov.className = 'tip-overlay';
+  ov.innerHTML = '<div class="tip-card" role="dialog" aria-label="' + esc(t('功能提示')) + '"><div class="tip-flower">' + appIcon('ti-sparkles') + '</div>'
+    + '<div class="tip-heading"><span class="tip-kicker">' + esc(t('功能提示')) + '</span><b class="tip-title">' + esc(t(d.title)) + '</b></div>'
+    + '<p class="tip-text">' + esc(t(d.text)) + '</p>'
+    + '<div class="tip-bar"><i></i></div>'
+    + '<div class="tip-actions"><button type="button" class="tip-no">' + esc(t('不用了')) + '</button><button type="button" class="tip-try">' + esc(t(d.cta)) + '</button></div></div>';
+  ov.querySelector('.tip-no').addEventListener('click', () => { const st = loadTips(); if (!st.dismissed.includes(id)) st.dismissed.push(id); saveTips(); hideTipCard(); if (selectedTab === 'FEATURETIPS') renderCompanion(); });
+  ov.querySelector('.tip-try').addEventListener('click', () => { const st = loadTips(); if (!st.used.includes(id)) st.used.push(id); saveTips(); hideTipCard(); try { d.act(); } catch (e) {} if (selectedTab === 'FEATURETIPS') renderCompanion(); });
+  document.body.appendChild(ov);
+}
+function featureTipsHtml() {
+  const st = loadTips();
+  let h = '<div class="tips-wrap"><div class="tips-head"><span class="tips-title">' + appIcon('ti-sparkles') + '<b>' + esc(t('功能提示')) + '</b></span>'
+    + '<button type="button" id="tipstoggle" class="tips-toggle' + (st.enabled ? ' on' : '') + '" aria-pressed="' + (st.enabled ? 'true' : 'false') + '"><i></i><span>' + esc(t(st.enabled ? '已开启' : '已关闭')) + '</span></button></div>';
+  h += '<div class="tips-card"><div class="tips-card-head">' + appIcon('px-bulb') + '<b>' + esc(t('认识 PokeDaisy 的贴心功能')) + '</b></div>'
+    + '<p>' + esc(t('提示卡会介绍一个你还没发现的功能，可以点「试试」立即体验，或「不用了」关掉它。')) + '</p>'
+    + '<button type="button" id="tipshow" class="tips-primary">' + appIcon('ti-sparkles') + '<span>' + esc(t('显示一条提示')) + '</span></button></div>';
+  h += '<div class="tip-list' + (st.enabled ? '' : ' off') + '">';
+  for (const d of TIP_DEFS) {
+    const used = st.used.includes(d.id), dis = st.dismissed.includes(d.id);
+    h += '<div class="tip-item' + (used ? ' used' : '') + '" data-tip="' + d.id + '"><span class="ti-icon">' + appIcon(d.icon) + '</span>'
+      + '<div class="ti-main"><div class="ti-top"><b class="ti-title">' + esc(t(d.title)) + '</b><span class="ti-state' + (used ? ' used' : '') + '">' + esc(t(used ? '已使用' : dis ? '已关闭' : '未看过')) + '</span></div><span class="ti-text">' + esc(t(d.text)) + '</span></div>'
+      + '<button type="button" class="ti-try" data-tip-try="' + d.id + '">' + esc(t('试试')) + '</button></div>';
+  }
+  return h + '</div></div>';
 }
 
 function renderCompanion() {
+  window.__tables = tables;
+  if (extraCrc !== currentCrc()) { extraCrc = currentCrc(); hunts = null; nuz = null; spoilerHide = null; huntBattleSeen = false; hideTipCard(); }
   // The name filter is a live input; a sample's re-render would take the caret away mid-word.
-  if (document.activeElement && document.activeElement.id === 'dexname') return;
+  if (document.activeElement && (document.activeElement.id === 'dexname' || document.activeElement.id === 'placefilter')) return;
   try {
     const btNow = companion.battle();
     const inBattle = !!(btNow && (btNow.you || btNow.foe));
@@ -3107,84 +4063,27 @@ function renderCompanion() {
     const m = companion.money();
     const map = companion.mapSection();
     const bt = companion.battle();
+    try { huntObserve(bt); } catch (e) {}
     let html = '';
     const gameName = detected && detected.name
       ? ((detected.chinese && detected.name === 'polishedcrystal') ? '抛光水晶' : (GAME_ZH[detected.name] || detected.name))
       : (platform === 1 ? 'Game Boy' : '未识别');
-    html += '<div class="row">游戏 <b>' + gameName + '</b>'
-      + (detected && detected.guessed ? ' <span style="color:#ffcf6e">（按游戏代码猜的）</span>' : '')
-      + '</div>';
-    if (romCheck) html += '<div class="row">' + t('ROM 检查') + ' <b class="'
-      + (romCheck.status === 'supported' ? 'ok' : romCheck.status === 'partial' ? 'partial' : 'bad') + '">'
-      + statusText(romCheck) + '</b></div>';
-    html += '<div class="row">金钱 <b>' + (m == null ? '?' : m) + '</b>';
-    if (map) html += ' · 地图 <b>' + (map.name || ('0x' + map.id.toString(16))) + '</b>';
-    if (bt) html += ' · <b>' + (bt.trainer ? '训练家战' : '战斗中') + '</b>';
-    html += '</div>';
-    if (selectedTab === 'PARTY') {
-    html += '<div class="row" style="margin-top:6px">队伍</div>';
-    if (!p.length) html += '<div class="row">（没有读到队伍）</div>';
-    p.forEach((mon, i) => {
-      const pct = mon.maxHp ? Math.max(0, Math.min(100, Math.round(mon.hp * 100 / mon.maxHp))) : 0;
-      const color = pct > 50 ? '#6ee7a0' : pct > 20 ? '#ffcf6e' : '#ff7a7a';
-      html += '<div class="mon' + (openMon === i ? ' open' : '') + '" data-i="' + i + '">'
-        + '<div class="mon-top"><b>' + mon.name + '</b><span>Lv' + mon.level + '</span></div>'
-        + '<div class="bar"><i style="width:' + pct + '%;background:' + color + '"></i></div>'
-        + '<div class="mon-hp">' + mon.hp + ' / ' + mon.maxHp + '</div>'
-        + (openMon === i ? monDetailHtml(mon) + takeButtonHtml(i)
-          + (companion.depositToBox && companion.addr && companion.addr.boxes ? '<button data-deposit="' + i + '">' + t('存入电脑') + '</button>' : '') : '')
+    // HOME carries its own app status strip + cards; the other panels keep the compact rows for now (Step 5 walks them).
+    if (selectedTab !== 'HOME' && selectedTab !== 'MORE' && selectedTab !== 'PARTY' && selectedTab !== 'BAG' && selectedTab !== 'DEX' && selectedTab !== 'MAP' && selectedTab !== 'GUIDE' && selectedTab !== 'BOXES' && selectedTab !== 'CARD' && selectedTab !== 'STATES' && selectedTab !== 'MISSIONS' && selectedTab !== 'HUNT' && selectedTab !== 'NUZLOCKE' && selectedTab !== 'SPOILERS' && selectedTab !== 'FEATURETIPS') {
+      html += '<div class="row">游戏 <b>' + gameName + '</b>'
+        + (detected && detected.guessed ? ' <span style="color:#ffcf6e">（按游戏代码猜的）</span>' : '')
         + '</div>';
-    });
+      if (romCheck) html += '<div class="row">' + t('ROM 检查') + ' <b class="'
+        + (romCheck.status === 'supported' ? 'ok' : romCheck.status === 'partial' ? 'partial' : 'bad') + '">'
+        + statusText(romCheck) + '</b></div>';
+      html += '<div class="row">金钱 <b>' + (m == null ? '?' : m) + '</b>';
+      if (map) html += ' · 地图 <b>' + (map.name || ('0x' + map.id.toString(16))) + '</b>';
+      if (bt) html += ' · <b>' + (bt.trainer ? '训练家战' : '战斗中') + '</b>';
+      html += '</div>';
     }
-    if ((selectedTab === 'PARTY' || selectedTab === 'BOXES') && itemMsg) html += '<div class="row" style="color:#ffcf6e">' + itemMsg + '</div>';
-    const bg = selectedTab === 'BAG' ? companion.bag() : [];
-    if (selectedTab === 'BAG') {
-    if (bg.length) {
-      if (bagPocket >= bg.length) bagPocket = 0;
-      const cur = bg[bagPocket];
-      const sortLabel = { id: '编号', name: '名字', qty: '数量' }[bagSort] || '编号';
-      html += '<div class="bag-head"><div class="row" style="margin-top:8px">背包 <span style="color:#6b7280">'
-        + cur.items.length + '/' + cur.capacity + '</span></div><div>'
-        + '<button id="bagsort">排序：' + sortLabel + '</button> '
-        + '<button id="bagfav" class="' + (bagFavOnly ? 'on' : '') + '">★ 收藏</button></div></div>';
-      const left = companion.repelLeft ? companion.repelLeft() : 0;
-      if (left) html += '<div class="bag-left">驱虫喷雾还剩 ' + left + ' 步</div>';
-      html += '<div class="bag-tabs">'
-        + bg.map((p, i) => '<button class="' + (i === bagPocket ? 'on' : '') + '" data-bag="' + i + '">'
-          + ((tables.zh && tables.zh.pockets && tables.zh.pockets[p.name]) || p.name)
-          + '</button>').join('') + '</div>';
-      let items = cur.items.slice();
-      if (bagFavOnly) items = items.filter(x => bagFav.has(x.id));
-      items.sort((a, b) => bagSort === 'name' ? a.name.localeCompare(b.name)
-        : bagSort === 'qty' ? b.qty - a.qty || a.id - b.id
-        : a.id - b.id);
-      if (!items.length) {
-        html += '<div class="row">（空）</div>';
-      } else {
-        html += '<div class="bag-list">';
-        for (const it of items) {
-          html += '<div class="bag-item' + (openItem === it.id ? ' open' : '') + '" data-item="' + it.id + '">'
-            + '<span class="fav' + (bagFav.has(it.id) ? ' on' : '') + '" data-fav="' + it.id + '">★</span>'
-            + '<b>' + it.name + '</b><span>×' + it.qty + '</span></div>';
-        }
-        html += '</div>';
-        const sel = items.find(x => x.id === openItem);
-        if (sel) {
-          const usage = companion.itemUsage ? companion.itemUsage(sel.id) : { use: false, give: false };
-          html += '<div class="bag-detail"><div class="kv"><span>数量</span><b>' + sel.qty + '</b></div>'
-            + '<div class="kv"><span>编号</span><b>#' + sel.id + '</b></div>'
-            + (companion.canUse(sel.id) ? '<button id="useitem">' + t('使用') + '</button>' : '')
-            + (!companion.canUse(sel.id) && usage.use ? '<button data-pick="use">' + t('使用') + '</button>' : '')
-            + (usage.give ? '<button data-pick="give">' + t('给予') + '</button>' : '')
-            + tmRowHtml(sel.id)
-            + (bagMsg ? '<div class="bag-msg">' + bagMsg + '</div>' : '')
-            + (itemMsg ? '<div class="bag-msg">' + itemMsg + '</div>' : '')
-            + '</div>';
-        }
-        html += itemPickHtml(p);
-      }
-    }
-    }
+    if (selectedTab === 'PARTY') html += partyPanelHtml(p);
+    if (selectedTab === 'BOXES' && itemMsg) html += '<div class="row" style="color:#ffcf6e">' + itemMsg + '</div>';
+    if (selectedTab === 'BAG') html += bagPanelHtml(companion.bag(), p);
     if (selectedTab === 'HOME') html += homeHtml(p, m, map, bt);
     if (selectedTab === 'MAP') html += mapPanelHtml(map);
     if (selectedTab === 'DEX') html += dexHtml();
@@ -3193,10 +4092,21 @@ function renderCompanion() {
     if (selectedTab === 'BOXES') html += boxesHtml();
     if (selectedTab === 'STATES') html += statesHtml();
     if (selectedTab === 'MISSIONS') html += missionsHtml();
+    if (selectedTab === 'HUNT') html += huntHtml();
+    if (selectedTab === 'NUZLOCKE') html += nuzlockeHtml();
+    if (selectedTab === 'SPOILERS') html += spoilersHtml();
+    if (selectedTab === 'FEATURETIPS') html += featureTipsHtml();
     if (selectedTab === 'MORE') html += moreHtml();
     paintCompanion(selectedTab, html, inBattle);
     wireCompanionTabs();
     renderHud();
+    document.querySelectorAll('#companion [data-home]').forEach(el => el.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const a = el.dataset.home;
+      if (a === 'FF') { fastForward = !fastForward; paintHudNow(); renderCompanion(); return; }
+      if (a === 'SAVE') { stateMsg = await saveStateNow(); toast(stateMsg); renderCompanion(); return; }
+      selectedTab = a; renderCompanion();
+    }));
     const bagSortBtn = document.getElementById('bagsort');
     if (bagSortBtn) bagSortBtn.addEventListener('click', () => {
       bagSort = bagSort === 'id' ? 'name' : bagSort === 'name' ? 'qty' : 'id';
@@ -3275,6 +4185,137 @@ function renderCompanion() {
     if (dexSortEl) dexSortEl.addEventListener('change', () => { dexSort = dexSortEl.value; renderCompanion(); });
     const dexHoldEl = document.getElementById('dexhold');
     if (dexHoldEl) dexHoldEl.addEventListener('change', () => { dexHold = dexHoldEl.checked; renderCompanion(); });
+    // Step 5 DEX: app chips drive the hidden native filters; grid cells drive the hidden #dexsel; section chips switch panels
+    const dexTypeBtn = document.getElementById('dextypebtn');
+    if (dexTypeBtn && dexTypeEl) dexTypeBtn.addEventListener('click', () => {
+      const opts = Array.from(dexTypeEl.options).map(o => ({ label: o.textContent, value: o.value }));
+      openPicker({ title: t('类型'), options: opts, value: dexTypeEl.value, onPick: (v) => { dexTypeEl.value = String(v); dexTypeEl.dispatchEvent(new Event('change', { bubbles: true })); } });
+    });
+    const dexSortBtn = document.getElementById('dexsortbtn');
+    if (dexSortBtn && dexSortEl) dexSortBtn.addEventListener('click', () => {
+      const opts = Array.from(dexSortEl.options).map(o => ({ label: o.textContent, value: o.value }));
+      openPicker({ title: t('排序'), options: opts, value: dexSortEl.value, onPick: (v) => { dexSortEl.value = String(v); dexSortEl.dispatchEvent(new Event('change', { bubbles: true })); } });
+    });
+    const dexHoldBtn = document.getElementById('dexholdbtn');
+    if (dexHoldBtn && dexHoldEl) dexHoldBtn.addEventListener('click', () => { dexHoldEl.checked = !dexHoldEl.checked; dexHoldEl.dispatchEvent(new Event('change', { bubbles: true })); });
+    document.querySelectorAll('#companion .dex-cell[data-dex]').forEach(el => el.addEventListener('click', () => {
+      dexSel = Number(el.dataset.dex);
+      const s2 = document.getElementById('dexsel');
+      if (s2) { s2.value = String(dexSel); s2.dispatchEvent(new Event('change', { bubbles: true })); }
+      else renderCompanion();
+    }));
+    document.querySelectorAll('#companion .dex-sec[data-dexsec]').forEach(el => el.addEventListener('click', () => { dexSection = el.dataset.dexsec; renderCompanion(); }));
+    // Step 5 BOXES: tabs, cells (select / swap), wallpapers, sorting (prev / next wired above)
+    document.querySelectorAll('#companion .box-tab[data-box]').forEach(el => el.addEventListener('click', () => {
+      boxSel = Number(el.dataset.box); boxSelSlot = -1; boxSwapFrom = -1; itemMsg = ''; boxAnim = ''; renderCompanion();
+    }));
+    document.querySelectorAll('#companion .box-cell[data-boxslot]').forEach(el => el.addEventListener('click', () => {
+      const s = Number(el.dataset.boxslot);
+      if (boxSwapFrom >= 0) {
+        if (s === boxSwapFrom) { boxSwapFrom = -1; itemMsg = ''; renderCompanion(); return; }
+        const boxNow = boxSel; const from = boxSwapFrom;
+        boxSwapFrom = -1; boxSelSlot = -1;
+        const r = companion.swapBoxSlots(boxNow, from, s);
+        itemMsg = boxResultText(r);
+        if (r.result === 'SWAPPED') { boxAnim = 'swap'; setTimeout(() => { if (boxAnim === 'swap') { boxAnim = ''; if (selectedTab === 'BOXES') renderCompanion(); } }, 650); }
+        renderCompanion(); return;
+      }
+      boxSelSlot = boxSelSlot === s ? -1 : s; itemMsg = ''; renderCompanion();
+    }));
+    document.querySelectorAll('#companion .box-wall[data-wall]').forEach(el => el.addEventListener('click', () => {
+      boxWallpaper = el.dataset.wall;
+      try { localStorage.setItem(boxWallKey(), boxWallpaper); } catch (e) {}
+      renderCompanion();
+    }));
+    document.querySelectorAll('#companion [data-boxsort]').forEach(el => el.addEventListener('click', () => {
+      const mode = el.dataset.boxsort;
+      const r = companion.sortBox ? companion.sortBox(boxSel, mode) : { result: 'FAILED' };
+      itemMsg = boxResultText(r, mode);
+      boxSelSlot = -1; boxSwapFrom = -1;
+      if (r.result === 'SORTED') { boxAnim = 'sort'; setTimeout(() => { if (boxAnim === 'sort') { boxAnim = ''; if (selectedTab === 'BOXES') renderCompanion(); } }, 650); }
+      renderCompanion();
+    }));
+    const boxSwapBtn = document.getElementById('boxswapbtn');
+    if (boxSwapBtn) boxSwapBtn.addEventListener('click', () => {
+      if (boxSwapFrom >= 0) { boxSwapFrom = -1; itemMsg = ''; renderCompanion(); return; }
+      const bNow = companion.pcBoxes(boxSel);
+      const mon = bNow && bNow.mons.find((m) => m.slot === boxSelSlot);
+      if (!mon) { itemMsg = t('先选中一个盒子里的宝可梦'); renderCompanion(); return; }
+      boxSwapFrom = boxSelSlot; boxSelSlot = -1; itemMsg = t('选择要交换的格子'); renderCompanion();
+    });
+
+    // Step 5 CARD: tap the card or the flip button to turn it over
+    const flipCard = () => { cardFlipped = !cardFlipped; const el = document.getElementById('tcard'); if (el) { el.classList.toggle('flipped', cardFlipped); el.dataset.side = cardFlipped ? 'back' : 'front'; } const fb = document.querySelector('#tcardflip span'); if (fb) fb.textContent = t(cardFlipped ? '看正面' : '翻面'); };
+    const flipBtn = document.getElementById('tcardflip'); if (flipBtn) flipBtn.addEventListener('click', (e) => { e.stopPropagation(); flipCard(); });
+    const tcardEl = document.getElementById('tcard'); if (tcardEl) tcardEl.addEventListener('click', flipCard);
+
+    // Step 5 STATES: slot actions (save / load / export / delete / rename / import)
+    document.querySelectorAll('#companion .state-save[data-slot]').forEach(el => el.addEventListener('click', async () => {
+      const slot = Number(el.dataset.slot);
+      stateMsg = t('存档中…'); renderCompanion();
+      stateMsg = await saveStateSlot(slot); renderCompanion();
+    }));
+    document.querySelectorAll('#companion .state-load[data-slot]').forEach(el => el.addEventListener('click', async () => {
+      const slot = Number(el.dataset.slot);
+      stateMsg = t('读档中…'); renderCompanion();
+      stateMsg = await loadStateSlot(slot); renderCompanion();
+    }));
+    document.querySelectorAll('#companion .state-export[data-slot]').forEach(el => el.addEventListener('click', () => { exportStateSlot(Number(el.dataset.slot)); }));
+    document.querySelectorAll('#companion .state-del[data-slot]').forEach(el => el.addEventListener('click', async () => {
+      const slot = Number(el.dataset.slot);
+      await deleteStateSlot(slot);
+      stateMsg = t('已删除'); renderCompanion();
+    }));
+    document.querySelectorAll('#companion .ss-rename[data-slotname]').forEach(el => {
+      const slot = Number(el.dataset.slotname);
+      const commit = async () => { if (el.disabled) return; const nm = el.value.trim(); if (!nm) return; await renameStateSlot(slot, nm); stateMsg = t('已重命名'); renderCompanion(); };
+      el.addEventListener('change', commit);
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.blur(); });
+    });
+    const stateImport = document.getElementById('stateimport');
+    if (stateImport) stateImport.addEventListener('change', async () => {
+      const f = stateImport.files && stateImport.files[0]; if (!f) return;
+      const slot = stateSlots.findIndex((s) => s.empty); const target = slot >= 0 ? slot : STATE_SLOTS - 1;
+      await importStateFile(target, f); renderCompanion();
+    });
+    // Step 5 extra tabs: HUNT / NUZLOCKE / SPOILERS / FEATURETIPS
+    const huntNewBtn = document.getElementById('huntnew');
+    if (huntNewBtn) huntNewBtn.addEventListener('click', () => {
+      const ids = Object.keys(tables.species || {}).map(Number).filter((n) => n > 0 && tables.species[n]).sort((a, b) => a - b).slice(0, 420);
+      if (!ids.length) { toast(t('还没有宝可梦数据')); return; }
+      openPicker({ title: t('选择目标'), options: ids.map((id) => ({ label: tables.species[id] + ' #' + id, value: id })), onPick: (v) => { newHunt(Number(v)); renderCompanion(); } });
+    });
+    document.querySelectorAll('#companion [data-hunt-inc]').forEach(el => el.addEventListener('click', () => {
+      const h0 = activeHunt(); if (!h0) return;
+      h0.count = (Number(h0.count) || 0) + Number(el.dataset.huntInc || 1); h0.lastAt = Date.now(); saveHunts(); renderCompanion();
+    }));
+    const huntReset = document.getElementById('huntreset');
+    if (huntReset) huntReset.addEventListener('click', () => { const h0 = activeHunt(); if (h0) { h0.count = 0; saveHunts(); renderCompanion(); } });
+    const huntDone = document.getElementById('huntdone');
+    if (huntDone) huntDone.addEventListener('click', () => { const h0 = activeHunt(); if (h0) { h0.done = true; h0.finishedAt = Date.now(); loadHunts().active = null; saveHunts(); renderCompanion(); } });
+    document.querySelectorAll('#companion [data-hunt-del]').forEach(el => el.addEventListener('click', () => { const st = loadHunts(); st.hunts = st.hunts.filter((x) => x.id !== el.dataset.huntDel); saveHunts(); renderCompanion(); }));
+    const nuzToggle = document.getElementById('nuztoggle');
+    if (nuzToggle) nuzToggle.addEventListener('click', () => { const st = loadNuz(); st.on = !st.on; if (st.on && !st.startedAt) st.startedAt = Date.now(); saveNuz(); renderCompanion(); });
+    const nuzSync = document.getElementById('nuzsync');
+    if (nuzSync) nuzSync.addEventListener('click', () => {
+      const st = loadNuz(); const map = companion.mapSection ? companion.mapSection() : null; const area = map && map.name ? map.name : '';
+      companion.party().forEach((mon, i) => {
+        if (!st.entries.some((e) => e.slot === i && e.species === mon.species && e.status !== 'dead')) {
+          st.entries.push({ id: 'n' + Date.now().toString(36) + i, slot: i, species: mon.species, name: mon.name, level: mon.level, area, status: mon.hp <= 0 ? 'dead' : 'alive', at: Date.now() });
+        }
+      });
+      saveNuz(); renderCompanion();
+    });
+    document.querySelectorAll('#companion [data-nuz-toggle]').forEach(el => el.addEventListener('click', () => { const st = loadNuz(); const e = st.entries.find((x) => x.id === el.dataset.nuzToggle); if (e) { e.status = e.status === 'dead' ? 'alive' : 'dead'; saveNuz(); renderCompanion(); } }));
+    document.querySelectorAll('#companion [data-nuz-del]').forEach(el => el.addEventListener('click', () => { const st = loadNuz(); st.entries = st.entries.filter((x) => x.id !== el.dataset.nuzDel); saveNuz(); renderCompanion(); }));
+    const nuzReset = document.getElementById('nuzreset');
+    if (nuzReset) nuzReset.addEventListener('click', () => { const st = loadNuz(); st.entries = []; st.startedAt = Date.now(); saveNuz(); renderCompanion(); });
+    document.querySelectorAll('#companion [data-spoiler]').forEach(el => el.addEventListener('click', () => { setSpoilerHidden(el.dataset.spoiler === 'hide'); renderCompanion(); }));
+    const tipsToggle = document.getElementById('tipstoggle');
+    if (tipsToggle) tipsToggle.addEventListener('click', () => { const st = loadTips(); st.enabled = !st.enabled; saveTips(); if (!st.enabled) hideTipCard(); renderCompanion(); });
+    document.querySelectorAll('#companion [data-tip-try]').forEach(el => el.addEventListener('click', () => { const st = loadTips(); if (!st.enabled) { st.enabled = true; saveTips(); renderCompanion(); } setTimeout(() => showTipCard(el.dataset.tipTry), 0); }));
+    const tipShow = document.getElementById('tipshow');
+    if (tipShow) tipShow.addEventListener('click', () => { const st = loadTips(); const d = TIP_DEFS.find((x) => !st.used.includes(x.id) && !st.dismissed.includes(x.id)) || TIP_DEFS[0]; showTipCard(d.id); });
     translateDom(document.getElementById('companion'));
     drawRegionMap();
     wireRegionMap();
@@ -3316,7 +4357,12 @@ function renderCompanion() {
         e.stopPropagation();
         const i = Number(el.dataset.deposit);
         const p3 = companion.party()[i];
-        if (p3) finishItem(companion.depositToBox(i, p3.personality, boxSel));
+        if (p3) {
+          const r = companion.depositToBox(i, p3.personality, boxSel);
+          itemMsg = boxResultText(r); boxSelSlot = -1;
+          if (r.result === 'DEPOSITED') { boxAnim = 'swap'; setTimeout(() => { if (boxAnim === 'swap') { boxAnim = ''; if (selectedTab === 'BOXES') renderCompanion(); } }, 650); }
+          renderCompanion();
+        }
       });
     });
     document.querySelectorAll('#companion [data-withdraw]').forEach(el => {
@@ -3325,7 +4371,12 @@ function renderCompanion() {
         const slot = Number(el.dataset.withdraw);
         const b2 = companion.pcBoxes(boxSel);
         const m = b2 && b2.mons.find(x => x.slot === slot);
-        if (m) finishItem(companion.withdrawFromBox(boxSel, slot, m.personality));
+        if (m) {
+          const r = companion.withdrawFromBox(boxSel, slot, m.personality);
+          itemMsg = boxResultText(r); boxSelSlot = -1;
+          if (r.result === 'WITHDRAWN') { boxAnim = 'swap'; setTimeout(() => { if (boxAnim === 'swap') { boxAnim = ''; if (selectedTab === 'BOXES') renderCompanion(); } }, 650); }
+          renderCompanion();
+        }
       });
     });
     document.querySelectorAll('#companion [data-take]').forEach(el => {
@@ -3337,6 +4388,24 @@ function renderCompanion() {
         finishItem(companion.takeItemFromMon(slot, p2.personality));
       });
     });
+    document.querySelectorAll('#companion [data-give-item]').forEach(el => el.addEventListener('click', e => {
+      e.stopPropagation();
+      const slot = Number(el.dataset.giveItem);
+      partyGiveFor = partyGiveFor === slot ? -1 : slot;
+      itemMsg = '';
+      renderCompanion();
+    }));
+    document.querySelectorAll('#companion [data-give-id]').forEach(el => el.addEventListener('click', e => {
+      e.stopPropagation();
+      const slot = Number(el.dataset.giveSlot), id = Number(el.dataset.giveId);
+      const p3 = companion.party()[slot];
+      if (!p3 || !companion.giveItemToMon) return;
+      itemMsg = itemResultText(companion.giveItemToMon(id, slot, p3.personality));
+      partyGiveFor = -1;
+      renderCompanion();
+    }));
+    const giveCancel = document.getElementById('partygivecancel');
+    if (giveCancel) giveCancel.addEventListener('click', e => { e.stopPropagation(); partyGiveFor = -1; renderCompanion(); });
     const pickCancel = document.getElementById('itempickcancel');
     if (pickCancel) pickCancel.addEventListener('click', () => { itemPick = null; itemMsg = ''; renderCompanion(); });
     document.querySelectorAll('#companion .mon').forEach(el => {
@@ -3660,6 +4729,8 @@ function wakeAudio() {
 window.__keys = () => keys;
 window.__tap = (bit, ms) => tapKey(bit, ms);
 window.__state = { save: () => saveStateNow(), load: () => loadStateNow() };
+window.__states = { list: () => loadStateMeta(), saveSlot: saveStateSlot, loadSlot: loadStateSlot, rename: renameStateSlot, del: deleteStateSlot, exportSlot: exportStateSlot, importFile: importStateFile };
+window.__hunts = { list: () => loadHunts(), newHunt, observe: huntObserve, odds: huntOdds, setSeen: (v) => { huntBattleSeen = !!v; } };
 
 // M1: settings and the continue prompt
 document.getElementById('settingsbtn').addEventListener('click', openSettings);
@@ -3733,6 +4804,6 @@ window.addEventListener('load', layoutForScreen);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutForScreen());
 </script>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=34').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=35').catch(() => {});
 </script>
 </html>

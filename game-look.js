@@ -132,19 +132,43 @@ export function inSeasonWindow(theme, date) {
   return false;
 }
 
+// MY LOOK custom themes (Step 6): a theme file's own colours, worked out from `color` when the rest is left out
+let CUSTOM_THEMES = [];
+export function customThemeFromSpec(spec, id) {
+  const color = String(spec.color || '#3D6FE0').toUpperCase();
+  const hue = hueOfHex(color);
+  const derived = {
+    id, label: spec.name, zh: spec.name, hue, wash: spec.tint != null ? spec.tint : 0.5, value: color,
+    valueNight: spec.darkColor || hslHex(hue, 0.72, 0.68),
+    page: spec.page || hslHex(hue, 0.6, 0.955),
+    blobs: Array.isArray(spec.glows) && spec.glows.length ? spec.glows : [hslHex(hue, 0.7, 0.82), hslHex((hue + 40) % 360, 0.65, 0.86), hslHex((hue + 320) % 360, 0.65, 0.84)],
+    gameWash: spec.gameTint !== undefined ? spec.gameTint : hslHex(hue, 0.6, 0.9),
+    darkPage: !!spec.darkPage, custom: true,
+  };
+  if (spec.textColor) derived.text = spec.textColor;
+  if (spec.darkTextColor) derived.textNight = spec.darkTextColor;
+  if (spec.secondColor) derived.accentHue = hueOfHex(spec.secondColor);
+  return derived;
+}
+export function registerCustomThemes(specs) {
+  CUSTOM_THEMES = (Array.isArray(specs) ? specs : []).filter((s) => s && s.name && s.color).map((s, i) => customThemeFromSpec(s, 1000 + (Number(s.id) >= 1000 ? Number(s.id) - 1000 : i)));
+  return CUSTOM_THEMES.slice();
+}
+export function customThemes() { return CUSTOM_THEMES.slice(); }
+
 export function normalizeThemeId(id) {
   const n = Number(id);
-  return Number.isFinite(n) && n >= 8 && (APP_THEMES.some((t) => t.id === n) || SEASONAL_THEMES.some((t) => t.id === n)) ? n : DAISY_THEME_ID;
+  return Number.isFinite(n) && n >= 8 && (APP_THEMES.some((t) => t.id === n) || SEASONAL_THEMES.some((t) => t.id === n) || CUSTOM_THEMES.some((t) => t.id === n)) ? n : DAISY_THEME_ID;
 }
 
 export function themeById(id) {
   const n = normalizeThemeId(id);
-  return (APP_THEMES.concat(SEASONAL_THEMES)).find((t) => t.id === n) || APP_THEMES[0];
+  return (APP_THEMES.concat(SEASONAL_THEMES, CUSTOM_THEMES)).find((t) => t.id === n) || APP_THEMES[0];
 }
 
-/** Every theme the picker offers on [date]: the always-there ones, then the seasonal ones in their window. */
+/** Every theme the picker offers on [date]: the always-there ones, then the seasonal ones in their window, then MY LOOK themes. */
 export function availableThemes(date) {
-  return APP_THEMES.concat(SEASONAL_THEMES.filter((t) => inSeasonWindow(t, date)));
+  return APP_THEMES.concat(SEASONAL_THEMES.filter((t) => inSeasonWindow(t, date)), CUSTOM_THEMES);
 }
 
 /** The theme to wear for a stored id on [date]: a limited one past its window goes back to `before` or POKéDAISY. */
