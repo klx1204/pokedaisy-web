@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="./entry.css">
 <link rel="stylesheet" href="./game-look.css">
 <link rel="stylesheet" href="./companion-app.css">
+<link rel="stylesheet" href="./settings-look.css">
 <style>
   :root { color-scheme: dark; }
   html, body { height: 100%; margin: 0; background: #0b0d12; color: #dfe3ea;
@@ -475,23 +476,24 @@
 </div></div>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.json">
-<script src="shared-js-stdlib.js?v=35"></script>
-<script src="shared-js.js?v=35"></script>
-<script src="pk_web.js?v=35"></script>
+<script src="shared-js-stdlib.js?v=36"></script>
+<script src="shared-js.js?v=36"></script>
+<script src="pk_web.js?v=36"></script>
 <script type="module">
-import { makeCompanion, profileForRom, PROFILES, decodeG3 } from './companion.js?v=35';
-import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=35';
-import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=35';
-import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=35';
-import { language, setLanguage, t, translateDom } from './i18n.js?v=35';
-import { checkRom, GAME_NAMES } from './romcheck.js?v=35';
-import { readDeltaskin, SKIN_BITS } from './skins.js?v=35';
-import { putSkin, listSkins, getSkin } from './skinstore.js?v=35';
-import { computeLayout } from './layout.js?v=35';
-import { injectAppIcons, appIcon } from './app-icons.js?v=35';
-import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=35';
-import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=35';
-import { computeLook, lookDataset, applyLookVars, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor } from './game-look.js?v=35';
+import { makeCompanion, profileForRom, PROFILES, decodeG3 } from './companion.js?v=36';
+import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=36';
+import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=36';
+import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=36';
+import { language, setLanguage, t, translateDom } from './i18n.js?v=36';
+import { checkRom, GAME_NAMES } from './romcheck.js?v=36';
+import { readDeltaskin, SKIN_BITS } from './skins.js?v=36';
+import { putSkin, listSkins, getSkin } from './skinstore.js?v=36';
+import { computeLayout } from './layout.js?v=36';
+import { injectAppIcons, appIcon } from './app-icons.js?v=36';
+import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=36';
+import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=36';
+import { computeLook, lookDataset, applyLookVars, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor, registerCustomThemes, customThemes } from './game-look.js?v=36';
+import { LOOK_LIMITS, parseThemeJson, nextCustomThemeId, pictureToDataUrl, sniffFont, bytesToBase64, base64ToBytes } from './look.js?v=36';
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
 const hud = document.getElementById('hud');
@@ -526,13 +528,13 @@ setLanguage(getSetting('language'));
 
 const KEY = { A: 1, B: 2, SELECT: 4, START: 8, RIGHT: 16, LEFT: 32, UP: 64, DOWN: 128, R: 256, L: 512 };
 
-const WEB_VERSION = 'v35';
+const WEB_VERSION = 'v36';
 
 // Step 3 (v1.7.2-beta.3): every kernel call goes through the CoreAdapter (`core`, web/core-adapter.js).
 // The raw wasm module stays on `M` and window.Module for the existing headless probes; GB / GBA / GBC use
 // the bundled mGBA adapter, while NDS / 3DS are reserved adapter slots (CoreAdapters.forKind) that are
 // recognised at the entry and never booted here.
-createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=35' }).then(m => {
+createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=36' }).then(m => {
   M = m; core = CoreAdapters.mgba(m); window.Module = m; window.__core = core;
   status.textContent = t('就绪，选 ROM');
 });
@@ -945,27 +947,100 @@ function effectiveThemeId(id, before, date = new Date()) {
   return themeToWear(stored, prev, date).id;
 }
 
+// Step 6: the Settings centre (group tabs, display sub-page, search, per-game scope), MY LOOK and the CUSTOMIZE wizard.
+let settingsGroup = 'LOOK', settingsSubpage = '', settingsQuery = '', mylookMsg = '', mylookMsgOk = true, customFontFace = null;
+const MYLOOK_BG_KEYS = { app: 'pd-look-bg-app', comp: 'pd-look-bg-comp' };
+const CUSTOM_THEMES_KEY = 'pd-custom-themes', CUSTOM_FONT_KEY = 'pd-look-font';
+function storedCustomThemes() { try { const v = JSON.parse(localStorage.getItem(CUSTOM_THEMES_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function storedLookPicture(slot) { try { const v = localStorage.getItem(MYLOOK_BG_KEYS[slot] || ''); return v && /^data:image\//.test(v) ? v : ''; } catch (e) { return ''; } }
+
+function mylookErrorText(err) {
+  const code = String((err && err.message) || err || '');
+  const map = {
+    no_file: t('没有选择文件'), too_large: t('图片不能超过 6 MB'), not_image: t('这不是支持的图片（PNG / JPEG / WebP / GIF）'), bad_image: t('图片无法读取'),
+    too_big_after_resize: t('图片缩小后仍然太大'), quota: t('浏览器存储空间不足'),
+    invalid_json: t('不是有效的 JSON 文件'), invalid_theme: t('不是有效的主题文件'), name_required: t('主题文件缺少 name'), name_too_long: t('主题名称最多 20 个字符'),
+    color_required: t('主题文件缺少 #RRGGBB 的 color'), bad_color: t('颜色需要写成 #RRGGBB'), bad_tint: t('tint 需要在 0 到 1 之间'), bad_glows: t('glows 需要 2 到 5 个 #RRGGBB 颜色'),
+    theme_too_large: t('主题文件太大'), duplicate_theme: t('已经有同名的主题'), font_too_large: t('字体文件不能超过 1 MB'), not_font: t('这不是支持的字体文件（TTF / OTF）'), bad_font: t('字体无法加载'),
+  };
+  return map[code] || t('文件无法读取');
+}
+
+async function ensureCustomFontLoaded() {
+  if (customFontFace) return true;
+  let b64 = '';
+  try { b64 = localStorage.getItem(CUSTOM_FONT_KEY) || ''; } catch (e) {}
+  if (!b64) return false;
+  try {
+    const bytes = base64ToBytes(b64);
+    if (!sniffFont(bytes)) return false;
+    const face = new FontFace(LOOK_LIMITS.fontName, bytes.buffer.slice(0));
+    await face.load();
+    document.fonts.add(face);
+    customFontFace = face;
+    return true;
+  } catch (e) { return false; }
+}
+
+/** MY LOOK extras over the look tokens: the two pictures and a custom font. Called at the end of applyLook(). */
+function applyMyLookExtras() {
+  try {
+    for (const slot of ['app', 'comp']) {
+      const url = storedLookPicture(slot);
+      const prop = slot === 'app' ? '--pd-look-bg-app' : '--pd-look-bg-comp';
+      if (url) { document.documentElement.style.setProperty(prop, 'url("' + url + '")'); document.body.classList.add('has-look-' + slot + '-bg'); }
+      else { document.documentElement.style.removeProperty(prop); document.body.classList.remove('has-look-' + slot + '-bg'); }
+    }
+    const wantFont = getSetting('customFont') === 'on' && !!customFontFace;
+    document.body.classList.toggle('has-look-custom-font', wantFont);
+  } catch (e) {}
+}
+
+function mylookHtml() {
+  const appBg = storedLookPicture('app'), compBg = storedLookPicture('comp');
+  const themes = storedCustomThemes();
+  const fontStored = (() => { try { return !!localStorage.getItem(CUSTOM_FONT_KEY); } catch (e) { return false; } })();
+  const fontOn = getSetting('customFont') === 'on' && fontStored;
+  let h = '<div class="mylook-wrap"><div class="mylook-head">' + appIcon('px-star') + '<span>' + esc(t('我的外观')) + '</span></div>';
+  if (mylookMsg) h += '<div class="mylook-msg' + (mylookMsgOk ? ' ok' : '') + '">' + esc(mylookMsg) + '</div>';
+  h += '<div class="mylook-card"><div class="mylook-card-title">' + appIcon('ti-map') + '<span>' + esc(t('背景图片')) + '</span></div><div class="mylook-desc">' + esc(t('为自己的外观换一张背景：应用封面 / 设置窗口和伴侣。图片只保存在这台设备上。')) + '</div>'
+    + '<div class="mylook-pics">'
+    + '<div class="mylook-pic"><div class="mylook-thumb' + (appBg ? ' has' : '') + '">' + (appBg ? '<img id="mylook-thumb-app" src="' + appBg + '" alt="">' : appIcon('ti-home')) + '</div><b>' + esc(t('应用背景')) + '</b><div class="mylook-btns"><button type="button" class="mylook-btn" data-lookpic="app">' + esc(t(appBg ? '更换图片' : '选择图片')) + '</button>' + (appBg ? '<button type="button" class="mylook-btn danger" data-lookpic-clear="app">' + esc(t('移除')) + '</button>' : '') + '</div></div>'
+    + '<div class="mylook-pic"><div class="mylook-thumb' + (compBg ? ' has' : '') + '">' + (compBg ? '<img id="mylook-thumb-comp" src="' + compBg + '" alt="">' : appIcon('ti-party')) + '</div><b>' + esc(t('伴侣背景')) + '</b><div class="mylook-btns"><button type="button" class="mylook-btn" data-lookpic="comp">' + esc(t(compBg ? '更换图片' : '选择图片')) + '</button>' + (compBg ? '<button type="button" class="mylook-btn danger" data-lookpic-clear="comp">' + esc(t('移除')) + '</button>' : '') + '</div></div>'
+    + '</div><input type="file" id="mylook-pic-app" class="mylook-file" accept="image/png,image/jpeg,image/webp,image/gif" tabindex="-1" aria-hidden="true"><input type="file" id="mylook-pic-comp" class="mylook-file" accept="image/png,image/jpeg,image/webp,image/gif" tabindex="-1" aria-hidden="true"></div>';
+  h += '<div class="mylook-card"><div class="mylook-card-title">' + appIcon('ti-sparkles') + '<span>' + esc(t('自定义主题')) + '</span></div><div class="mylook-desc">' + esc(t('添加一个主题 JSON 文件（至少要有 name 和 #RRGGBB 的 color），会立刻穿上并加入主题列表。')) + '</div>';
+  if (themes.length) h += '<div class="cthemes">' + themes.map((x) => '<div class="ctheme-row"><span class="ctheme-dot" style="background:' + esc(x.color) + '"></span><b>' + esc(x.name) + '</b><em>' + esc(x.color) + '</em><button type="button" class="ctheme-del" data-deltheme="' + Number(x.id) + '" aria-label="' + esc(t('删除主题')) + '">' + appIcon('px-close') + '</button></div>').join('') + '</div>';
+  h += '<div class="mylook-btns"><button type="button" class="mylook-btn" id="mylook-addtheme">' + appIcon('px-star') + '<span>' + esc(t('添加主题')) + '</span></button></div><input type="file" id="mylook-themefile" class="mylook-file" accept=".json,application/json" tabindex="-1" aria-hidden="true"></div>';
+  h += '<div class="mylook-card"><div class="mylook-card-title">' + appIcon('px-bulb') + '<span>' + esc(t('自定义字体')) + '</span></div><div class="mylook-desc">' + esc(fontStored ? t('已保存字体文件，开启后用于整个应用与伴侣。') : t('添加一个 TTF / OTF 字体文件（1 MB 以内），开启后用于整个应用与伴侣。')) + '</div>'
+    + '<div class="mylook-btns"><button type="button" class="mylook-btn" id="mylook-addfont">' + appIcon('px-bulb') + '<span>' + esc(t(fontStored ? '更换字体' : '添加字体')) + '</span></button>' + (fontStored ? '<button type="button" class="mylook-btn ' + (fontOn ? 'primary' : '') + '" id="mylook-togglefont">' + esc(t(fontOn ? '已启用（点击停用）' : '启用')) + '</button><button type="button" class="mylook-btn danger" id="mylook-clearfont">' + esc(t('移除字体')) + '</button>' : '') + '</div>'
+    + '<input type="file" id="mylook-fontfile" class="mylook-file" accept=".ttf,.otf,font/ttf,font/otf" tabindex="-1" aria-hidden="true"></div></div>';
+  return h;
+}
+
 function renderSettings() {
   const body = document.getElementById('settingsbody');
   if (!body) return;
   const crc = currentCrc();
   const target = body.dataset.target === 'game' && crc ? 'game' : 'global';
-  const val = (key) => target === 'game' ? getSetting(key, crc) : getSetting(key);
+  const val = (key) => {
+    if (key === 'battleStyle') { const v = target === 'game' ? getSetting(key, crc) : getSetting(key); return v || battleStyle || 'gen4'; }
+    return target === 'game' ? getSetting(key, crc) : getSetting(key);
+  };
   const O = (label, value) => ({ label: label, value: value });
   const themeNow = new Date();
   const selectedThemeId = effectiveThemeId(val('appTheme'), val('themeBeforeSeasonal'), themeNow);
   const themeChoices = availableThemes(themeNow).slice();
-  if (!themeChoices.some(th => th.id === selectedThemeId)) themeChoices.push(themeById(selectedThemeId));
-  const themeOpts = themeChoices.map(th => O(themeLabel(th, language()), String(th.id)));
-  const pickRow = (label, key, options) => {
+  if (!themeChoices.some((th) => th.id === selectedThemeId)) themeChoices.push(themeById(selectedThemeId));
+  const themeOpts = themeChoices.map((th) => O(themeLabel(th, language()), String(th.id)));
+  const pickRow = (label, key, options, extra = '') => {
     const raw = key === '__target' ? target : key === 'appTheme' ? selectedThemeId : val(key);
-    const cur = options.find(x => String(x.value) === String(raw)) || options[0];
+    const cur = options.find((x) => String(x.value) === String(raw)) || options[0];
     const isTarget = key === '__target';
-    const optsHtml = options.map(x => '<option value="' + esc(x.value) + '"' + (String(raw) === String(x.value) ? ' selected' : '') + '>' + esc(x.label) + '</option>').join('');
+    const optsHtml = options.map((x) => '<option value="' + esc(x.value) + '"' + (String(raw) === String(x.value) ? ' selected' : '') + '>' + esc(x.label) + '</option>').join('');
     const sel = isTarget
       ? '<select id="settarget" class="ui-native" tabindex="-1" aria-hidden="true">' + optsHtml + '</select>'
       : '<select class="ui-native" data-set="' + key + '" tabindex="-1" aria-hidden="true">' + optsHtml + '</select>';
-    return '<div class="ui-row setpick" data-pick="' + (isTarget ? 'target' : key) + '" role="button" tabindex="0" aria-haspopup="listbox">'
+    return '<div class="ui-row setpick' + (extra ? ' ' + extra : '') + '" data-pick="' + (isTarget ? 'target' : key) + '" role="button" tabindex="0" aria-haspopup="listbox">'
       + '<span class="ui-label">' + label + '</span>'
       + '<span class="ui-value">' + esc(cur ? cur.label : String(raw)) + '</span>'
       + '<span class="ui-chev">' + appIcon('px-chevronRight') + '</span>' + sel + '</div>';
@@ -973,68 +1048,231 @@ function renderSettings() {
   const switchRow = (label, key) => {
     const on = val(key) === true || String(val(key)) === 'true';
     return '<div class="ui-row setswitch"><span class="ui-label">' + label + '</span>'
-      + '<button type="button" class="ui-switch" role="switch" aria-checked="' + on + '" aria-label="' + esc(label.replace(/<[^>]*>/g, '')) + '" data-flip="' + key + '"></button>'
+      + '<button type="button" class="ui-switch" role="switch" aria-checked="' + on + '" aria-label="' + esc(String(label).replace(/<[^>]*>/g, '')) + '" data-flip="' + key + '"></button>'
       + '<select class="ui-native" data-set="' + key + '" tabindex="-1" aria-hidden="true">'
       + '<option value="true"' + (on ? ' selected' : '') + '>' + esc(t('开')) + '</option>'
       + '<option value="false"' + (!on ? ' selected' : '') + '>' + esc(t('关')) + '</option></select></div>';
   };
   const sec = (title) => '<div class="ui-section-title"><span>' + title + '</span></div>';
+  const actionRow = (id, icon, label, value, attr = '') => '<div class="ui-row setaction settings-page-row" id="' + id + '" role="button" tabindex="0" ' + attr + '>'
+    + '<span class="ui-label">' + appIcon(icon) + ' ' + label + '</span>' + (value ? '<span class="ui-value">' + value + '</span>' : '') + '<span class="ui-chev">' + appIcon('px-chevronRight') + '</span></div>';
   const targetOpts = [O(t('全局'), 'global')];
   if (crc) targetOpts.push(O(t('当前游戏'), 'game'));
+  const GNAMES = language() === 'en' ? { LOOK: 'Look', SCREEN: 'Screen', GAMEPLAY: 'Play', CONTROLS: 'Controls', SAVES: 'Saves', APP: 'App' } : { LOOK: '外观', SCREEN: '画面', GAMEPLAY: '游玩', CONTROLS: '操作', SAVES: '存档', APP: '应用' };
 
-  let h = '<div class="ui-group">' + pickRow(t('每游戏设置'), '__target', targetOpts) + '</div>';
-  h += '<div class="ui-group">' + sec(t('界面'))
-    + pickRow(t('语言'), 'language', [O(t('中文'), 'zh'), O(t('English'), 'en')])
-    + pickRow(t('深色模式'), 'theme', [O(t('深色'), 'dark'), O(t('浅色'), 'light')])
-    + pickRow(t('视图'), 'view', [O('MODERN', 'modern'), O('RETRO', 'retro')])
-    + pickRow(t('主题'), 'appTheme', themeOpts)
-    + pickRow(t('游戏内外观'), 'gameLook', [O(t('游戏色彩'), 'game'), O(t('跟随主题'), 'theme')])
-    + pickRow(t('场地 HUD'), 'fieldHud', [O(t('开'), 'on'), O(t('关'), 'off')])
-    + pickRow(t('状态栏'), 'statusBar', [O(t('开'), 'on'), O(t('关'), 'off')])
-    + pickRow(t('字体'), 'font', [O(t('等宽'), 'mono'), O(t('像素'), 'pixel'), O(t('系统'), 'system')])
-    + pickRow(t('字号'), 'size', [O(t('小'), 'small'), O(t('标准'), 'normal'), O(t('大'), 'large')])
-    + pickRow(t('滤镜'), 'filter', [O(t('无'), 'none'), O(t('扫描线'), 'scanlines'), O('LCD', 'lcd'), O('CRT', 'crt')])
-    + pickRow(t('GBA 颜色'), 'colors', [O(t('关'), 'off'), O(t('开'), 'on')])
-    + pickRow(t('平滑'), 'smoothing', [O(t('像素化'), 'pixel'), O(t('平滑'), 'smooth')])
-    + pickRow(t('画框'), 'frame', [O(t('关'), 'off'), O(t('开'), 'on')])
-    + '</div>';
-  h += '<div class="ui-group">' + sec(t('皮肤'))
-    + pickRow(t('控制器皮肤'), 'skin', [O(t('无'), '')].concat(skinList.map(k => O(k.name, k.id))))
-    + '<div class="ui-row setfile"><span class="ui-label">' + t('控制器皮肤文件') + '</span><button type="button" class="ui-btn small" id="skinpick">' + t('选择文件') + '</button><input type="file" id="skinfile" accept=".deltaskin,.zip" class="ui-native" tabindex="-1" aria-hidden="true"></div>'
-    + (skinMsg ? '<div class="ui-note warn">' + esc(skinMsg) + '</div>' : '')
-    + '</div>';
-  h += '<div class="ui-group">' + sec(t('显示'))
-    + pickRow(t('画面'), 'aspect', [O(t('原始'), 'original'), O(t('拉伸填满'), 'stretch'), O(t('扩展'), 'expand')])
-    + '</div>';
-  h += '<div class="ui-group">' + sec(t('操作'))
-    + pickRow(t('速度'), 'speed', [O('0.5x', '0.5'), O('1x', '1'), O('2x', '2'), O('4x', '4')])
-    + pickRow(t('触屏手柄'), 'pad', [O(t('自动'), 'auto'), O(t('开'), 'on'), O(t('关'), 'off')])
-    + '</div>';
-  h += '<div class="ui-group">' + sec(t('存档库'))
-    + '<div class="ui-row setaction" id="opensavelib" role="button" tabindex="0" aria-haspopup="dialog">'
-    + '<span class="ui-label">' + t('管理存档') + '</span>'
-    + '<span class="ui-value">' + t('导入 / 导出') + '</span>'
-    + '<span class="ui-chev">' + appIcon('px-chevronRight') + '</span></div>'
-    + switchRow(t('自动备份'), 'autoBackup')
-    + pickRow(t('备份份数'), 'backups', [O('3', '3'), O('5', '5'), O('10', '10')])
-    + switchRow(t('继续上次'), 'continueLast')
-    + '</div>';
-  h += '<div class="ui-note">' + t('设置会保存到本机。') + '</div>';
+  const filterNow = val('filter') || 'none';
+  const filterLabels = { none: t('无'), scanlines: t('扫描线'), lcd: 'LCD', crt: 'CRT' };
+  const groups = [
+    { id: 'LOOK', icon: 'ti-sparkles', html: sec(GNAMES.LOOK)
+      + pickRow(t('视图'), 'view', [O('MODERN', 'modern'), O('RETRO', 'retro')])
+      + pickRow(t('主题'), 'appTheme', themeOpts)
+      + pickRow(t('游戏内外观'), 'gameLook', [O(t('游戏色彩'), 'game'), O(t('跟随主题'), 'theme')])
+      + pickRow(t('深色模式'), 'theme', [O(t('深色'), 'dark'), O(t('浅色'), 'light')])
+      + pickRow(t('字体'), 'font', [O(t('等宽'), 'mono'), O(t('像素'), 'pixel'), O(t('系统'), 'system')])
+      + pickRow(t('字号'), 'size', [O(t('小'), 'small'), O(t('标准'), 'normal'), O(t('大'), 'large')])
+      + pickRow(t('自定义字体'), 'customFont', [O(t('关'), 'off'), O(t('开'), 'on')])
+      + mylookHtml() },
+    { id: 'SCREEN', icon: 'px-expand', html: sec(GNAMES.SCREEN)
+      + '<div data-screen-main><div>'
+      + pickRow(t('画面'), 'aspect', [O(t('原始'), 'original'), O(t('拉伸填满'), 'stretch'), O(t('扩展'), 'expand')])
+      + pickRow(t('场地 HUD'), 'fieldHud', [O(t('开'), 'on'), O(t('关'), 'off')])
+      + pickRow(t('状态栏'), 'statusBar', [O(t('开'), 'on'), O(t('关'), 'off')])
+      + actionRow('displayopts', 'px-expand', t('显示选项'), esc(filterLabels[filterNow] || filterNow), 'data-subpage="display"')
+      + '</div></div>'
+      + '<div data-screen-display hidden><div class="settings-subpage-head"><button type="button" class="settings-back-btn" id="setsubback" aria-label="' + esc(t('返回')) + '">' + appIcon('px-chevronRight') + '<span>' + esc(t('返回')) + '</span></button><span>' + esc(t('显示选项')) + '</span></div>'
+      + pickRow(t('滤镜'), 'filter', [O(t('无'), 'none'), O(t('扫描线'), 'scanlines'), O('LCD', 'lcd'), O('CRT', 'crt')])
+      + pickRow(t('GBA 颜色'), 'colors', [O(t('关'), 'off'), O(t('开'), 'on')])
+      + pickRow(t('平滑'), 'smoothing', [O(t('像素化'), 'pixel'), O(t('平滑'), 'smooth')])
+      + pickRow(t('画框'), 'frame', [O(t('关'), 'off'), O(t('开'), 'on')])
+      + '</div>' },
+    { id: 'GAMEPLAY', icon: 'ti-battle', html: sec(GNAMES.GAMEPLAY)
+      + pickRow(t('速度'), 'speed', [O('0.5x', '0.5'), O('1x', '1'), O('2x', '2'), O('4x', '4')])
+      + pickRow(t('战斗风格'), 'battleStyle', [O('GEN 4', 'gen4'), O('GEN 5', 'gen5')]) },
+    { id: 'CONTROLS', icon: 'px-gear', html: sec(GNAMES.CONTROLS)
+      + pickRow(t('触屏手柄'), 'pad', [O(t('自动'), 'auto'), O(t('开'), 'on'), O(t('关'), 'off')])
+      + pickRow(t('控制器皮肤'), 'skin', [O(t('无'), '')].concat(skinList.map((k) => O(k.name, k.id))))
+      + '<div class="ui-row setfile"><span class="ui-label">' + t('控制器皮肤文件') + '</span><button type="button" class="ui-btn small" id="skinpick">' + t('选择文件') + '</button><input type="file" id="skinfile" class="ui-native" accept=".deltaskin,.zip" tabindex="-1" aria-hidden="true">'
+      + (skinMsg ? '<div class="ui-note warn">' + esc(skinMsg) + '</div>' : '') + '</div>' },
+    { id: 'SAVES', icon: 'ti-states', html: sec(GNAMES.SAVES)
+      + actionRow('opensavelib', 'ti-states', t('管理存档'), t('导入 / 导出'))
+      + switchRow(t('自动备份'), 'autoBackup')
+      + pickRow(t('备份份数'), 'backups', [O('3', '3'), O('5', '5'), O('10', '10')])
+      + switchRow(t('继续上次'), 'continueLast') },
+    { id: 'APP', icon: 'px-bulb', html: sec(GNAMES.APP)
+      + pickRow(t('每游戏设置'), '__target', targetOpts)
+      + '<div class="settings-scope-note' + (target === 'game' ? ' on' : '') + '">' + esc(t(target === 'game' ? '正在编辑当前游戏的独立设置；没有单独设置的项目仍沿用全局。' : '正在编辑全局设置；切换到「当前游戏」可以只为这款游戏保存不同的选择。')) + '</div>'
+      + (crc ? actionRow('resetgamesettings', 'px-rotate', t('清除当前游戏设置'), '') : '')
+      + pickRow(t('语言'), 'language', [O(t('中文'), 'zh'), O('English', 'en')])
+      + '<div class="ui-note">' + t('设置会保存到本机。') + '</div>' },
+  ];
+  let h = '<div class="settings-top"><div class="settings-searchrow"><label class="settings-search">' + appIcon('px-search') + '<input id="setsearch" type="search" autocomplete="off" placeholder="' + esc(t('搜索设置')) + '" value="' + esc(settingsQuery) + '"></label>'
+    + '<button type="button" class="settings-customize" id="customizebtn">' + appIcon('px-star') + '<span>' + esc(t('自定义外观')) + '</span></button></div>'
+    + '<div class="settings-tabs">' + groups.map((g) => '<button type="button" class="set-tab' + (g.id === settingsGroup ? ' on' : '') + '" data-setgroup="' + g.id + '">' + appIcon(g.icon) + '<span>' + esc(GNAMES[g.id]) + '</span></button>').join('') + '</div></div>';
+  h += '<div class="settings-scroll">';
+  h += '<div class="settings-empty" hidden>' + appIcon('px-search') + '<span>' + esc(t('没有找到匹配的设置')) + '</span></div>';
+  for (const g of groups) h += '<div class="ui-group" data-group="' + g.id + '"' + (g.id === settingsGroup ? '' : ' hidden') + '>' + g.html + '</div>';
+  h += '</div>';
   body.dataset.target = target;
   body.innerHTML = h;
   translateDom(body);
   const sheet = body.closest('.ui-sheet');
+  const scrollEl = body.querySelector('.settings-scroll');
   const rerender = () => {
-    const top = sheet ? sheet.scrollTop : 0;
+    const top = scrollEl ? scrollEl.scrollTop : 0;
     renderSettings();
-    if (sheet) sheet.scrollTop = top;
+    const ns = body.querySelector('.settings-scroll');
+    if (ns) ns.scrollTop = top;
   };
+  // search across every group's rows (hidden rows stay in the DOM: the native selects still serve older probes)
+  const applySearch = () => {
+    const q = settingsQuery.trim().toLowerCase();
+    const empty = body.querySelector('.settings-empty');
+    let hits = 0;
+    body.querySelectorAll('.ui-group').forEach((g) => {
+      const id = g.dataset.group;
+      const main = g.querySelector('[data-screen-main]'), disp = g.querySelector('[data-screen-display]');
+      if (main && disp) {
+        const onDisplay = settingsSubpage === 'display';
+        main.hidden = q ? false : onDisplay;
+        disp.hidden = q ? false : !onDisplay;
+      }
+      let ghits = 0;
+      g.querySelectorAll('.ui-row').forEach((r) => {
+        const show = !q || (r.textContent || '').toLowerCase().includes(q);
+        r.hidden = q ? !show : false;
+        if (show) ghits++;
+      });
+      g.hidden = q ? ghits === 0 : id !== settingsGroup;
+      g.classList.toggle('searching', !!q);
+      if (q) hits += ghits;
+    });
+    if (empty) empty.hidden = !(q && hits === 0);
+    body.querySelectorAll('.set-tab').forEach((t) => t.classList.toggle('on', !q && t.dataset.setgroup === settingsGroup));
+  };
+  applySearch();
+  // group tabs
+  body.querySelectorAll('.set-tab[data-setgroup]').forEach((el) => el.addEventListener('click', () => {
+    settingsGroup = el.dataset.setgroup; settingsSubpage = ''; settingsQuery = '';
+    const si = document.getElementById('setsearch'); if (si) si.value = '';
+    renderSettings();
+  }));
+  // search input (no re-render while typing: the caret stays)
+  const searchEl = document.getElementById('setsearch');
+  if (searchEl) {
+    searchEl.addEventListener('input', () => { settingsQuery = searchEl.value; applySearch(); });
+    searchEl.addEventListener('keydown', (e) => { if (e.key === 'Escape') { settingsQuery = ''; searchEl.value = ''; applySearch(); } });
+  }
+  // display sub-page
+  const dispRow = body.querySelector('[data-subpage="display"]');
+  if (dispRow) dispRow.addEventListener('click', () => { settingsGroup = 'SCREEN'; settingsSubpage = 'display'; settingsQuery = ''; renderSettings(); });
+  const subBack = document.getElementById('setsubback');
+  if (subBack) subBack.addEventListener('click', () => { settingsSubpage = ''; renderSettings(); });
+  // CUSTOMIZE wizard
+  const customizeBtn = document.getElementById('customizebtn');
+  if (customizeBtn) customizeBtn.addEventListener('click', () => openWizard());
+  // MY LOOK: picture inputs / buttons
+  for (const slot of ['app', 'comp']) {
+    const fi = document.getElementById('mylook-pic-' + slot);
+    if (fi) fi.addEventListener('change', async () => {
+      const f = fi.files && fi.files[0]; if (!f) return;
+      mylookMsg = t('正在处理图片…'); mylookMsgOk = true; rerender();
+      try {
+        const r = await pictureToDataUrl(f, { maxDataLength: 1400000 });
+        if (!r.ok) throw new Error(r.error);
+        try { localStorage.setItem(MYLOOK_BG_KEYS[slot], r.dataUrl); } catch (e) { throw new Error('quota'); }
+        mylookMsg = t(slot === 'app' ? '已设置应用背景' : '已设置伴侣背景') + '（' + r.width + '×' + r.height + '）'; mylookMsgOk = true;
+        applyLook();
+      } catch (err) { mylookMsg = mylookErrorText(err); mylookMsgOk = false; }
+      try { fi.value = ''; } catch (e) {}
+      rerender();
+    });
+  }
+  body.querySelectorAll('[data-lookpic]').forEach((btn) => btn.addEventListener('click', () => { const fi = document.getElementById('mylook-pic-' + btn.dataset.lookpic); if (fi) fi.click(); }));
+  body.querySelectorAll('[data-lookpic-clear]').forEach((btn) => btn.addEventListener('click', () => {
+    const slot = btn.dataset.lookpicClear;
+    try { localStorage.removeItem(MYLOOK_BG_KEYS[slot]); } catch (e) {}
+    mylookMsg = t(slot === 'app' ? '已移除应用背景' : '已移除伴侣背景'); mylookMsgOk = true;
+    applyLook(); rerender();
+  }));
+  // MY LOOK: custom themes
+  const addTheme = document.getElementById('mylook-addtheme');
+  if (addTheme) addTheme.addEventListener('click', () => { const fi = document.getElementById('mylook-themefile'); if (fi) fi.click(); });
+  const themeFile = document.getElementById('mylook-themefile');
+  if (themeFile) themeFile.addEventListener('change', async () => {
+    const f = themeFile.files && themeFile.files[0]; if (!f) return;
+    try {
+      if (f.size > LOOK_LIMITS.themeBytes) throw new Error('theme_too_large');
+      const parsed = parseThemeJson(await f.text());
+      if (!parsed.ok) throw new Error(parsed.error);
+      const list = storedCustomThemes();
+      if (list.some((x) => String(x.name).toLowerCase() === parsed.theme.name.toLowerCase())) throw new Error('duplicate_theme');
+      const id = nextCustomThemeId(list);
+      const rec = Object.assign({}, parsed.theme, { id });
+      list.push(rec);
+      try { localStorage.setItem(CUSTOM_THEMES_KEY, JSON.stringify(list)); } catch (e) { throw new Error('quota'); }
+      registerCustomThemes(list);
+      const curTarget = target;
+      if (curTarget === 'game' && crc) setSetting('appTheme', String(id), crc); else setSetting('appTheme', String(id));
+      mylookMsg = t('已添加并穿上主题') + ' ' + rec.name; mylookMsgOk = true;
+      applyLook();
+    } catch (err) { mylookMsg = mylookErrorText(err); mylookMsgOk = false; }
+    try { themeFile.value = ''; } catch (e) {}
+    rerender();
+  });
+  body.querySelectorAll('.ctheme-del[data-deltheme]').forEach((btn) => btn.addEventListener('click', () => {
+    const id = Number(btn.dataset.deltheme);
+    const list = storedCustomThemes().filter((x) => Number(x.id) !== id);
+    try { localStorage.setItem(CUSTOM_THEMES_KEY, JSON.stringify(list)); } catch (e) {}
+    registerCustomThemes(list);
+    const curId = Number(effectiveThemeId(val('appTheme'), val('themeBeforeSeasonal'), new Date()));
+    if (curId === id) { if (target === 'game' && crc) setSetting('appTheme', String(DAISY_THEME_ID), crc); else setSetting('appTheme', String(DAISY_THEME_ID)); }
+    mylookMsg = t('已删除主题'); mylookMsgOk = true;
+    applyLook(); rerender();
+  }));
+  // MY LOOK: custom font
+  const addFont = document.getElementById('mylook-addfont');
+  if (addFont) addFont.addEventListener('click', () => { const fi = document.getElementById('mylook-fontfile'); if (fi) fi.click(); });
+  const fontFile = document.getElementById('mylook-fontfile');
+  if (fontFile) fontFile.addEventListener('change', async () => {
+    const f = fontFile.files && fontFile.files[0]; if (!f) return;
+    try {
+      if (f.size > LOOK_LIMITS.fontBytes) throw new Error('font_too_large');
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      if (!sniffFont(bytes)) throw new Error('not_font');
+      let face;
+      try { face = new FontFace(LOOK_LIMITS.fontName, bytes.buffer.slice(0)); await face.load(); } catch (e) { throw new Error('bad_font'); }
+      document.fonts.add(face); customFontFace = face;
+      try { localStorage.setItem(CUSTOM_FONT_KEY, bytesToBase64(bytes)); } catch (e) { throw new Error('quota'); }
+      setSetting('customFont', 'on');
+      mylookMsg = t('已添加字体并启用') + ' ' + String(f.name || '').slice(0, 40); mylookMsgOk = true;
+      applyLook();
+    } catch (err) { mylookMsg = mylookErrorText(err); mylookMsgOk = false; }
+    try { fontFile.value = ''; } catch (e) {}
+    rerender();
+  });
+  const toggleFont = document.getElementById('mylook-togglefont');
+  if (toggleFont) toggleFont.addEventListener('click', async () => {
+    const want = getSetting('customFont') !== 'on';
+    if (want) await ensureCustomFontLoaded();
+    setSetting('customFont', want ? 'on' : 'off');
+    mylookMsg = t(want ? '已启用自定义字体' : '已停用自定义字体'); mylookMsgOk = true;
+    applyLook(); rerender();
+  });
+  const clearFont = document.getElementById('mylook-clearfont');
+  if (clearFont) clearFont.addEventListener('click', () => {
+    try { localStorage.removeItem(CUSTOM_FONT_KEY); } catch (e) {}
+    if (customFontFace) { try { document.fonts.delete(customFontFace); } catch (e) {} customFontFace = null; }
+    setSetting('customFont', 'off');
+    mylookMsg = t('已移除自定义字体'); mylookMsgOk = true;
+    applyLook(); rerender();
+  });
+  // existing handlers: skin picker, save library, target, pick rows, switches, native selects
   const skinPick = document.getElementById('skinpick');
   if (skinPick) skinPick.addEventListener('click', () => { const sf = document.getElementById('skinfile'); if (sf) sf.click(); });
   const skinFile = document.getElementById('skinfile');
   if (skinFile) skinFile.addEventListener('change', () => {
     const f = skinFile.files && skinFile.files[0];
-    if (f) importSkin(f).catch(e => { skinMsg = String(e.message || e); renderSettings(); });
+    if (f) importSkin(f).catch((e) => { skinMsg = String(e.message || e); renderSettings(); });
   });
   const targetSel = document.getElementById('settarget');
   if (targetSel) targetSel.addEventListener('change', () => {
@@ -1043,37 +1281,33 @@ function renderSettings() {
   });
   const openLibRow = document.getElementById('opensavelib');
   if (openLibRow) {
-    const goLib = () => {
-      const sm = document.getElementById('settingsmodal');
-      if (sm) sm.classList.remove('on');
-      openSaveLibrary();
-    };
+    const goLib = () => { const sm = document.getElementById('settingsmodal'); if (sm) sm.classList.remove('on'); openSaveLibrary(); };
     openLibRow.addEventListener('click', goLib);
     openLibRow.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goLib(); } });
   }
-  // Picker rows: the visible app row opens the option sheet; the hidden native select stays the data carrier
-  // (older scripts / deep links set it directly and its change handler below is the one path that saves a value).
-  body.querySelectorAll('.setpick').forEach(el => {
+  const resetGame = document.getElementById('resetgamesettings');
+  if (resetGame) resetGame.addEventListener('click', () => {
+    if (!crc) return;
+    clearGameSettings(crc); body.dataset.target = 'global';
+    if (typeof applyLook === 'function') applyLook();
+    renderSettings();
+  });
+  body.querySelectorAll('.setpick').forEach((el) => {
     const key = el.dataset.pick;
     const sel = el.querySelector('select');
     const open = () => {
       const label = el.querySelector('.ui-label').textContent.trim();
-      const options = Array.from(sel.options).map(o => ({ label: o.textContent, value: o.value }));
-      openPicker({
-        title: label,
-        options: options,
-        value: sel.value,
-        onPick: (nv) => {
-          if (String(sel.value) === String(nv)) return;
-          sel.value = String(nv);
-          sel.dispatchEvent(new Event('change', { bubbles: true }));
-        },
-      });
+      const options = Array.from(sel.options).map((o) => ({ label: o.textContent, value: o.value }));
+      openPicker({ title: label, options: options, value: sel.value, onPick: (nv) => {
+        if (String(sel.value) === String(nv)) return;
+        sel.value = String(nv);
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+      } });
     };
     el.addEventListener('click', (e) => { if (e.target === sel || (e.target.closest && e.target.closest('select'))) return; open(); });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
   });
-  body.querySelectorAll('.ui-switch[data-flip]').forEach(btn => {
+  body.querySelectorAll('.ui-switch[data-flip]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const key = btn.dataset.flip;
       const sel = body.querySelector('select[data-set="' + key + '"]');
@@ -1082,7 +1316,7 @@ function renderSettings() {
       sel.dispatchEvent(new Event('change', { bubbles: true }));
     });
   });
-  body.querySelectorAll('[data-set]').forEach(sel => sel.addEventListener('change', () => {
+  body.querySelectorAll('[data-set]').forEach((sel) => sel.addEventListener('change', () => {
     const key = sel.dataset.set;
     let value = sel.value;
     if (key === 'appTheme') {
@@ -1096,17 +1330,87 @@ function renderSettings() {
     if (key === 'backups') value = Number(value);
     if (key === 'autoBackup' || key === 'continueLast') value = value === 'true';
     if (key === 'language') setSetting(key, value);
+    else if (key === 'battleStyle') { setSetting(key, value, target === 'game' && crc ? crc : null); battleStyle = value; try { localStorage.setItem('pd-battle-style', value); } catch (e) {} renderCompanion(); }
+    else if (key === 'customFont') { setSetting(key, value); if (value === 'on') ensureCustomFontLoaded().then(() => { applyLook(); }); }
     else if (target === 'game' && crc) setSetting(key, value, crc);
     else setSetting(key, value);
     if (key === 'language') { setLanguage(value); refreshLanguage(); }
-    if (key === 'aspect') { aspect = target === 'game' ? getSetting('aspect', crc) : getSetting('aspect'); updateAspectBtn(); if (core && wideCrc) core.wideConfigure(aspect === 'expand' ? wideCrc : 0); fit(); }
+    if (key === 'aspect') { aspect = target === 'game' ? getSetting('aspect', crc) : getSetting('aspect'); updateAspectBtn(); if (core && wideCrc) core.wideConfigure(aspect === 'expand' ? wideCrc : 0); }
     if (key === 'speed') { speed = Number(target === 'game' ? getSetting('speed', crc) : getSetting('speed')) || 1; renderCompanion(); }
     if (key === 'pad') showPad(padWanted());
     if (key === 'fieldHud' || key === 'statusBar') renderHud();
-    if (['theme', 'view', 'appTheme', 'gameLook', 'font', 'size', 'filter', 'colors', 'smoothing', 'frame'].includes(key)) applyLook();
+    if (['theme', 'view', 'appTheme', 'gameLook', 'font', 'size', 'filter', 'colors', 'smoothing', 'frame', 'customFont'].includes(key)) applyLook();
     if (key === 'skin') { setSetting('skin', value); applySkinById(value); }
     rerender();
   }));
+}
+
+// CUSTOMIZE: the look, one question at a time (VIEW, THEME, FONT, FONT SIZE, IN GAME), saved as each pick is made,
+// with a live miniature preview and UNDO ALL to go back to how it was when the wizard opened.
+let wizStep = 0, wizSnapshot = null;
+const WIZ_STEPS = [
+  { id: 'view', title: '视图', question: '你更喜欢哪种界面？', key: 'view', options: () => [
+    { value: 'modern', label: t('现代'), desc: t('圆角卡片、渐变按键与 Nunito'), sw: ['#3D6FE0', '#FFFFFF', '#F7F6FB'] },
+    { value: 'retro', label: t('复古'), desc: t('像素字体与游戏皮肤窗口'), sw: ['#293942', '#FFE78C', '#DCE8F5'] } ] },
+  { id: 'theme', title: '主题', question: '挑一个主题颜色', key: 'appTheme', options: () => availableThemes(new Date()).filter((th) => !th.season).map((th) => ({ value: String(th.id), label: themeLabel(th, language()), desc: th.value, sw: [th.value, th.page, th.blobs[0]] })) },
+  { id: 'font', title: '字体', question: '选一款字体', key: 'font', options: () => [
+    { value: 'pixel', label: t('像素'), desc: 'PixelOperator' }, { value: 'mono', label: t('等宽'), desc: 'PixelSmall' }, { value: 'system', label: t('系统'), desc: t('跟随设备') } ] },
+  { id: 'size', title: '字号', question: '文字多大？', key: 'size', options: () => [
+    { value: 'small', label: t('小'), desc: 'SMALL' }, { value: 'normal', label: t('标准'), desc: 'NORMAL' }, { value: 'large', label: t('大'), desc: 'LARGE' } ] },
+  { id: 'gameLook', title: '游戏内外观', question: '进入游戏后使用什么颜色？', key: 'gameLook', options: () => [
+    { value: 'game', label: t('游戏色彩'), desc: t('跟随游戏自己的颜色') }, { value: 'theme', label: t('跟随主题'), desc: t('与设置相同的颜色') } ] },
+];
+function wizCurrentSnapshot() {
+  return { view: getSetting('view') || 'modern', appTheme: String(effectiveThemeId(getSetting('appTheme'), getSetting('themeBeforeSeasonal'), new Date())), font: getSetting('font') || 'pixel', size: getSetting('size') || 'normal', gameLook: getSetting('gameLook') || 'game' };
+}
+function wizApply(key, value) {
+  const sel = document.querySelector('#settingsbody select[data-set="' + key + '"]');
+  if (sel) { sel.value = String(value); sel.dispatchEvent(new Event('change', { bubbles: true })); }
+}
+function closeWizard() { const el = document.getElementById('wizoverlay'); if (el) el.remove(); }
+function openWizard() {
+  wizStep = 0; wizSnapshot = wizCurrentSnapshot();
+  closeWizard();
+  const ov = document.createElement('div'); ov.id = 'wizoverlay'; ov.className = 'wiz-overlay';
+  ov.addEventListener('click', (e) => { if (e.target === ov) closeWizard(); });
+  document.body.appendChild(ov);
+  renderWizard();
+}
+function renderWizard() {
+  const ov = document.getElementById('wizoverlay'); if (!ov) return;
+  const step = WIZ_STEPS[wizStep] || WIZ_STEPS[0];
+  const cur = wizCurrentSnapshot();
+  const chosen = String(cur[step.key]);
+  const theme = themeById(cur.appTheme);
+  const opts = step.options().map((o) => '<button type="button" class="wiz-opt' + (String(o.value) === chosen ? ' on' : '') + '" data-wiz-val="' + esc(o.value) + '">'
+    + '<span class="wiz-swatch">' + (o.sw || [theme.value, theme.page]).map((c) => '<i style="background:' + esc(c) + '"></i>').join('') + '</span>'
+    + '<span>' + esc(o.label) + '</span>' + (o.desc ? '<em>' + esc(o.desc) + '</em>' : '') + '</button>').join('');
+  const preview = '<div class="wiz-preview" data-wprev="' + esc(cur.view) + '">'
+    + '<div class="wiz-pv-head" style="' + (cur.view === 'modern' ? 'background:linear-gradient(180deg,' + esc(theme.value) + ',' + esc(theme.valueNight) + ')' : '') + '">' + appIcon('ti-sparkles') + '<span>' + esc(t('PokeDaisy')) + '</span></div>'
+    + '<div class="wiz-pv-body"><div class="wiz-pv-card"><b>' + esc(t('队伍')) + '</b><span>' + esc(t('宝可梦')) + ' Lv8</span><i style="background:' + esc(theme.value) + '"></i></div>'
+    + '<div class="wiz-pv-card"><b>' + esc(t('图鉴')) + '</b><span>' + esc(t('已抓')) + ' 386' + '</span><i style="background:' + esc(theme.value) + '"></i></div></div>'
+    + '<div class="wiz-pv-tabs"><span class="on">' + esc(t('首页')) + '</span><span>' + esc(t('队伍')) + '</span><span>' + esc(t('地图')) + '</span></div></div>';
+  ov.innerHTML = '<div class="wiz-card" role="dialog" aria-label="' + esc(t('自定义外观')) + '"><div class="wiz-head"><div><span class="wiz-kicker">' + esc(t('自定义外观')) + ' · ' + (wizStep + 1) + '/' + WIZ_STEPS.length + '</span>'
+    + '<div class="wiz-title">' + appIcon('ti-sparkles') + '<b>' + esc(t(step.title)) + '</b></div></div><button type="button" id="wizclose" aria-label="' + esc(t('关闭')) + '">' + appIcon('px-close') + '</button></div>'
+    + '<div class="wiz-dots">' + WIZ_STEPS.map((s, i) => '<span class="wiz-dot' + (i === wizStep ? ' on' : '') + '"></span>').join('') + '<span class="wiz-step-label">' + esc(t(step.title)) + ' ' + (wizStep + 1) + '/' + WIZ_STEPS.length + '</span></div>'
+    + '<div class="wiz-question">' + esc(step.question) + '</div>'
+    + '<div class="wiz-options">' + opts + '</div>' + preview
+    + '<div class="wiz-nav"><button type="button" class="wiz-undo" id="wizundo">' + esc(t('撤销全部')) + '</button>'
+    + '<button type="button" id="wizprev"' + (wizStep === 0 ? ' disabled' : '') + '>' + esc(t('上一步')) + '</button>'
+    + (wizStep === WIZ_STEPS.length - 1 ? '<button type="button" class="primary" id="wizfinish">' + esc(t('完成')) + '</button>' : '<button type="button" class="primary" id="wiznext">' + esc(t('下一步')) + '</button>')
+    + '</div></div>';
+  translateDom(ov);
+  ov.querySelectorAll('.wiz-opt[data-wiz-val]').forEach((b) => b.addEventListener('click', () => { wizApply(step.key, b.dataset.wizVal); renderWizard(); }));
+  const close = document.getElementById('wizclose'); if (close) close.addEventListener('click', closeWizard);
+  const prev = document.getElementById('wizprev'); if (prev) prev.addEventListener('click', () => { if (wizStep > 0) { wizStep--; renderWizard(); } });
+  const next = document.getElementById('wiznext'); if (next) next.addEventListener('click', () => { if (wizStep < WIZ_STEPS.length - 1) { wizStep++; renderWizard(); } });
+  const fin = document.getElementById('wizfinish'); if (fin) fin.addEventListener('click', () => { closeWizard(); renderSettings(); });
+  const undo = document.getElementById('wizundo');
+  if (undo) undo.addEventListener('click', () => {
+    const snap = wizSnapshot || {};
+    for (const k of ['view', 'appTheme', 'font', 'size', 'gameLook']) if (snap[k] != null) wizApply(k, snap[k]);
+    closeWizard(); renderSettings();
+  });
 }
 
 async function refreshLanguage() {
@@ -1208,7 +1512,7 @@ const TABLES_FOR = {
 const GAME_BOY_GAMES = new Set(['crystal', 'polishedcrystal']);
 async function loadTables(game, chinese) {
   const [sp, it, mp] = TABLES_FOR[game] || TABLES_FOR.emerald;
-  const get = name => fetch('./data/' + name + '.json?v=35').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const get = name => fetch('./data/' + name + '.json?v=36').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   const gen1 = game === 'yellow' || game === 'red' || game === 'blue';
   const gb = GAME_BOY_GAMES.has(game) || gen1;
   // The guide's data: Emerald's bosses / pages / areas, or Polished Crystal's own.
@@ -1394,7 +1698,7 @@ async function boot() {
 // against every profile its base game has here. See besteFFORT.js.
 async function fetchJson(name) {
   try {
-    const r = await fetch('./data/' + name + '.json?v=35');
+    const r = await fetch('./data/' + name + '.json?v=36');
     return r.ok ? await r.json() : {};
   } catch (e) { return {}; }
 }
@@ -4523,6 +4827,7 @@ function applyLook() {
   const stage = document.getElementById('stage');
   if (stage) stage.classList.toggle('framed', go('frame') === 'on');
   placeFx();
+  applyMyLookExtras();
 }
 
 function placeFx() {
@@ -4798,12 +5103,14 @@ updatePickFiles();
 renderEntryNotice();
 renderEntryLib().catch(() => {});
 injectAppIcons(); window.appIcon = appIcon;
+try { registerCustomThemes(storedCustomThemes()); } catch (e) {}
 applyLook();
+ensureCustomFontLoaded().then((ok) => { if (ok) { try { applyLook(); } catch (e) {} } });
 layoutForScreen();
 window.addEventListener('load', layoutForScreen);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutForScreen());
 </script>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=35').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=36').catch(() => {});
 </script>
 </html>
