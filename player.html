@@ -466,21 +466,22 @@
 </div></div>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.json">
-<script src="shared-js-stdlib.js?v=32"></script>
-<script src="shared-js.js?v=32"></script>
-<script src="pk_web.js?v=32"></script>
+<script src="shared-js-stdlib.js?v=33"></script>
+<script src="shared-js.js?v=33"></script>
+<script src="pk_web.js?v=33"></script>
 <script type="module">
-import { makeCompanion, profileForRom, PROFILES } from './companion.js?v=32';
-import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=32';
-import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=32';
-import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=32';
-import { language, setLanguage, t, translateDom } from './i18n.js?v=32';
-import { checkRom, GAME_NAMES } from './romcheck.js?v=32';
-import { readDeltaskin, SKIN_BITS } from './skins.js?v=32';
-import { putSkin, listSkins, getSkin } from './skinstore.js?v=32';
-import { computeLayout } from './layout.js?v=32';
-import { injectAppIcons, appIcon } from './app-icons.js?v=32';
-import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=32';
+import { makeCompanion, profileForRom, PROFILES } from './companion.js?v=33';
+import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=33';
+import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=33';
+import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=33';
+import { language, setLanguage, t, translateDom } from './i18n.js?v=33';
+import { checkRom, GAME_NAMES } from './romcheck.js?v=33';
+import { readDeltaskin, SKIN_BITS } from './skins.js?v=33';
+import { putSkin, listSkins, getSkin } from './skinstore.js?v=33';
+import { computeLayout } from './layout.js?v=33';
+import { injectAppIcons, appIcon } from './app-icons.js?v=33';
+import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=33';
+import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=33';
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
 const hud = document.getElementById('hud');
@@ -489,7 +490,7 @@ const side = document.getElementById('side');
 const romInput = document.getElementById('rom');
 const saveInput = document.getElementById('save');
 
-let M = null, running = false, frames = 0, lastFpsAt = performance.now(), fpsShown = 0, companion = null;
+let M = null, core = null, running = false, frames = 0, lastFpsAt = performance.now(), fpsShown = 0, companion = null;
 let videoW = 240, videoH = 160, platform = 0;
 let aspect = 'original', wideCrc = 0, wideAvailable = false, frameImg = null, frameW = 0, frameH = 0;
 let tables = { species: {}, items: {}, maps: {}, moves: {}, types: null, bosses: [] }, detected = null, lastCompanionAt = 0;
@@ -513,16 +514,16 @@ setLanguage(getSetting('language'));
 
 const KEY = { A: 1, B: 2, SELECT: 4, START: 8, RIGHT: 16, LEFT: 32, UP: 64, DOWN: 128, R: 256, L: 512 };
 
-// A wasm built before a call existed answers nothing at all: ccall would throw and the boot
-// would sit there dead. Everything but the frame loop goes through this.
-function hasFn(name) { return !!(M && typeof M['_' + name] === 'function'); }
-function call(name, ret, args, vals, fallback) {
-  if (!hasFn(name)) return fallback;
-  try { return M.ccall(name, ret, args, vals); } catch (e) { return fallback; }
-}
-const WEB_VERSION = 'v32';
+const WEB_VERSION = 'v33';
 
-createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=32' }).then(m => { M = m; window.Module = m; status.textContent = t('就绪，选 ROM'); });
+// Step 3 (v1.7.2-beta.3): every kernel call goes through the CoreAdapter (`core`, web/core-adapter.js).
+// The raw wasm module stays on `M` and window.Module for the existing headless probes; GB / GBA / GBC use
+// the bundled mGBA adapter, while NDS / 3DS are reserved adapter slots (CoreAdapters.forKind) that are
+// recognised at the entry and never booted here.
+createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=33' }).then(m => {
+  M = m; core = CoreAdapters.mgba(m); window.Module = m; window.__core = core;
+  status.textContent = t('就绪，选 ROM');
+});
 
 async function bytesFrom(file) { return new Uint8Array(await file.arrayBuffer()); }
 
@@ -540,8 +541,8 @@ function looksBlank(bytes) {
 
 function readMemSave() {
   try {
-    if (!M || !M.FS || !M.FS.analyzePath('/save.srm').exists) return null;
-    return M.FS.readFile('/save.srm');
+    if (!core || !core.fsExists('/save.srm')) return null;
+    return core.fsRead('/save.srm');
   } catch (e) { return null; }
 }
 
@@ -657,7 +658,6 @@ async function refreshSaveBox() {
 
 // ---- Step 2: the unified entry screen (#pick), the save library and its mid-game sheet ----
 let entryNoticeKey = '', pendingSaveId = '', entryLibCache = [];
-const RESERVED_ROM_EXTS = { nds: 'NDS', '3ds': '3DS', cia: '3DS', cci: '3DS', cxi: '3DS' };
 const SAVE_EXTS = ['sav', 'srm', 'dsv'];
 
 function romExtOf(name) {
@@ -1064,7 +1064,7 @@ function renderSettings() {
     else if (target === 'game' && crc) setSetting(key, value, crc);
     else setSetting(key, value);
     if (key === 'language') { setLanguage(value); refreshLanguage(); }
-    if (key === 'aspect') { aspect = target === 'game' ? getSetting('aspect', crc) : getSetting('aspect'); updateAspectBtn(); if (M && wideCrc) call('pk_api_wide_configure', 'number', ['number'], [aspect === 'expand' ? wideCrc : 0], 0); fit(); }
+    if (key === 'aspect') { aspect = target === 'game' ? getSetting('aspect', crc) : getSetting('aspect'); updateAspectBtn(); if (core && wideCrc) core.wideConfigure(aspect === 'expand' ? wideCrc : 0); fit(); }
     if (key === 'speed') { speed = Number(target === 'game' ? getSetting('speed', crc) : getSetting('speed')) || 1; renderCompanion(); }
     if (key === 'pad') showPad(padWanted());
     if (['theme', 'font', 'size', 'filter', 'colors', 'smoothing', 'frame'].includes(key)) applyLook();
@@ -1135,9 +1135,9 @@ function startAutoSnapshots() {
   if (autoStateTimer) return;
   autoStateTimer = setInterval(() => { autoSnapshot().catch(() => {}); }, 30000);
   setInterval(async () => {
-    if (!running || !M || !detected) return;
-    if (hasFn('pk_api_save_dirty')) {
-      const d = !!call('pk_api_save_dirty', 'number', [], [], 0);
+    if (!running || !M || !detected || !core) return;
+    if (core.supportsSaveDirty()) {
+      const d = !!core.saveDirty();
       if (saveDirtyWas && !d) await storeCurrentSave(true);
       saveDirtyWas = d;
     } else {
@@ -1172,7 +1172,7 @@ const TABLES_FOR = {
 const GAME_BOY_GAMES = new Set(['crystal', 'polishedcrystal']);
 async function loadTables(game, chinese) {
   const [sp, it, mp] = TABLES_FOR[game] || TABLES_FOR.emerald;
-  const get = name => fetch('./data/' + name + '.json?v=32').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const get = name => fetch('./data/' + name + '.json?v=33').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   const gen1 = game === 'yellow' || game === 'red' || game === 'blue';
   const gb = GAME_BOY_GAMES.has(game) || gen1;
   // The guide's data: Emerald's bosses / pages / areas, or Polished Crystal's own.
@@ -1231,19 +1231,19 @@ async function lookupMissions(bytes) {
 function buildCompanion() {
   if (platform === 1) {
     if (detected && detected.gen1) {
-      return makeCompanion(M, {
+      return makeCompanion(core, {
         gen1: true, gameboy: detected.name, gen1dex: tables.gen1dex, missions: missionTable,
         species: tables.species, items: tables.items, maps: tables.maps, moves: tables.moves, types: tables.types,
       });
     }
-    return makeCompanion(M, {
+    return makeCompanion(core, {
       gen2: true, gameboy: (detected && detected.name) || 'crystal', missions: missionTable,
       species: tables.species, items: tables.items, maps: tables.maps, moves: tables.moves,
       types: tables.types, landmarks: tables.landmarks, tmItems: tables.tmItems,
       polishedGuide: tables.polishedGuide, natures: NATURES_ZH,
     });
   }
-  return makeCompanion(M, {
+  return makeCompanion(core, {
     profile: detected.name || 'emerald', missions: missionTable,
     species: tables.species, items: tables.items, maps: tables.maps,
     moves: tables.moves, types: tables.types, bosses: tables.bosses, natures: NATURES_ZH,
@@ -1252,7 +1252,23 @@ function buildCompanion() {
 
 async function boot() {
   const romFile = romInput.files[0];
-  if (!romFile || !M) return;
+  if (!romFile || !M || !core) return;
+  // CoreAdapter (Step 3): reserved NDS / 3DS and unknown files never reach the mGBA core, even if boot() is
+  // called directly (not only from the picker's change handler).
+  const romKind = romKindOf(romFile);
+  if (isReservedRomKind(romKind)) {
+    romCheck = null; renderRomCheck(); status.textContent = '';
+    showEntryNotice(reservedNoticeKey(romKind));
+    toast(t('NDS / 3DS 内核尚未实现'));
+    return;
+  }
+  if (!isSupportedRomKind(romKind)) {
+    romCheck = null; renderRomCheck(); status.textContent = '';
+    showEntryNotice(UNSUPPORTED_ROM_NOTICE);
+    return;
+  }
+  core.romKind = romKind;
+  window.__coreKind = romKind;
   const saveFile = saveInput.files[0];
   status.textContent = t('加载中…');
   const romBytes = await bytesFrom(romFile);
@@ -1262,7 +1278,7 @@ async function boot() {
   renderRomCheck();
   missionTable = await lookupMissions(romBytes);
   tables = await loadTables(detected.name || 'emerald', !!detected.chinese);
-  M.FS.writeFile('/game.gba', romBytes);
+  core.fsWrite('/game.gba', romBytes);
   let saveBytes = null;
   if (pendingSave) { saveBytes = pendingSave; pendingSave = null; pendingSaveId = ''; }
   else if (saveFile) saveBytes = await bytesFrom(saveFile);
@@ -1270,23 +1286,22 @@ async function boot() {
     const latest = await latestSave(detected.crc32 || 0);
     if (latest) saveBytes = latest.bytes;
   }
-  try { M.FS.unlink('/save.srm'); } catch (e) {}
-  if (saveBytes) M.FS.writeFile('/save.srm', saveBytes);
-  const ok = call('pk_api_init', 'number', ['string', 'string'],
-    ['/game.gba', saveBytes ? '/save.srm' : null], 0);
+  core.fsUnlink('/save.srm');
+  if (saveBytes) core.fsWrite('/save.srm', saveBytes);
+  const ok = core.init('/game.gba', saveBytes ? '/save.srm' : null);
   if (!ok) { status.textContent = t('加载失败（这个 wasm 不认识这个 ROM，或者文件读不出来）'); return; }
   document.getElementById('pick').style.display = 'none';
   layoutForScreen();
   const alreadyRunning = running;   // a save changed mid-game: boot again, keep one loop
   running = true;
-  platform = call('pk_api_platform', 'number', [], [], 0) | 0;
-  videoW = call('pk_api_video_width', 'number', [], [], 240) | 0 || 240;
-  videoH = call('pk_api_video_height', 'number', [], [], 160) | 0 || 160;
+  platform = core.platformCode();
+  videoW = core.videoWidth(240);
+  videoH = core.videoHeight(160);
   wideCrc = (detected.crc32 || 0) >>> 0;
-  wideAvailable = !!call('pk_api_wide_knows', 'number', ['number'], [wideCrc], 0);
+  wideAvailable = core.wideKnows(wideCrc);
   aspect = getSetting('aspect', detected.crc32 || 0);
   if (aspect === 'expand' && !wideAvailable) aspect = 'original';
-  if (wideAvailable) call('pk_api_wide_configure', 'number', ['number'], [aspect === 'expand' ? wideCrc : 0], 0);
+  if (wideAvailable) core.wideConfigure(aspect === 'expand' ? wideCrc : 0);
   const wbtn = document.getElementById('widebtn'), why = document.getElementById('whynot');
   wbtn.disabled = false;
   why.style.display = wideAvailable ? 'none' : '';
@@ -1300,7 +1315,7 @@ async function boot() {
   layoutForScreen();
   syncPadBtn();
   // The context was made in the picker's gesture; the core needs the device's rate now that it is up.
-  if (audioCtx && M) call('pk_api_set_audio_rate', 'null', ['number'], [audioCtx.sampleRate], undefined);
+  if (audioCtx && core) core.setAudioRate(audioCtx.sampleRate);
   document.getElementById('widerow').style.display = '';
   applyLook();
   loadSkins().then(() => { const id = getSetting('skin'); if (id) applySkinById(id).catch(() => {}); }).catch(() => {});
@@ -1319,11 +1334,8 @@ async function boot() {
       const core = globalThis['pokedaisy-shared-js'];
       if (!core || platform === 1 || !companion.addr || !companion.addr.partyCount) return;
       const read = (addr, size) => {
-        const p = M._malloc(size);
-        M.ccall('pk_api_read', 'number', ['number', 'number', 'number'], [addr, p, size]);
-        const out = new Int8Array(M.HEAPU8.buffer, p, size).slice();
-        M._free(p);
-        return out;
+        const bytes = core.readBytes(addr, size);
+        return bytes ? new Int8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : new Int8Array(size);
       };
       const json = core.com.pokedaisy.web.readPartyJson(read, companion.addr.partyCount, companion.addr.party);
       const party = JSON.parse(json);
@@ -1345,7 +1357,7 @@ async function boot() {
 // against every profile its base game has here. See besteFFORT.js.
 async function fetchJson(name) {
   try {
-    const r = await fetch('./data/' + name + '.json?v=32');
+    const r = await fetch('./data/' + name + '.json?v=33');
     return r.ok ? await r.json() : {};
   } catch (e) { return {}; }
 }
@@ -1374,7 +1386,7 @@ async function maybeBestEffort(force) {
     const partyFor = (profile) => {
       if (parties.has(profile)) return parties.get(profile);
       let p = null;
-      try { p = makeCompanion(M, { profile }).peekParty(); } catch (e) { p = null; }
+      try { p = makeCompanion(core, { profile }).peekParty(); } catch (e) { p = null; }
       parties.set(profile, p);
       return p;
     };
@@ -1451,7 +1463,7 @@ async function adoptProfile(profile, picked) {
   hideBestEffort();
   const t2 = await loadTables(profile, !!(detected && detected.chinese));
   tables = t2;
-  companion = makeCompanion(M, {
+  companion = makeCompanion(core, {
     profile, species: t2.species, items: t2.items, maps: t2.maps, moves: t2.moves, types: t2.types, bosses: t2.bosses,
   });
   window.__companion = companion;
@@ -1473,17 +1485,17 @@ romInput.addEventListener('change', async () => {
   showEntryNotice('');
   try {
     const f = romInput.files[0];
-    const ext = f ? romExtOf(f.name) : '';
-    if (f && RESERVED_ROM_EXTS[ext]) {
-      // NDS / 3DS are reserved for the CoreAdapter of Step 3: recognised here with a plain notice, never booted.
+    const kind = f ? romKindOf(f) : RomKinds.UNKNOWN;
+    if (f && isReservedRomKind(kind)) {
+      // NDS / 3DS are reserved CoreAdapter slots (web/core-adapter.js): recognised here with a plain notice, never booted.
       romCheck = null; renderRomCheck(); status.textContent = '';
-      showEntryNotice('NDS / 3DS 暂未支持：这个版本只支持 GB / GBA / GBC。NDS / 3DS 内核接口已预留，等待后续版本。');
+      showEntryNotice(reservedNoticeKey(kind));
       toast(t('NDS / 3DS 内核尚未实现'));
       return;
     }
-    if (f && !['gba', 'agb', 'gb', 'gbc'].includes(ext)) {
+    if (f && !isSupportedRomKind(kind)) {
       romCheck = null; renderRomCheck(); status.textContent = '';
-      showEntryNotice('请选择 .gba / .gb / .gbc 格式的 ROM 文件。');
+      showEntryNotice(UNSUPPORTED_ROM_NOTICE);
       return;
     }
     if (f) {
@@ -1699,8 +1711,7 @@ function wirePad() {
       b.classList.add('down');
       if (btn === 'FF') { fastForward = true; paintHudNow(); return; }
       if (btn === 'QUICK_MENU') { toggleQuickMenu(); return; }
-      if (btn === 'REWIND') { call('pk_api_set_rewind', 'null', ['number'], [600], undefined);
-        call('pk_api_set_rewinding', 'null', ['number'], [1], undefined); return; }
+      if (btn === 'REWIND') { if (core) { core.setRewind(600); core.setRewinding(1); } return; }
       if (btn === 'X') { saveStateNow().then(m => { stateMsg = m; renderCompanion(); }); return; }
       if (btn === 'Y') { loadStateNow().then(m => { stateMsg = m; renderCompanion(); }); return; }
       if (btn === 'ZOOM') return;
@@ -1710,7 +1721,7 @@ function wirePad() {
       e.preventDefault();
       b.classList.remove('down');
       if (btn === 'FF') { fastForward = false; paintHudNow(); return; }
-      if (btn === 'REWIND') { call('pk_api_set_rewinding', 'null', ['number'], [0], undefined); return; }
+      if (btn === 'REWIND') { if (core) core.setRewinding(0); return; }
       if (btn === 'QUICK_MENU' || btn === 'X' || btn === 'Y' || btn === 'ZOOM') return;
       if (bit) { keys &= ~bit; sendKeys(); }
     };
@@ -1816,7 +1827,7 @@ document.getElementById('widebtn').addEventListener('click', () => {
   const order = ASPECT_ORDER();
   aspect = order[(order.indexOf(aspect) + 1) % order.length];
   setSetting('aspect', aspect, currentCrc());
-  if (M && wideCrc) call('pk_api_wide_configure', 'number', ['number'], [aspect === 'expand' ? wideCrc : 0], 0);
+  if (core && wideCrc) core.wideConfigure(aspect === 'expand' ? wideCrc : 0);
   updateAspectBtn();
   fit();
 });
@@ -1850,14 +1861,16 @@ function drawWide() {
   const room = stage.clientWidth / Math.max(1, stage.clientHeight);
   const aspect = Math.max(16 / 9, Math.min(3, room));
   const margin = Math.max(0, Math.min(96, Math.round((videoH * aspect - videoW) / 2)));
-  call('pk_api_wide_set_view', 'null', ['number', 'number', 'number', 'number'],
-    [-margin, 0, videoW + 2 * margin, videoH], undefined);
-  call('pk_api_wide_set_draw', 'null', ['number'], [1], undefined);
-  const p = call('pk_api_wide_video', 'number', [], [], 0);
-  const w = call('pk_api_wide_width', 'number', [], [], 0);
-  const h = call('pk_api_wide_height', 'number', [], [], 0);
+  if (!core) return false;
+  core.wideSetView(-margin, 0, videoW + 2 * margin, videoH);
+  core.wideSetDraw(1);
+  const p = core.wideVideo();
+  const w = core.wideWidth();
+  const h = core.wideHeight();
   if (!p || !w || !h) return false;
-  drawFrame(new Uint8ClampedArray(M.HEAPU8.buffer, p, w * h * 4), w, h);
+  const px = core.pixelView(p, w * h * 4);
+  if (!px) return false;
+  drawFrame(px, w, h);
   return true;
 }
 
@@ -1866,7 +1879,7 @@ function loop() {
   speedAcc += fastForward ? Math.max(speed, 2) : speed;
   let steps = 0;
   while (speedAcc >= 1 && steps < 8) { speedAcc -= 1; steps++; }
-  for (let i = 0; i < steps; i++) { M._pk_api_run_frame(); frames++; pushAudio(); }
+  for (let i = 0; i < steps; i++) { if (!core) break; core.runFrame(); frames++; pushAudio(); }
   if ((frames & 31) === 0) {
     wakeAudio();
     const tip = document.getElementById('soundtip');
@@ -1875,9 +1888,10 @@ function loop() {
 
   let drew = false;
   if (aspect === 'expand' && wideAvailable) drew = drawWide();
-  if (!drew) {
-    const vp = M.ccall('pk_api_video', 'number', [], []);
-    if (vp) drawFrame(new Uint8ClampedArray(M.HEAPU8.buffer, vp, videoW * videoH * 4), videoW, videoH);
+  if (!drew && core) {
+    const vp = core.videoPointer();
+    const px = vp ? core.pixelView(vp, videoW * videoH * 4) : null;
+    if (px) drawFrame(px, videoW, videoH);
   }
 
   // fps
@@ -1956,25 +1970,25 @@ async function idbPut(key, value) {
 const stateKey = () => 'state-' + ((detected && detected.crc32) || 0);
 
 async function saveStateNow() {
-  if (!M || !hasFn('pk_api_save_state')) return '这个 wasm 还没有存档接口';
+  if (!core || !core.has('pk_api_save_state')) return '这个 wasm 还没有存档接口';
   const path = '/pokedaisy-state.ss';
-  const ok = call('pk_api_save_state', 'number', ['string'], [path], 0);
+  const ok = core.saveState(path);
   if (!ok) return '存档失败';
-  const bytes = M.FS.readFile(path);
-  try { M.FS.unlink(path); } catch (e) {}
+  const bytes = core.fsRead(path);
+  core.fsUnlink(path);
   await idbPut(stateKey(), { bytes, at: Date.now() });
   stateInfo = { savedAt: Date.now() };
   return '已存档（' + Math.round(bytes.length / 1024) + ' KB）';
 }
 
 async function loadStateNow() {
-  if (!M || !hasFn('pk_api_load_state')) return '这个 wasm 还没有读档接口';
+  if (!core || !core.has('pk_api_load_state')) return '这个 wasm 还没有读档接口';
   const rec = await idbGet(stateKey());
   if (!rec || !rec.bytes) return '还没有存档';
   const path = '/pokedaisy-state.ss';
-  M.FS.writeFile(path, rec.bytes);
-  const ok = call('pk_api_load_state', 'number', ['string'], [path], 0);
-  try { M.FS.unlink(path); } catch (e) {}
+  core.fsWrite(path, rec.bytes);
+  const ok = core.loadState(path);
+  core.fsUnlink(path);
   return ok ? '已读档' : '读档失败';
 }
 
@@ -3087,9 +3101,8 @@ function renderCompanion() {
     }
     const rewind = document.getElementById('rewind');
     if (rewind) {
-      const on = e => { e.preventDefault(); call('pk_api_set_rewind', 'null', ['number'], [600], undefined);
-        call('pk_api_set_rewinding', 'null', ['number'], [1], undefined); };
-      const off = e => { e.preventDefault(); call('pk_api_set_rewinding', 'null', ['number'], [0], undefined); };
+      const on = e => { e.preventDefault(); if (core) { core.setRewind(600); core.setRewinding(1); } };
+      const off = e => { e.preventDefault(); if (core) core.setRewinding(0); };
       rewind.addEventListener('pointerdown', on);
       rewind.addEventListener('pointerup', off);
       rewind.addEventListener('pointercancel', off);
@@ -3232,12 +3245,12 @@ function bitsFrom(e) {
 }
 window.addEventListener('keydown', e => {
   const b = bitsFrom(e);
-  if (b) { keys |= b; M && M.ccall('pk_api_set_keys', 'null', ['number'], [keys]); e.preventDefault(); }
+  if (b) { keys |= b; if (core) core.setKeys(keys); e.preventDefault(); }
   if (e.code === 'Space') { fastForward = true; e.preventDefault(); }
 });
 window.addEventListener('keyup', e => {
   const b = bitsFrom(e);
-  if (b) { keys &= ~b; M && M.ccall('pk_api_set_keys', 'null', ['number'], [keys]); e.preventDefault(); }
+  if (b) { keys &= ~b; if (core) core.setKeys(keys); e.preventDefault(); }
   if (e.code === 'Space') { fastForward = false; e.preventDefault(); }
 });
 
@@ -3251,7 +3264,7 @@ const padWanted = () => {
   return p === 'on' || (p === 'auto' && matchMedia('(pointer: coarse)').matches);
 };
 
-function sendKeys() { if (M) M.ccall('pk_api_set_keys', 'null', ['number'], [keys]); }
+function sendKeys() { if (core) core.setKeys(keys); }
 pad.querySelectorAll('button').forEach(b => {
   const bit = Number(b.dataset.k) || 0;
   const isFf = b.dataset.ff === '1';
@@ -3448,12 +3461,12 @@ const ring = new Int16Array(RING);
 let ringPos = 0, ringLen = 0;
 
 function pushAudio() {
-  if (!M) return;
-  if (!cntPtr) cntPtr = M._malloc(4);
-  const p = M.ccall('pk_api_audio', 'number', ['number'], [cntPtr]);
-  const n = M.HEAP32[cntPtr >> 2];
+  if (!core) return;
+  if (!cntPtr) cntPtr = core.malloc(4);
+  const p = core.audio(cntPtr);
+  const n = core.heap32()[cntPtr >> 2];
   if (!p || n <= 0) return;
-  const src = new Int16Array(M.HEAP16.buffer, p, n);
+  const src = new Int16Array(core.heap16().buffer, p, n);
   // Keep at most a quarter second queued: fast forward makes more than is played.
   const maxLen = audioCtx ? Math.round(audioCtx.sampleRate * 2 * 0.25) : 24000;
   if (ringLen + n > maxLen) {
@@ -3472,7 +3485,7 @@ function startAudio() {
   if (!AC) return;
   try { audioCtx = new AC({ sampleRate: 48000 }); } catch (e) { audioCtx = new AC(); }
   // The core resamples to whatever the device gives us (48 kHz normally).
-  if (M) call('pk_api_set_audio_rate', 'null', ['number'], [audioCtx.sampleRate], undefined);
+  if (core) core.setAudioRate(audioCtx.sampleRate);
   // 1 input channel: iOS / Safari have been seen to leave a 0-input processor silent.
   audioNode = audioCtx.createScriptProcessor(4096, 1, 2);
   audioNode.onaudioprocess = ev => {
@@ -3526,10 +3539,16 @@ window.__m1 = {
   speed: () => speed,
   aspect: () => aspect,
   pad: () => pad.classList.contains('on'),
-  saveDirty: () => hasFn('pk_api_save_dirty'),
+  saveDirty: () => !!(core && core.supportsSaveDirty()),
   kotlin: () => window.__kotlinCore || null,
 };
 window.__padShown = () => document.getElementById('pad').classList.contains('on');
+// Step 3: the adapter the page is driving (mgba-wasm) and the reserved NDS / 3DS slots any probe or future
+// core script can inspect through CoreAdapters.forKind.
+window.__coreFor = (kind) => CoreAdapters.forKind(kind, M);
+window.__coreAdapters = CoreAdapters;
+window.__coreHooks = { register: registerCoreAdapter, ids: CoreIds, kinds: CoreAdapters.kinds() };
+window.__coreInfo = () => core ? { id: core.id, kind: core.romKind || '', available: core.available, status: core.status, platform: core.platformName, config: core.config } : null;
 // Probe hook: what the page is feeding the speakers (the headless checks read it).
 window.__audioStats = () => {
   let peak = 0;
@@ -3564,6 +3583,6 @@ window.addEventListener('load', layoutForScreen);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutForScreen());
 </script>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=32').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=33').catch(() => {});
 </script>
 </html>

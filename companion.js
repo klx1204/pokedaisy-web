@@ -488,7 +488,39 @@ const GEN1_RED = {
 };
 const GEN1_PROFILES = { yellow: GEN1_YELLOW, red: GEN1_RED, blue: GEN1_RED };
 
+// The page passes its CoreAdapter; a raw wasm Module (older harnesses / a probe) is wrapped in the same
+// tiny shape here, so a core call only ever goes through one object (Step 3, web/core-adapter.js).
+function asCore(M) {
+  if (M && typeof M.readBytes === 'function' && typeof M.callSafe === 'function') return M;
+  return {
+    has: (name) => !!(M && typeof M['_' + name] === 'function'),
+    readBytes: (addr, len) => {
+      const p = M._malloc(len);
+      try {
+        M.ccall('pk_api_read', 'number', ['number', 'number', 'number'], [addr, p, len]);
+        return new Uint8Array(M.HEAPU8.buffer, p, len).slice();
+      } finally { M._free(p); }
+    },
+    writeBytes: (at, bytes) => {
+      if (!M || typeof M['_pk_api_write'] !== 'function') return false;
+      const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      const p = M._malloc(u8.length);
+      try {
+        M.HEAPU8.set(u8, p);
+        return !!M.ccall('pk_api_write', 'number', ['number', 'number', 'number'], [at, p, u8.length]);
+      } finally { M._free(p); }
+    },
+    callSafe: () => { try { return !!M._pk_api_call_safe(); } catch (e) { return false; } },
+    callGame: (fn, a0, a1, a2, a3) => {
+      try {
+        return M.ccall('pk_api_call', 'number', ['number', 'number', 'number', 'number', 'number'], [fn, a0 | 0, a1 | 0, a2 | 0, a3 | 0]);
+      } catch (e) { return null; }
+    },
+  };
+}
+
 export function makeCompanion(M, opts = {}) {
+  const core = asCore(M);
   const gen2 = !!opts.gen2;
   const gen1 = !!opts.gen1;
   const g2 = gen2 ? (GEN2_PROFILES[opts.gameboy] || GEN2_CRYSTAL) : null;
@@ -531,11 +563,7 @@ export function makeCompanion(M, opts = {}) {
   let found = opts.located || null;   // {party, count} once scanParty() found them
 
   function read(addr32, len) {
-    const p = M._malloc(len);
-    M.ccall('pk_api_read', 'number', ['number', 'number', 'number'], [addr32, p, len]);
-    const out = new Uint8Array(M.HEAPU8.buffer, p, len).slice();
-    M._free(p);
-    return out;
+    return core.readBytes(addr32, len) || new Uint8Array(len);
   }
 
   // Gen 3's 25 natures, Hardy..Quirky (the games' English order).
@@ -1218,15 +1246,13 @@ export function makeCompanion(M, opts = {}) {
    * A trainer: gTrainers' 0x28-byte record (name +4, party size +0x20, party pointer +0x24) and
    * its team ({u16 iv, u8 level, pad, u16 species}, then held item / custom moves by the flags).
    */
-  const hasFn = name => !!(M && typeof M['_' + name] === 'function');
-
-  /** A call of the game's own routine (pk_api_call), only while its depth is safe. */
+  // A call of the game's own routine (pk_api_call), only while its depth is safe.
   function syscall(fn, a0, a1, a2, a3) {
-    if (!hasFn('pk_api_call_safe') || !hasFn('pk_api_call')) return null;
+    if (!core.has('pk_api_call_safe') || !core.has('pk_api_call')) return null;
     try {
-      if (!M._pk_api_call_safe()) return null;
-      return M.ccall('pk_api_call', 'number', ['number', 'number', 'number', 'number', 'number'],
-        [fn, a0 | 0, a1 | 0, a2 | 0, a3 | 0]) | 0;
+      if (!core.callSafe()) return null;
+      const r = core.callGame(fn, a0, a1, a2, a3);
+      return r == null ? null : (r | 0);
     } catch (e) { return null; }
   }
 
@@ -1338,16 +1364,12 @@ export function makeCompanion(M, opts = {}) {
    */
   function startWildBattle(species, level) {
     const setup = addr.scriptSetup, ram = addr.battleScriptRam;
-    if (!setup || !ram || !hasFn('pk_api_write')) return false;
+    if (!setup || !ram || !core.has('pk_api_write')) return false;
     const script = new Uint8Array([
       0xb6, species & 0xff, (species >> 8) & 0xff, level & 0xff, 0, 0,
       0xb7, 0x02,
     ]);
-    const p = M._malloc(script.length);
-    M.HEAPU8.set(script, p);
-    const wrote = M.ccall('pk_api_write', 'number', ['number', 'number', 'number'], [ram, p, script.length]);
-    M._free(p);
-    if (!wrote) return false;
+    if (!core.writeBytes(ram, script)) return false;
     return syscall(setup, ram) !== null;
   }
 
@@ -1482,12 +1504,8 @@ export function makeCompanion(M, opts = {}) {
 
   /** Writes bytes into the game's memory (EWRAM / IWRAM). */
   function writeBytes(at, bytes) {
-    if (!hasFn('pk_api_write')) return false;
-    const p = M._malloc(bytes.length);
-    M.HEAPU8.set(bytes, p);
-    const ok = M.ccall('pk_api_write', 'number', ['number', 'number', 'number'], [at, p, bytes.length]);
-    M._free(p);
-    return !!ok;
+    if (!core.has('pk_api_write')) return false;
+    return !!core.writeBytes(at, bytes);
   }
 
   /**
