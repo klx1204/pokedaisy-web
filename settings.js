@@ -11,6 +11,8 @@ export const DEFAULTS = {
   backups: 10,
   autoBackup: true,
   continueLast: true,
+  font: 'pixel-small',
+  size: 'normal',
 };
 
 function readAll() {

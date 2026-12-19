@@ -3,8 +3,8 @@
 #screen { will-change: transform; }
 #stage.zoomed #glscreen { pointer-events: auto; cursor: grab; }
 #stage.zoomed.panning #glscreen { cursor: grabbing; }
-.hud-minimap { display: inline-flex; align-items: center; justify-content: center; width: 74px; height: 48px; padding: 3px; border-radius: 8px; background: rgba(18, 24, 38, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); flex: none; }
-.hud-minimap canvas { width: 68px; height: 42px; image-rendering: pixelated; background: #E8F0FF; border-radius: 4px; display: block; }
+.hud-minimap { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: auto; min-height: 48px; padding: 3px; border-radius: 8px; background: rgba(18, 24, 38, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); flex: none; }
+.hud-minimap canvas { width: 100%; height: auto; image-rendering: pixelated; background: #E8F0FF; border-radius: 4px; display: block; }
 .hud-clock { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: rgba(18, 24, 38, .62); color: #fff; font-family: var(--font-pixel); font-size: 11px; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); white-space: nowrap; }
 .hud-repel { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(18, 24, 38, .62); color: #ffe78c; font-family: var(--font-pixel); font-size: 10px; font-weight: 700; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); white-space: nowrap; }
 .hud-repel .app-icon { width: 11px; height: 11px; }

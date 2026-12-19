@@ -317,13 +317,13 @@ body[data-view="retro"] #companion .dex-search input { font-family: var(--font-p
 .dex-total { margin-left: auto; font-family: var(--font-modern); font-weight: 700; font-size: calc(var(--u) * 6.8); color: var(--pd-dim); white-space: nowrap; }
 body[data-view="retro"] .dex-total { font-family: var(--font-pixel); }
 
-.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 62), 1fr)); gap: calc(var(--u) * 1.6); max-height: calc(var(--u) * 180); overflow: auto; padding: 2px; }
+.dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 62), 1fr)); gap: calc(var(--u) * 1.6); max-height: calc(var(--u) * 180); overflow: auto; padding: 2px; contain: content; }
 #companion .dex-wrap .dex-cell { appearance: none; position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: calc(var(--u) * 24); padding: calc(var(--u) * 1.8) calc(var(--u) * 2.4); box-sizing: border-box; border-radius: 10px; border: 1.5px solid var(--pd-line); background: var(--view-card, var(--pd-card)); color: var(--view-ink, var(--pd-ink)); text-align: left; cursor: pointer; box-shadow: 0 1px 0 rgba(20, 30, 60, .05); overflow: hidden; }
 #companion .dex-wrap .dex-cell:hover { background: var(--pd-row-open); border-color: var(--view-accent, var(--pd-blue)); }
 #companion .dex-wrap .dex-cell.sel { background: var(--pd-row-open); border-color: var(--view-accent, var(--pd-blue)); box-shadow: 0 0 0 1.5px var(--view-accent, var(--pd-blue)); }
 .dc-num { font-family: var(--font-modern); font-weight: 700; font-size: calc(var(--u) * 6); color: var(--pd-dim); }
 .dc-name { max-width: 100%; padding-right: calc(var(--u) * 9); box-sizing: border-box; font-family: var(--font-modern); font-weight: 800; font-size: calc(var(--u) * 7.6); color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dc-ball { position: absolute; right: calc(var(--u) * 1.8); bottom: calc(var(--u) * 1.8); display: inline-flex; width: calc(var(--u) * 8); height: calc(var(--u) * 8); color: var(--pd-line); opacity: .7; }
+.dc-ball { position: absolute; right: calc(var(--u) * 1.8); bottom: calc(var(--u) * 1.8); display: block; width: calc(var(--u) * 7); height: calc(var(--u) * 7); box-sizing: border-box; border-radius: 50%; border: 1.5px solid currentColor; background: linear-gradient(to bottom, transparent 0 38%, currentColor 38% 48%, transparent 48% 58%, transparent 100%); color: var(--pd-line); opacity: .55; }
 .dc-ball .app-icon { width: 100%; height: 100%; }
 .dex-cell.owned .dc-ball { color: var(--pd-red); opacity: 1; }
 .dex-cell.seen:not(.owned) .dc-ball { color: #8C8C94; opacity: .8; }
@@ -1192,3 +1192,10 @@ body[data-view="retro"] .tip-item, body[data-view="retro"] .tip-card { border-ra
 body[data-view="retro"] .nuz-btn, body[data-view="retro"] .spoil-opt, body[data-view="retro"] .hunt-btn, body[data-view="retro"] .ne-btn, body[data-view="retro"] .ti-try, body[data-view="retro"] .hunt-newbtn, body[data-view="retro"] .hunt-donebtn, body[data-view="retro"] .tips-primary { border-radius: calc(var(--u) * .8); border: 2px solid var(--skin-frame-dark, var(--pd-btn-outline)); background: var(--skin-button-fill, var(--skin-list-fill, var(--pd-panel-mid))); color: var(--skin-button-text, var(--skin-title-text, var(--pd-ink))); box-shadow: 0 2px 0 var(--skin-frame-dark, var(--pd-shadow)); }
 body[data-view="retro"] .nuz-btn.primary, body[data-view="retro"] .spoil-opt.on, body[data-view="retro"] .hunt-btn:not(.ghost), body[data-view="retro"] .tips-primary, body[data-view="retro"] .tip-try { background: var(--skin-accent, var(--pd-red)); color: #fff; }
 body[data-view="retro"] .tip-card { background: var(--skin-title-fill, var(--pd-card)); }
+
+/* Real town map (Polished Crystal): the three region tabs above the ROM-drawn map */
+.map-regions { display: flex; gap: calc(var(--u) * 2); margin: 0 0 calc(var(--u) * 2.4); flex-wrap: wrap; }
+.map-region { appearance: none; font: inherit; font-size: calc(var(--u) * 8); font-weight: 700; padding: calc(var(--u) * 2.4) calc(var(--u) * 5); border-radius: 999px; border: 1.5px solid var(--pd-line); background: var(--view-card, var(--pd-card)); color: var(--pd-ink); cursor: pointer; box-shadow: 0 2px 0 rgba(20, 30, 60, .06); }
+.map-region.on { background: var(--view-accent, var(--pd-blue)); border-color: var(--view-accent, var(--pd-blue)); color: #fff; }
+.map-canvas-box.real { background: #e8f0ff; }
+.map-canvas-box.real #regionmap { image-rendering: pixelated; }

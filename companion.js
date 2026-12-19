@@ -449,7 +449,7 @@ const GEN2_POLISHED = {
   money: 0x1d7e5,
   dexCaught: 0x1de7b, dexSeen: 0x1dead,
   mapGroup: 0x1dcac, mapNumber: 0x1dcad, backupMapGroup: 0x1dca7,
-  battleMode: 0x1d233, battleMon: 0xc4a5, enemyMon: 0x1d209, curBattleMon: 0x1d0da,
+  battleMode: 0x1d233, battleMon: 0xc745, enemyMon: 0x1d209, curBattleMon: 0x1d0da,
   menu2D: 0xce7c, menuCursor: 0xce84, moveMenuType: 0x1d239, tileMap: 0xc1a0,
   cursorTile: 0xf0, battleMenuLeft: 0x09, moveMenuLeft: 0x05,
   speciesCount: 336, battleMonSize: 35, polished: true,
@@ -1190,7 +1190,14 @@ export function makeCompanion(M, opts = {}) {
         const mode = read(g2.battleMode, 1)[0];
         if (mode !== 1 && mode !== 2) return null;
         let you = battleMonGen2(read(g2.battleMon, g2.battleMonSize));
-        if (!you || you.species > g2.speciesCount) you = findPlayerBattleMon() || you;
+        // The Chinese Polished Crystal moved wBattleMon (C745, not the English table's C4A5): when the
+        // table's slot doesn't hold the party's active battler, find it in WRAM bank 0 by the party
+        // mon's species, level and first two moves. (A wrong slot's bytes can be a valid-looking mon.)
+        let active = null;
+        try { const team = partyGen2(); const idx = read(g2.curBattleMon, 1)[0]; active = team[idx] || team[0] || null; } catch (e) {}
+        const sameMon = (b, p) => !!(b && p && b.species === p.species && b.level === p.level
+          && (b.moves || []).slice(0, 2).join(',') === (p.moves || []).slice(0, 2).join(','));
+        if (!you || you.species > g2.speciesCount || (active && !sameMon(you, active))) you = findPlayerBattleMon() || you;
         const foe = battleMonGen2(read(g2.enemyMon, g2.battleMonSize));
         if (!you && !foe) return null;
         return { flags: mode === 2 ? 8 : 0, battlers: 2, trainer: mode === 2, you, foe, mons: [you, foe] };

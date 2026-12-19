@@ -211,7 +211,7 @@
   #shell { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; overflow: hidden; background: #000; z-index: 0; }
   #stage { position: absolute; left: 0; top: 0; width: 100%; height: 100%; margin: 0; padding: 0; display: block; background: #000; overflow: hidden; z-index: 1; box-sizing: border-box; }
   #stage canvas { position: absolute; left: 0; top: 0; display: block; background: #000; }
-  #stage.framed canvas { border: 0; border-radius: 0; box-shadow: none; }
+  #stage.framed canvas { border: 0; border-radius: 0; outline: 6px solid #2a2a2a; outline-offset: -6px; box-shadow: none; }
   /* The picker sits at the top level (outside #stage's stacking context) so it covers the whole Game Screen. */
   #pick { position: fixed; inset: 0; z-index: 90; background: rgba(11,13,18,.99); overflow: auto; box-sizing: border-box;
     padding: calc(24px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); }
@@ -229,6 +229,16 @@
   .side > * { position: relative; z-index: 1; }
   .side.floating { border-radius: calc(var(--u) * 8); box-shadow: 0 18px 50px rgba(0,0,0,.55); }
   #floatClose { display: none; }
+  #floatDrag { display: none; position: absolute; left: 50%; top: calc(var(--u) * 2); transform: translateX(-50%); z-index: 6;
+    height: max(26px, calc(var(--u) * 13)); padding: 0 max(10px, calc(var(--u) * 4)); align-items: center; gap: max(4px, calc(var(--u) * 2));
+    border: 2px solid var(--pd-btn-outline); border-radius: 999px; background: var(--pd-card); color: var(--pd-ink);
+    font: 700 max(12px, calc(var(--u) * 7))/1 var(--font-pixel); box-shadow: 0 2px 0 var(--pd-btn-shadow); cursor: grab; touch-action: none;
+    user-select: none; -webkit-user-select: none; white-space: nowrap; }
+  .side.floating #floatDrag { display: flex; }
+  #floatDrag:active, .side.dragging #floatDrag { cursor: grabbing; }
+  .side.dragging { transition: none !important; }
+  #floatDrag .fd-grip { display: block; width: calc(var(--u) * 7); height: calc(var(--u) * 7);
+    background-image: radial-gradient(var(--pd-dim) 1px, transparent 1.3px); background-size: calc(var(--u) * 2.6) calc(var(--u) * 2.6); }
   .side.floating #floatClose { display: flex; position: absolute; right: calc(var(--u) * 4); top: calc(var(--u) * 4); z-index: 5;
     width: calc(var(--u) * 18); height: calc(var(--u) * 18); align-items: center; justify-content: center; border: 2px solid var(--pd-btn-outline);
     border-radius: 4px; background: var(--pd-card); color: var(--pd-ink); font: 700 calc(var(--u) * 12)/1 'PixelOperator', monospace;
@@ -377,6 +387,7 @@
   </div>
   <button id="showside" type="button" title="打开伴侣" aria-label="打开伴侣"></button>
   <div class="side" id="side" style="display:none">
+    <button id="floatDrag" type="button" title="拖动浮动窗口（连点两下回到中间）" aria-label="拖动浮动窗口"><i class="fd-grip" aria-hidden="true"></i><span>拖动</span></button>
     <button id="floatClose" type="button" title="关闭伴侣" aria-label="关闭伴侣">×</button>
     <div id="sidetools" hidden>
       <h2>PokeDaisy Web <a href="#" id="hideside">收起</a></h2>
@@ -477,26 +488,27 @@
 </div></div>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.json">
-<script src="shared-js-stdlib.js?v=37"></script>
-<script src="shared-js.js?v=37"></script>
-<script src="pk_web.js?v=37"></script>
+<script src="shared-js-stdlib.js?v=38"></script>
+<script src="shared-js.js?v=38"></script>
+<script src="pk_web.js?v=38"></script>
 <script type="module">
-import { makeCompanion, profileForRom, PROFILES, decodeG3 } from './companion.js?v=37';
-import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=37';
-import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=37';
-import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=37';
-import { language, setLanguage, t, translateDom } from './i18n.js?v=37';
-import { checkRom, GAME_NAMES } from './romcheck.js?v=37';
-import { readDeltaskin, SKIN_BITS } from './skins.js?v=37';
-import { putSkin, listSkins, getSkin } from './skinstore.js?v=37';
-import { computeLayout } from './layout.js?v=37';
-import { injectAppIcons, appIcon } from './app-icons.js?v=37';
-import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=37';
-import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=37';
-import { computeLook, lookDataset, applyLookVars, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor, registerCustomThemes, customThemes } from './game-look.js?v=37';
-import { LOOK_LIMITS, parseThemeJson, nextCustomThemeId, pictureToDataUrl, sniffFont, bytesToBase64, base64ToBytes } from './look.js?v=37';
-import { createGfx } from './fx.js?v=37';
-import { KEYBITS, gamepadBits, firstPad, ffEffective, ZOOM_LEVELS, zoomForScene, clampPan, springStep, hudParts, vibrateNow } from './step7.js?v=37';
+import { makeCompanion, profileForRom, PROFILES, decodeG3 } from './companion.js?v=38';
+import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=38';
+import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta } from './store.js?v=38';
+import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=38';
+import { language, setLanguage, t, translateDom } from './i18n.js?v=38';
+import { checkRom, GAME_NAMES } from './romcheck.js?v=38';
+import { readDeltaskin, SKIN_BITS } from './skins.js?v=38';
+import { putSkin, listSkins, getSkin } from './skinstore.js?v=38';
+import { computeLayout } from './layout.js?v=38';
+import { injectAppIcons, appIcon } from './app-icons.js?v=38';
+import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=38';
+import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=38';
+import { computeLook, lookDataset, applyLookVars, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor, registerCustomThemes, customThemes } from './game-look.js?v=38';
+import { LOOK_LIMITS, parseThemeJson, nextCustomThemeId, pictureToDataUrl, sniffFont, bytesToBase64, base64ToBytes } from './look.js?v=38';
+import { createGfx } from './fx.js?v=38';
+import { initTownMap } from './townmap.js?v=38';
+import { KEYBITS, gamepadBits, firstPad, ffEffective, ZOOM_LEVELS, zoomForScene, clampPan, springStep, hudParts, vibrateNow } from './step7.js?v=38';
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
 const hud = document.getElementById('hud');
@@ -533,13 +545,13 @@ setLanguage(getSetting('language'));
 
 const KEY = { A: 1, B: 2, SELECT: 4, START: 8, RIGHT: 16, LEFT: 32, UP: 64, DOWN: 128, R: 256, L: 512 };
 
-const WEB_VERSION = 'v37';
+const WEB_VERSION = 'v38';
 
 // Step 3 (v1.7.2-beta.3): every kernel call goes through the CoreAdapter (`core`, web/core-adapter.js).
 // The raw wasm module stays on `M` and window.Module for the existing headless probes; GB / GBA / GBC use
 // the bundled mGBA adapter, while NDS / 3DS are reserved adapter slots (CoreAdapters.forKind) that are
 // recognised at the entry and never booted here.
-createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=37' }).then(m => {
+createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=38' }).then(m => {
   M = m; core = CoreAdapters.mgba(m); window.Module = m; window.__core = core;
   status.textContent = t('就绪，选 ROM');
 });
@@ -1076,7 +1088,7 @@ function renderSettings() {
       + pickRow(t('主题'), 'appTheme', themeOpts)
       + pickRow(t('游戏内外观'), 'gameLook', [O(t('游戏色彩'), 'game'), O(t('跟随主题'), 'theme')])
       + pickRow(t('深色模式'), 'theme', [O(t('深色'), 'dark'), O(t('浅色'), 'light')])
-      + pickRow(t('字体'), 'font', [O(t('等宽'), 'mono'), O(t('像素'), 'pixel'), O(t('系统'), 'system')])
+      + pickRow(t('字体'), 'font', [O(t('像素小'), 'pixel-small'), O(t('像素'), 'pixel'), O(t('平滑'), 'smooth'), O(t('平滑粗体'), 'smooth-bold'), O(t('现代'), 'modern'), O(t('系统'), 'system')])
       + pickRow(t('字号'), 'size', [O(t('小'), 'small'), O(t('标准'), 'normal'), O(t('大'), 'large')])
       + pickRow(t('自定义字体'), 'customFont', [O(t('关'), 'off'), O(t('开'), 'on')])
       + mylookHtml() },
@@ -1086,17 +1098,13 @@ function renderSettings() {
       + pickRow(t('场地 HUD'), 'fieldHud', [O(t('开'), 'on'), O(t('关'), 'off')])
       + pickRow(t('状态栏'), 'statusBar', [O(t('开'), 'on'), O(t('关'), 'off')])
       + pickRow(t('缩放'), 'zoom', [O('1x', '1'), O('1.25x', '1.25'), O('1.5x', '1.5'), O('2x', '2')])
-      + pickRow(t('自动缩放：文字'), 'zoomText', [O(t('保持'), 'keep'), O('1x', '1x'), O('1.5x', '1.5x'), O('2x', '2x'), O(t('不扩展'), 'off')])
-      + pickRow(t('自动缩放：菜单'), 'zoomMenu', [O(t('保持'), 'keep'), O('1x', '1x'), O('1.5x', '1.5x'), O('2x', '2x'), O(t('不扩展'), 'off')])
-      + pickRow(t('自动缩放：战斗'), 'zoomBattle', [O(t('保持'), 'keep'), O('1x', '1x'), O('1.5x', '1.5x'), O('2x', '2x'), O(t('不扩展'), 'off')])
-      + pickRow(t('自动缩放：其他'), 'zoomOther', [O(t('保持'), 'keep'), O('1x', '1x'), O('1.5x', '1.5x'), O('2x', '2x'), O(t('不扩展'), 'off')])
+      + pickRow(t('战斗时自动缩放'), 'zoomBattle', [O(t('保持'), 'keep'), O('1x', '1x'), O('1.5x', '1.5x'), O('2x', '2x')])
       + pickRow(t('HUD：队伍'), 'hudParty', [O(t('开'), 'on'), O(t('关'), 'off')])
       + pickRow(t('HUD：迷你地图'), 'hudMinimap', [O(t('开'), 'on'), O(t('关'), 'off')])
       + pickRow(t('HUD：精灵球'), 'hudBalls', [O(t('开'), 'on'), O(t('关'), 'off')])
       + pickRow(t('HUD：按钮'), 'hudButtons', [O(t('开'), 'on'), O(t('关'), 'off')])
       + pickRow(t('HUD：喷雾'), 'hudRepel', [O(t('开'), 'on'), O(t('关'), 'off')])
       + pickRow(t('HUD：时钟'), 'hudClock', [O(t('开'), 'on'), O(t('关'), 'off')])
-      + pickRow(t('HUD：PC'), 'hudPc', [O(t('开'), 'on'), O(t('关'), 'off')])
       + actionRow('displayopts', 'px-expand', t('显示选项'), esc(filterLabels[filterNow] || filterNow), 'data-subpage="display"')
       + '</div></div>'
       + '<div data-screen-display hidden><div class="settings-subpage-head"><button type="button" class="settings-back-btn" id="setsubback" aria-label="' + esc(t('返回')) + '">' + appIcon('px-chevronRight') + '<span>' + esc(t('返回')) + '</span></button><span>' + esc(t('显示选项')) + '</span></div>'
@@ -1363,11 +1371,16 @@ function renderSettings() {
     else if (target === 'game' && crc) setSetting(key, value, crc);
     else setSetting(key, value);
     if (key === 'language') { setLanguage(value); refreshLanguage(); }
-    if (key === 'aspect') { aspect = target === 'game' ? getSetting('aspect', crc) : getSetting('aspect'); updateAspectBtn(); if (core && wideCrc) core.wideConfigure(aspect === 'expand' ? wideCrc : 0); }
+    if (key === 'aspect') {
+      if (value === 'expand' && running && !wideAvailable) {
+        toast(t('这个 ROM 不支持扩展画面，拉伸仍然可用。')); rerender(); return;
+      }
+      aspect = target === 'game' ? getSetting('aspect', crc) : getSetting('aspect'); updateAspectBtn(); if (core && wideCrc) core.wideConfigure(aspect === 'expand' ? wideCrc : 0);
+    }
     if (key === 'speed') { speed = Number(target === 'game' ? getSetting('speed', crc) : getSetting('speed')) || 1; renderCompanion(); }
     if (key === 'pad') showPad(padWanted());
     if (key === 'fieldHud' || key === 'statusBar') renderHud();
-    if (['zoom', 'zoomText', 'zoomMenu', 'zoomBattle', 'zoomOther'].includes(key)) applyStep7Look();
+    if (['zoom', 'zoomBattle'].includes(key)) applyStep7Look();
     if (['hudParty', 'hudMinimap', 'hudBalls', 'hudButtons', 'hudRepel', 'hudClock', 'hudPc'].includes(key)) renderHud();
     if (['theme', 'view', 'appTheme', 'gameLook', 'font', 'size', 'filter', 'colors', 'smoothing', 'frame', 'customFont'].includes(key)) applyLook();
     if (key === 'skin') { setSetting('skin', value); applySkinById(value); }
@@ -1384,14 +1397,14 @@ const WIZ_STEPS = [
     { value: 'retro', label: t('复古'), desc: t('像素字体与游戏皮肤窗口'), sw: ['#293942', '#FFE78C', '#DCE8F5'] } ] },
   { id: 'theme', title: '主题', question: '挑一个主题颜色', key: 'appTheme', options: () => availableThemes(new Date()).filter((th) => !th.season).map((th) => ({ value: String(th.id), label: themeLabel(th, language()), desc: th.value, sw: [th.value, th.page, th.blobs[0]] })) },
   { id: 'font', title: '字体', question: '选一款字体', key: 'font', options: () => [
-    { value: 'pixel', label: t('像素'), desc: 'PixelOperator' }, { value: 'mono', label: t('等宽'), desc: 'PixelSmall' }, { value: 'system', label: t('系统'), desc: t('跟随设备') } ] },
+    { value: 'pixel-small', label: t('像素小'), desc: 'PixelSmall' }, { value: 'pixel', label: t('像素'), desc: 'PixelOperator' }, { value: 'smooth', label: t('平滑'), desc: 'Atkinson' }, { value: 'modern', label: t('现代'), desc: 'Nunito' }, { value: 'system', label: t('系统'), desc: t('跟随设备') } ] },
   { id: 'size', title: '字号', question: '文字多大？', key: 'size', options: () => [
     { value: 'small', label: t('小'), desc: 'SMALL' }, { value: 'normal', label: t('标准'), desc: 'NORMAL' }, { value: 'large', label: t('大'), desc: 'LARGE' } ] },
   { id: 'gameLook', title: '游戏内外观', question: '进入游戏后使用什么颜色？', key: 'gameLook', options: () => [
     { value: 'game', label: t('游戏色彩'), desc: t('跟随游戏自己的颜色') }, { value: 'theme', label: t('跟随主题'), desc: t('与设置相同的颜色') } ] },
 ];
 function wizCurrentSnapshot() {
-  return { view: getSetting('view') || 'modern', appTheme: String(effectiveThemeId(getSetting('appTheme'), getSetting('themeBeforeSeasonal'), new Date())), font: getSetting('font') || 'pixel', size: getSetting('size') || 'normal', gameLook: getSetting('gameLook') || 'game' };
+  return { view: getSetting('view') || 'modern', appTheme: String(effectiveThemeId(getSetting('appTheme'), getSetting('themeBeforeSeasonal'), new Date())), font: normalizeFontKey(getSetting('font')), size: getSetting('size') || 'normal', gameLook: getSetting('gameLook') || 'game' };
 }
 function wizApply(key, value) {
   const sel = document.querySelector('#settingsbody select[data-set="' + key + '"]');
@@ -1542,12 +1555,13 @@ const TABLES_FOR = {
 const GAME_BOY_GAMES = new Set(['crystal', 'polishedcrystal']);
 async function loadTables(game, chinese) {
   const [sp, it, mp] = TABLES_FOR[game] || TABLES_FOR.emerald;
-  const get = name => fetch('./data/' + name + '.json?v=37').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const get = name => fetch('./data/' + name + '.json?v=38').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   const gen1 = game === 'yellow' || game === 'red' || game === 'blue';
   const gb = GAME_BOY_GAMES.has(game) || gen1;
   // The guide's data: Emerald's bosses / pages / areas, or Polished Crystal's own.
   const guideGame = game === 'emerald' ? 'emerald' : game === 'polishedcrystal' ? 'polishedcrystal' : game === 'firered' ? 'firered' : 'none';
   const gameTypes = await get('types-' + game);
+  const townMapSpec = game === 'polishedcrystal' ? await get('townmap-polishedcrystal') : null;
   const [species, items, maps, moves, types, landmarks, tmItems, gen2stats, gen2dex, guides, guidePages, guideAreas, zh] = await Promise.all([
     get('species-' + sp), get('items-' + it), get('maps-' + mp), get('moves-' + it),
     // A game with its own type ids / chart (Crystal, Polished, the expansion hacks) uses it; FireRed
@@ -1570,7 +1584,7 @@ async function loadTables(game, chinese) {
     for (const [id, name] of Object.entries(zh.items || {})) if (items[id] !== undefined) items[id] = name;
     for (const [id, name] of Object.entries(zh.maps || {})) if (maps[id]) maps[id].name = name;
   }
-  return { species, items, maps, moves, types, landmarks, tmItems, gen2stats, gen2dex, gen1dex,
+  return { species, items, maps, moves, types, landmarks, tmItems, gen2stats, gen2dex, gen1dex, townMapSpec,
     bosses: Array.isArray(guides) ? guides : [],
     polishedGuide: guides && guides.bosses ? guides : null,
     guidePages: guidePages && guidePages.pages ? guidePages : null,
@@ -1649,6 +1663,9 @@ async function boot() {
   renderRomCheck();
   missionTable = await lookupMissions(romBytes);
   tables = await loadTables(detected.name || 'emerald', !!detected.chinese);
+  townMap = initTownMap(tables.townMapSpec, romBytes, detected.crc32 || 0);
+  window.__townMap = townMap;
+  window.__townMapSpec = tables.townMapSpec || null;
   core.fsWrite('/game.gba', romBytes);
   let saveBytes = null;
   if (pendingSave) { saveBytes = pendingSave; pendingSave = null; pendingSaveId = ''; }
@@ -1671,7 +1688,7 @@ async function boot() {
   wideCrc = (detected.crc32 || 0) >>> 0;
   wideAvailable = core.wideKnows(wideCrc);
   aspect = getSetting('aspect', detected.crc32 || 0);
-  if (aspect === 'expand' && !wideAvailable) aspect = 'original';
+  if (aspect === 'expand' && !wideAvailable) { aspect = 'original'; setSetting('aspect', 'original', detected.crc32 || 0); }
   if (wideAvailable) core.wideConfigure(aspect === 'expand' ? wideCrc : 0);
   const wbtn = document.getElementById('widebtn'), why = document.getElementById('whynot');
   wbtn.disabled = false;
@@ -1728,7 +1745,7 @@ async function boot() {
 // against every profile its base game has here. See besteFFORT.js.
 async function fetchJson(name) {
   try {
-    const r = await fetch('./data/' + name + '.json?v=37');
+    const r = await fetch('./data/' + name + '.json?v=38');
     return r.ok ? await r.json() : {};
   } catch (e) { return {}; }
 }
@@ -1909,6 +1926,26 @@ function currentGameAspect() {
   return 160 / 144;
 }
 
+// A floating companion window can be dragged anywhere over the game; its place is kept as a
+// fraction of the room the window can move in (double-click the handle to put it back in the middle).
+let floatPos = (() => { try { const v = JSON.parse(localStorage.getItem('pd-float-pos') || 'null'); return v && isFinite(v.x) && isFinite(v.y) ? { x: Math.max(0, Math.min(1, +v.x)), y: Math.max(0, Math.min(1, +v.y)) } : null; } catch (e) { return null; } })();
+function floatLimits(lay) {
+  const c = lay && lay.css;
+  if (!c || !c.companion || lay.form !== 'landscape-floating') return null;
+  const st = c.stage, win = c.companion, ww = win[2] - win[0], wh = win[3] - win[1];
+  const minX = st[0] + 4, maxX = Math.max(minX, st[2] - ww - 4);
+  const minY = st[1] + 4, maxY = Math.max(minY, st[3] - wh - 4);
+  return { minX, maxX, minY, maxY, ww, wh };
+}
+function placeFloatingSide(lay) {
+  const lim = floatLimits(lay); if (!lim || !sideEl) return;
+  const p = floatPos || { x: 0.5, y: 0.5 };
+  const left = lim.minX + (lim.maxX - lim.minX) * p.x, top = lim.minY + (lim.maxY - lim.minY) * p.y;
+  sideEl.style.left = Math.round(left) + 'px'; sideEl.style.top = Math.round(top) + 'px';
+  sideEl.style.width = lim.ww + 'px'; sideEl.style.height = lim.wh + 'px';
+}
+function saveFloatPos() { try { if (floatPos) localStorage.setItem('pd-float-pos', JSON.stringify(floatPos)); else localStorage.removeItem('pd-float-pos'); } catch (e) {} }
+layoutForScreen.__placeFloat = placeFloatingSide;
 function layoutForScreen() {
   const shell = document.getElementById('shell'), stage = document.getElementById('stage'), pad = document.getElementById('pad');
   if (!shell || !stage || !pad) return;
@@ -1947,6 +1984,7 @@ function layoutForScreen() {
     sideEl.classList.toggle('floating', lay.form === 'landscape-floating');
     sideEl.classList.toggle('docked', lay.form === 'landscape-docked');
     sideEl.classList.toggle('portrait', lay.form === 'portrait');
+    if (lay.form === 'landscape-floating') placeFloatingSide(lay);
     showSide.style.display = 'none';
   } else {
     sideEl.style.display = 'none';
@@ -2128,6 +2166,52 @@ if (floatClose) floatClose.addEventListener('click', () => {
   layoutState.closed = true; layoutState.floating = false;
   layoutForScreen();
 });
+(function wireFloatDrag() {
+  const handle = document.getElementById('floatDrag');
+  if (!handle) return;
+  let drag = null, lastTap = 0;
+  const move = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const lim = floatLimits(layoutState.last); if (!lim) return;
+    const left = Math.max(lim.minX, Math.min(lim.maxX, drag.left + (e.clientX - drag.x)));
+    const top = Math.max(lim.minY, Math.min(lim.maxY, drag.top + (e.clientY - drag.y)));
+    drag.cur = { left, top };
+    sideEl.style.left = Math.round(left) + 'px'; sideEl.style.top = Math.round(top) + 'px';
+    e.preventDefault();
+  };
+  const end = (e) => {
+    if (!drag || (e && e.pointerId != null && e.pointerId !== drag.id)) return;
+    const lim = floatLimits(layoutState.last), cur = drag.cur;
+    drag = null;
+    sideEl.classList.remove('dragging');
+    if (lim && cur) {
+      floatPos = {
+        x: lim.maxX > lim.minX ? Math.max(0, Math.min(1, (cur.left - lim.minX) / (lim.maxX - lim.minX))) : 0.5,
+        y: lim.maxY > lim.minY ? Math.max(0, Math.min(1, (cur.top - lim.minY) / (lim.maxY - lim.minY))) : 0.5,
+      };
+      saveFloatPos();
+    }
+    if (typeof window.__afterFloatDrag === 'function') window.__afterFloatDrag();
+  };
+  handle.addEventListener('pointerdown', (e) => {
+    if (!layoutState.floating) return;
+    const lim = floatLimits(layoutState.last); if (!lim) return;
+    const now = Date.now();
+    if (now - lastTap < 360) { lastTap = 0; floatPos = null; saveFloatPos(); layoutForScreen(); e.preventDefault(); e.stopPropagation(); return; }
+    lastTap = now;
+    const r = sideEl.getBoundingClientRect();
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: r.left, top: r.top, cur: { left: r.left, top: r.top } };
+    sideEl.classList.add('dragging');
+    try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault(); e.stopPropagation();
+  });
+  handle.addEventListener('pointermove', move);
+  handle.addEventListener('pointerup', end); handle.addEventListener('pointercancel', end); handle.addEventListener('lostpointercapture', end);
+  handle.addEventListener('dblclick', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    floatPos = null; saveFloatPos(); layoutForScreen();
+  });
+})();
 
 // The upright grip resizes the companion (PortraitPanel's drag): the companion grows as the
 // pointer moves down, within layout.js' own limits, and the game / controls take the rest.
@@ -2345,7 +2429,12 @@ function loop() {
   hud.textContent = hudText();
   const d = document.getElementById('diag');
   if (d) d.textContent = t('按键 0x') + keys.toString(16) + (platform === 1 ? ' · GB' : '');
-  if (companion && now - lastCompanionAt > 400) { lastCompanionAt = now; renderCompanion(); }
+  if (companion && now - lastCompanionAt > 400) {
+    lastCompanionAt = now;
+    // A sample only redraws when something the panel shows changed: the old 400 ms innerHTML
+    // rebuild janked the big DEX grid (2,000+ nodes) and fought scrolling / taps.
+    if (companionSampleSig() !== lastCompSample) renderCompanion();
+  }
   requestAnimationFrame(loop);
 }
 
@@ -2395,6 +2484,7 @@ function resetPan() {
 function applyStep7Look() {
   const crc = currentCrc();
   const z = Number(getSetting('zoom', crc));
+  zoomAutoScene = '';
   setZoom(ZOOM_LEVELS.includes(z) ? z : 1);
 }
 function step7Frame(bt, st) {
@@ -2404,20 +2494,14 @@ function step7Frame(bt, st) {
     if (Math.abs(panX) < 0.08 && Math.abs(panY) < 0.08 && Math.abs(panVX) < 0.08 && Math.abs(panVY) < 0.08) { panX = 0; panY = 0; panVX = 0; panVY = 0; panSpring = false; }
     applyZoomTransform();
   }
-  // AUTO ZOOM per scene while EXPAND is on: battle (its player menus vs animations), other overlays, field -> the ZOOM setting
-  if (aspect === 'expand' && wideAvailable) {
+  // AUTO ZOOM: BATTLES - the one scene the web build can really tell apart (the game's battlers are read).
+  // Battle starts at the battle level and the field returns to the manual ZOOM level; manual zoom in between stays.
+  const sceneNow = bt ? 'battle' : '';
+  if (sceneNow !== zoomAutoScene) {
+    zoomAutoScene = sceneNow;
     const crc = currentCrc();
-    const scene = bt ? (st ? 'battle' : 'battle') : (st ? 'menu' : null);
-    const key = scene === 'battle' ? (st ? 'battle' : 'other') : scene === 'menu' ? 'menu' : '';
-    if (key && key !== zoomAutoScene) {
-      zoomAutoScene = key;
-      const z = Number(getSetting('zoom', crc)) || 1;
-      const auto = { text: getSetting('zoomText', crc) || 'keep', menu: getSetting('zoomMenu', crc) || 'keep', battle: getSetting('zoomBattle', crc) || 'keep', other: getSetting('zoomOther', crc) || 'keep' };
-      setZoom(zoomForScene(z, key, auto));
-    } else if (!key && zoomAutoScene) {
-      zoomAutoScene = '';
-      setZoom(Number(getSetting('zoom', crc)) || 1);
-    }
+    const baseZ = Number(getSetting('zoom', crc)) || 1;
+    setZoom(sceneNow === 'battle' ? zoomForScene(baseZ, 'battle', { battle: getSetting('zoomBattle', crc) || 'keep' }) : baseZ);
   }
 }
 function bindZoomPan() {
@@ -2504,7 +2588,8 @@ function tapKey(bit, ms = 140) {
   setTimeout(() => { keys &= ~bit; sendKeys(); }, ms);
 }
 
-let mapSel = -1, mapSelAuto = true;
+let mapSel = -1, mapSelAuto = true, mapRegion = 0, mapRegionAuto = true, lastMapPanelPlayerId = -1;
+let townMap = { ready: () => false, regionOf: () => 0, landmark: () => null, pick: () => null, draw: () => false, drawHud: () => false };
 let placeFilter = '';
 
 // A simple region map: each map section drawn at its own tile rect (the same x / y / w / h the
@@ -2809,6 +2894,12 @@ function renderStatusBar() {
 
 function drawHudMinimap(cv) {
   if (!cv || !companion) return;
+  if (townMap && townMap.ready && townMap.ready()) {
+    let cur = null; try { cur = companion.mapSection(); } catch (e) {}
+    const has = cur && townMap.landmark(cur.id);
+    townMap.drawHud(cv, has ? townMap.regionOf(cur.id) : 0, { currentId: has ? cur.id : null });
+    return;
+  }
   const maps = (tables && tables.maps) || {};
   const list = Object.keys(maps).map(Number).filter((id) => maps[id] && maps[id].w > 0 && maps[id].h > 0 && maps[id].region === 0);
   if (!list.length) return;
@@ -2831,7 +2922,7 @@ function renderHud() {
   if (!el) return;
   const crcH = currentCrc();
   const hudOn = getSetting('fieldHud', crcH) !== 'off';
-  if (!running || !companion || platform === 1 || !hudOn) { el.style.display = 'none'; return; }
+  if (!running || !companion || !hudOn) { el.style.display = 'none'; return; }
   el.style.display = 'block';
   const parts = hudParts((k) => getSetting(k, crcH));
   const p = companion.party();
@@ -2855,7 +2946,8 @@ function renderHud() {
     }
     h += '</div>';
   }
-  if (parts.minimap) h += '<div class="hud-minimap" aria-label="' + esc(t('区域地图')) + '"><canvas id="hudmap" width="32" height="20"></canvas></div>';
+  const hasMiniMap = regionMapIds().length > 0 || !!(window.__townMap && window.__townMap.ready && window.__townMap.ready());
+  if (parts.minimap && hasMiniMap) h += '<div class="hud-minimap" aria-label="' + esc(t('区域地图')) + '"><canvas id="hudmap" width="32" height="20"></canvas></div>';
   if (parts.clock) h += '<span class="hud-clock">' + hh + ':' + mm + '</span>';
   h += '</div>';
   let repelN = 0;
@@ -3220,7 +3312,7 @@ function dexHtml() {
   for (const id of ids) {
     const own = owned.includes(id), sn = seen.includes(id);
     h += '<button type="button" class="dex-cell' + (id === dexSel ? ' sel' : '') + (own ? ' owned' : sn ? ' seen' : '') + '" data-dex="' + id + '">'
-      + '<span class="dc-num">#' + String(id).padStart(3, '0') + '</span><span class="dc-name">' + esc(natName(id)) + '</span><span class="dc-ball">' + appIcon('px-pokeBall') + '</span></button>';
+      + '<span class="dc-num">#' + String(id).padStart(3, '0') + '</span><span class="dc-name">' + esc(natName(id)) + '</span><i class="dc-ball" aria-hidden="true"></i></button>';
   }
   h += '</div>';
   // detail: hero, section chips (INFO / EVOLVE / AREA / MOVES) and the four panels
@@ -3267,20 +3359,31 @@ function dexHtml() {
   return h;
 }
 
+function idsHasRegion(region) {
+  const maps = tables.maps || {};
+  return Object.keys(maps).some(id => { const m = maps[id]; return m && m.w > 0 && m.h > 0 && (m.region == null ? 0 : m.region) === region; });
+}
 function regionMapIds() {
   const maps = tables.maps || {};
+  const real = !!(townMap && townMap.ready && townMap.ready());
   return Object.keys(maps).map(Number).filter(id => {
     const m = maps[id];
-    return m && m.w > 0 && m.h > 0 && m.region === 0;
+    if (!(m && m.w > 0 && m.h > 0)) return false;
+    if (real) return (m.region == null ? 0 : m.region) === mapRegion;
+    return m.region === 0;
   }).sort((a, b) => a - b);
 }
 
 function regionMapHtml(activeId) {
   const maps = tables.maps || {};
+  const real = !!(townMap && townMap.ready && townMap.ready());
+  if (real) {
+    if (activeId >= 0 && townMap.landmark(activeId) && (mapRegionAuto || !idsHasRegion(mapRegion))) mapRegion = townMap.regionOf(activeId);
+  } else mapRegion = 0;
   const ids = regionMapIds();
   if (!ids.length) return '<div class="g-empty">' + appIcon('ti-map') + '<span>' + esc(t('这个游戏还没有区域地图数据')) + '</span></div>';
-  if (mapSelAuto && activeId >= 0) mapSel = activeId;
-  if (mapSel < 0 || !ids.includes(mapSel)) { mapSel = activeId >= 0 ? activeId : ids[0]; mapSelAuto = true; }
+  if (mapSelAuto && activeId >= 0 && ids.includes(activeId)) mapSel = activeId;
+  if (mapSel < 0 || !ids.includes(mapSel)) { mapSel = activeId >= 0 && ids.includes(activeId) ? activeId : ids[0]; mapSelAuto = mapSel === activeId; }
   const opts = ids.map(id =>
     '<option value="' + id + '"' + (id === mapSel ? ' selected' : '') + '>'
     + esc(maps[id].name || ('#' + id)) + '</option>').join('');
@@ -3288,9 +3391,11 @@ function regionMapHtml(activeId) {
   const showed = q ? ids.filter(id => (maps[id].name || '').toLowerCase().includes(q) || ('#' + id).includes(q)) : ids;
   const cur = maps[mapSel] || {};
   const here = activeId >= 0 && mapSel === activeId && companion.wildHere ? companion.wildHere() : null;
-  let h = '<div class="map-main">';
+  const regionTabs = real ? '<div class="map-regions">' + ['城都', '关都', '橘子群岛'].map((nm, r) =>
+    '<button type="button" class="map-region' + (mapRegion === r ? ' on' : '') + '" data-mapregion="' + r + '">' + esc(t(nm)) + '</button>').join('') + '</div>' : '';
+  let h = '<div class="map-main">' + regionTabs;
   // left: the region map in its own card, with the selected place's name underneath
-  h += '<div class="map-card"><div class="map-canvas-box"><canvas id="regionmap"></canvas></div>'
+  h += '<div class="map-card"><div class="map-canvas-box' + (real ? ' real' : '') + '"><canvas id="regionmap"></canvas></div>'
     + '<div class="map-sel"><span class="msl-dot"></span><b id="mapselname">' + esc(cur.name || ('#' + mapSel)) + '</b><span class="msl-id">#' + mapSel + '</span>'
     + (activeId === mapSel ? '<span class="g-pill here">' + esc(t('当前位置')) + '</span>' : '') + '</div>'
     + '<div class="map-hint">' + esc(t('点地图上的区域或右侧的地点来查看')) + '</div></div>';
@@ -3329,6 +3434,12 @@ function regionMapHtml(activeId) {
 function drawRegionMap() {
   const cv = document.getElementById('regionmap');
   if (!cv) return;
+  if (townMap && townMap.ready && townMap.ready()) {
+    const cur = companion && companion.mapSection ? companion.mapSection() : null;
+    townMap.draw(cv, mapRegion, { currentId: cur ? cur.id : null, selectedId: mapSel });
+    cv.style.width = '100%'; cv.style.height = 'auto';
+    return;
+  }
   const maps = tables.maps || {};
   const list = Object.keys(maps).map(Number).map(id => ({ id, ...maps[id] }))
     .filter(m => m.w > 0 && m.h > 0 && m.region === 0);
@@ -3345,9 +3456,45 @@ function drawRegionMap() {
   const dark = document.documentElement.dataset.dark === '1';
   g.fillStyle = dark ? '#16233d' : '#E8F0FF';
   g.fillRect(0, 0, cv.width, cv.height);
+  // the kind of each place, for the fallback picture (real town maps are drawn from the ROM above):
+  // routes / paths get a sand colour, seas and waterways a water blue, towns stay pale / white.
+  const kindOf = (nm) => {
+    nm = String(nm || '');
+    if (/(sea|ocean|bay|strait|shoal|current|pond|lake|waterway|whirl|deep)/i.test(nm)) return 'water';
+    if (/^(route|mt\.|mount|cave|tunnel|underwater|island|mirage|sky|artisan|altering|desert|jagged|path)/i.test(nm) || /(cave|tunnel|path)\b/i.test(nm)) return 'route';
+    return 'town';
+  };
+  const colorOf = (m, sel) => {
+    const k = kindOf(m.name);
+    if (sel) return '#3D6FE0';
+    if (k === 'water') return dark ? '#1F4E78' : '#7FC4F2';
+    if (k === 'route') return dark ? '#6A5638' : '#F1DDA8';
+    return dark ? '#3A5380' : '#FFFFFF';
+  };
+  // connectors between neighbouring places give the roads / waterways their lines
+  g.lineCap = 'round';
+  for (const m of list) {
+    const k = kindOf(m.name);
+    const cx = (m.x + m.w / 2) * S, cy = (m.y + m.h / 2) * S;
+    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 1], [1, 1]]) {
+      for (let step = 1; step <= 3; step++) {
+        const mx = m.x + dx * step, my = m.y + dy * step;
+        const hit = list.find(o => o !== m && mx >= o.x && mx < o.x + o.w && my >= o.y && my < o.y + o.h);
+        if (!hit) continue;
+        const k2 = kindOf(hit.name);
+        if (k === 'town' && k2 === 'town') continue;
+        const ox = (hit.x + hit.w / 2) * S, oy = (hit.y + hit.h / 2) * S;
+        const bothWater = k === 'water' && k2 === 'water';
+        g.strokeStyle = bothWater ? (dark ? '#4A9AD8' : '#4FA3E0') : (dark ? '#8A7550' : '#D9BE82');
+        g.lineWidth = Math.max(2, S * 0.9);
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(ox, oy); g.stroke();
+        break;
+      }
+    }
+  }
   for (const m of list) {
     const sel = m.id === mapSel;
-    g.fillStyle = sel ? '#3D6FE0' : (dark ? '#2B3F66' : '#B7CCF5');
+    g.fillStyle = colorOf(m, sel);
     const rx = m.x * S + 0.5, ry = m.y * S + 0.5, rw = m.w * S - 1, rh = m.h * S - 1;
     g.fillRect(rx, ry, rw, rh);
     if (sel) { g.strokeStyle = '#FFFFFF'; g.lineWidth = 2; g.strokeRect(rx + 1, ry + 1, rw - 2, rh - 2); }
@@ -3380,6 +3527,7 @@ function flyListHtml() {
 function selectPlace(id) {
   mapSel = id;
   mapSelAuto = false;
+  if (townMap && townMap.ready && townMap.ready() && townMap.landmark(id)) { mapRegion = townMap.regionOf(id); mapRegionAuto = false; }
   const s = document.getElementById('places');
   if (s) { s.value = String(id); s.dispatchEvent(new Event('change', { bubbles: true })); }
   else renderCompanion();
@@ -3387,14 +3535,22 @@ function selectPlace(id) {
 
 function wireRegionMap() {
   const sel = document.getElementById('places');
-  if (sel) sel.addEventListener('change', () => { mapSel = Number(sel.value); mapSelAuto = false; renderCompanion(); });
+  if (sel) sel.addEventListener('change', () => { const id = Number(sel.value); mapSel = id; mapSelAuto = false; if (townMap && townMap.ready && townMap.ready() && townMap.landmark(id)) { mapRegion = townMap.regionOf(id); mapRegionAuto = false; } renderCompanion(); });
   const flyBtn = document.getElementById('flybtn');
   if (flyBtn) flyBtn.addEventListener('click', () => { flyOpen = !flyOpen; renderCompanion(); });
   const meBtn = document.getElementById('mapmebtn');
   if (meBtn) meBtn.addEventListener('click', () => {
     const m = companion.mapSection ? companion.mapSection() : null;
-    if (m && m.id >= 0) { mapSelAuto = true; mapSel = m.id; renderCompanion(); }
+    if (m && m.id >= 0) {
+      mapSelAuto = true; mapSel = m.id;
+      if (townMap && townMap.ready && townMap.ready() && townMap.landmark(m.id)) { mapRegionAuto = true; mapRegion = townMap.regionOf(m.id); }
+      renderCompanion();
+    }
   });
+  document.querySelectorAll('#companion [data-mapregion]').forEach(el => el.addEventListener('click', () => {
+    mapRegion = Number(el.dataset.mapregion); mapRegionAuto = false; mapSel = -1; mapSelAuto = false;
+    renderCompanion();
+  }));
   const filterEl = document.getElementById('placefilter');
   if (filterEl) {
     filterEl.addEventListener('change', () => { placeFilter = filterEl.value.trim(); renderCompanion(); });
@@ -3412,6 +3568,11 @@ function wireRegionMap() {
   if (cv) cv.addEventListener('click', e => {
     const r = cv.getBoundingClientRect();
     if (!r.width || !r.height) return;
+    if (townMap && townMap.ready && townMap.ready()) {
+      const hit = townMap.pick(mapRegion, (e.clientX - r.left) / r.width * 160, (e.clientY - r.top) / r.height * 144);
+      if (hit != null) selectPlace(hit);
+      return;
+    }
     const x = Math.floor((e.clientX - r.left) / r.width * cv.width / 6);
     const y = Math.floor((e.clientY - r.top) / r.height * cv.height / 6);
     const maps = tables.maps || {};
@@ -3697,9 +3858,10 @@ function foeFactsHtml(m, bt) {
   if (active && active.stats) {
     h += '<table class="stats"><tr><th></th><th>' + esc(t('能力')) + '</th><th></th></tr>';
     const order = [[1, 0], [2, 1], [3, 3], [4, 4], [5, 2]];   // ATK, DEF, SP.A, SP.D, SPE in battleMon.stats
+    const stages = active.stages || null;
     for (const [slot, k] of order) {
       h += '<tr><td>' + esc(t(STAT_NAMES[slot])) + '</td><td>' + active.stats[k] + '</td><td>'
-        + stageText((active.stages[k] || 6) - 6) + '</td></tr>';
+        + (stages ? stageText((stages[k] || 6) - 6) : '') + '</td></tr>';
     }
     h += '</table>';
   } else {
@@ -4397,6 +4559,8 @@ function wireCompanionTabs() {
 
 function mapPanelHtml(map) {
   const curName = map && map.name ? map.name : '';
+  const curPid = map && map.id != null ? map.id : -1;
+  if (curPid !== lastMapPanelPlayerId) { lastMapPanelPlayerId = curPid; mapSelAuto = true; mapSel = curPid; mapRegionAuto = true; }
   let h = '<div class="map-wrap"><div class="map-head"><span class="map-title">' + appIcon('ti-map') + '<b>' + esc(t('地图')) + '</b></span>'
     + '<span class="map-now">' + appIcon('px-pin') + '<span>' + esc(t('当前位置')) + '</span><b>' + esc(curName) + '</b></span></div>';
   h += regionMapHtml(map ? map.id : -1);
@@ -4565,7 +4729,30 @@ function featureTipsHtml() {
   return h + '</div></div>';
 }
 
-function renderCompanion() {
+let lastCompSample = '';
+function companionSampleSig() {
+  try {
+    const parts = [selectedTab, extraCrc];
+    const bt = companion.battle();
+    parts.push(bt ? ((bt.you ? [bt.you.species, bt.you.level, bt.you.hp, bt.you.maxHp, bt.you.status, bt.you.moves && bt.you.moves.join('.'), bt.you.pp && bt.you.pp.join('.')].join(',') : '') + '|' + (bt.foe ? [bt.foe.species, bt.foe.level, bt.foe.hp, bt.foe.maxHp, bt.foe.status].join(',') : '') + '|' + (bt.trainer ? 1 : 0)) : '');
+    parts.push(companion.money());
+    const ms = companion.mapSection(); parts.push(ms ? [ms.id, ms.name, ms.group, ms.number].join(',') : '');
+    const p = companion.party();
+    parts.push(p.map(m => [m.species, m.level, m.hp, m.maxHp, m.status, m.heldItem || 0, m.moves && m.moves.join('.'), m.pp && m.pp.join('.')].join(',')).join('|'));
+    const seen = companion.seenSpecies(), owned = companion.ownedSpecies();
+    parts.push(seen.length, owned.length, seen.length ? seen[seen.length - 1] : '', owned.length ? owned[owned.length - 1] : '');
+    try { parts.push(companion.bag().map(pk => pk.items.map(it => it.id + 'x' + it.qty).join(',')).join('|')); } catch (e) {}
+    if (selectedTab === 'DEX') parts.push(dexSel, dexSection, dexType, dexName, dexSort, dexHold, dexRegion);
+    else if (selectedTab === 'GUIDE') parts.push(guidePage, JSON.stringify(guideStage));
+    else if (selectedTab === 'BATTLE') parts.push(battleStyle, battleView, battleList, battleFoeFocus ? 1 : 0, foeOpen);
+    else if (selectedTab === 'BAG') parts.push(bagPocket, openItem, bagSort, bagFavOnly ? 1 : 0, itemMsg);
+    else if (selectedTab === 'BOXES') parts.push(boxSel, boxSelSlot, boxSwapFrom, boxAnim, itemMsg);
+    parts.push(stateMsg, switchMsg, partyGiveFor);
+    return parts.join('\u00a7');
+  } catch (e) { return 'ERR:' + Date.now(); }
+}
+function renderCompanion() { renderCompanionNow(); lastCompSample = companionSampleSig(); }
+function renderCompanionNow() {
   window.__tables = tables;
   if (extraCrc !== currentCrc()) { extraCrc = currentCrc(); hunts = null; nuz = null; spoilerHide = null; huntBattleSeen = false; hideTipCard(); }
   // The name filter is a live input; a sample's re-render would take the caret away mid-word.
@@ -4937,7 +5124,7 @@ function renderCompanion() {
         renderCompanion();
       });
     });
-  } catch (e) { /* the game may be mid-load */ }
+  } catch (e) { window.__renderError = String((e && e.stack) || e); console.warn('renderCompanion', window.__renderError); }
 }
 window.renderCompanion = renderCompanion;
 
@@ -5001,6 +5188,23 @@ pad.querySelectorAll('button').forEach(b => {
 
 // 简单自适应：canvas 放大到能放下的最大整数倍
 let lookVarKeys = [];
+// The FONT row really picks the family everywhere: the CSS uses --font-pixel / --font-modern for the
+// pixel and modern pieces, so all of them (and --font / --font-small) follow the chosen face, with the
+// CJK fallback chain kept behind it (PixelTypeface.kt's order for the language).
+const FONT_FACES = {
+  'pixel-small': "'PixelSmall', 'PixelOperator', 'PixelCJK', 'PixelMplusJP', 'GalmuriKO', 'GalmuriCYR', ui-monospace, monospace",
+  'pixel': "'PixelOperator', 'PixelCJK', 'PixelMplusJP', 'GalmuriKO', 'GalmuriCYR', ui-monospace, monospace",
+  'smooth': "'Atkinson', 'PixelCJK', 'PixelMplusJP', 'GalmuriKO', 'GalmuriCYR', ui-sans-serif, system-ui, sans-serif",
+  'smooth-bold': "'Atkinson', 'PixelCJK', 'PixelMplusJP', 'GalmuriKO', 'GalmuriCYR', ui-sans-serif, system-ui, sans-serif",
+  'modern': "'Nunito', 'PixelCJK', 'PixelMplusJP', 'GalmuriKO', 'GalmuriCYR', ui-sans-serif, system-ui, sans-serif",
+  'system': "system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif",
+};
+function normalizeFontKey(k) { if (!k || k === 'mono') return 'pixel-small'; return FONT_FACES[k] ? k : 'pixel-small'; }
+function applyFontFamily(key) {
+  const fam = FONT_FACES[key] || FONT_FACES['pixel-small'];
+  for (const v of ['--font', '--font-pixel', '--font-small', '--font-choice']) document.body.style.setProperty(v, fam);
+  if (key === 'smooth-bold') document.body.style.setProperty('--font-weight-ui', '700'); else document.body.style.removeProperty('--font-weight-ui');
+}
 function applyLook() {
   const crc = currentCrc();
   const go = k => getSetting(k, crc);
@@ -5030,7 +5234,9 @@ function applyLook() {
   document.body.dataset.themeHue = ds.themeHue;
   document.body.dataset.paper = ds.paper;
   document.body.dataset.rainbow = ds.rainbow;
-  document.body.dataset.font = go('font') || 'mono';
+  const fontKey = normalizeFontKey(go('font'));
+  document.body.dataset.font = fontKey;
+  applyFontFamily(fontKey);
   document.body.dataset.size = go('size') || 'normal';
   if (platform === 1 && detected && detected.gen1) document.body.dataset.gen1 = '1';
   else delete document.body.dataset.gen1;
@@ -5284,6 +5490,7 @@ window.__m1 = {
   kotlin: () => window.__kotlinCore || null,
 };
 window.__padShown = () => document.getElementById('pad').classList.contains('on');
+window.__floatDrag = () => ({ floating: layoutState.floating, pos: floatPos, rect: (() => { const r = sideEl.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; })() });
 // Step 4: the look the page computed (VIEW / theme / GAME COLORS / skin) and the pure module for checks.
 window.__gameLook = { computeLook, themeById, availableThemes, themeToWear, gameSkinFor, DAISY_THEME_ID, table: GAME_LOOK_TABLE, look: () => window.__look };
 window.__applyLook = applyLook;
@@ -5332,6 +5539,6 @@ window.addEventListener('load', layoutForScreen);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutForScreen());
 </script>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=37').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=38').catch(() => {});
 </script>
 </html>
