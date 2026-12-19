@@ -1,17 +1,17 @@
 // P4: cache the app shell (not ROMs or saves: those are the player's own files).
-const CACHE = 'pokedaisy-web-v45';
+const CACHE = 'pokedaisy-web-v46';
 const SHELL = [
   // The core shell needed to open the app and boot a game offline (~40 files). Game data, each game's
   // name tables, PDF.js and other lazy pieces are cached by the fetch handler when they are first used;
   // pre-caching all ~75 data files here cost over a hundred requests on every update and slowed boot.
   './player.html', './pk_web.js', './pk_web.wasm', './core-adapter.js', './companion.js', './besteffort.js', './skins.js', './skinstore.js', './shared-js.js', './shared-js-stdlib.js', './layout.js',
   './store.js', './settings.js', './i18n.js', './romcheck.js', './manifest.json', './icon.svg',
-  './app-tokens.css?v=45', './app-ui.css?v=45', './app-ui.js', './app-icons.js',
-  './entry.css?v=45', './app-logo.svg', './app-logo-pixel.svg',
-  './game-look.css?v=45', './game-look.js',
-  './look.js', './settings-look.css?v=45',
-  './fx.js', './step7.js', './step7.css?v=45',
-  './townmap.js', './companion-app.css?v=45',
+  './app-tokens.css?v=46', './app-ui.css?v=46', './app-ui.js', './app-icons.js',
+  './entry.css?v=46', './app-logo.svg', './app-logo-pixel.svg',
+  './game-look.css?v=46', './game-look.js',
+  './look.js', './settings-look.css?v=46',
+  './fx.js', './step7.js', './step7.css?v=46',
+  './townmap.js', './companion-app.css?v=46',
   './fonts/PixelOperator.ttf', './fonts/PixelSmall.ttf', './fonts/PixelMplusJP.ttf', './fonts/GalmuriKO.ttf',
   './fonts/PixelCJK.ttf', './fonts/GalmuriCYR.ttf', './fonts/Nunito-Medium.ttf', './fonts/Nunito-SemiBold.ttf',
   './fonts/Nunito-ExtraBold.ttf', './fonts/AtkinsonHyperlegible-Regular.ttf', './fonts/AtkinsonHyperlegible-Bold.ttf',

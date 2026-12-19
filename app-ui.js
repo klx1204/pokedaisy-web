@@ -1,7 +1,7 @@
 // PokeDaisy app-style UI runtime (v1.7.2-beta.3 look): option picker overlay, confirm sheet and toast.
 // Markup and CSS live in app-ui.css; icons come from app-icons.js (TabIcons / PixelIcons exports).
-import { appIcon } from './app-icons.js?v=45';
-import { t } from './i18n.js?v=45';
+import { appIcon } from './app-icons.js?v=46';
+import { t } from './i18n.js?v=46';
 
 export function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

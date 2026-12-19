@@ -6,13 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>PokeDaisy Web · 浏览器里玩 GBA</title>
-<link rel="stylesheet" href="./app-tokens.css?v=45">
-<link rel="stylesheet" href="./app-ui.css?v=45">
-<link rel="stylesheet" href="./entry.css?v=45">
-<link rel="stylesheet" href="./game-look.css?v=45">
-<link rel="stylesheet" href="./companion-app.css?v=45">
-<link rel="stylesheet" href="./settings-look.css?v=45">
-<link rel="stylesheet" href="./step7.css?v=45">
+<link rel="stylesheet" href="./app-tokens.css?v=46">
+<link rel="stylesheet" href="./app-ui.css?v=46">
+<link rel="stylesheet" href="./entry.css?v=46">
+<link rel="stylesheet" href="./game-look.css?v=46">
+<link rel="stylesheet" href="./companion-app.css?v=46">
+<link rel="stylesheet" href="./settings-look.css?v=46">
+<link rel="stylesheet" href="./step7.css?v=46">
 <style>
   :root { color-scheme: dark; }
   html, body { height: 100%; margin: 0; background: #0b0d12; color: #dfe3ea;
@@ -488,32 +488,32 @@
 </div></div>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.json">
-<script src="shared-js-stdlib.js?v=45"></script>
-<script src="shared-js.js?v=45"></script>
-<script src="pk_web.js?v=45"></script>
+<script src="shared-js-stdlib.js?v=46"></script>
+<script src="shared-js.js?v=46"></script>
+<script src="pk_web.js?v=46"></script>
 <script>
 // Start downloading the wasm core right away, in parallel with the module graph below (it used to start
 // only after every imported module had loaded, which made a slow link wait for the whole waterfall).
-window.__pkStart = createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=45' });
+window.__pkStart = createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=46' });
 </script>
 <script type="module">
-import { makeCompanion, profileForRom, PROFILES, decodeG3 } from './companion.js?v=45';
-import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=45';
-import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta, splitSaves, AUTO_BACKUP_KEEP } from './store.js?v=45';
-import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=45';
-import { language, setLanguage, t, translateDom } from './i18n.js?v=45';
-import { checkRom, GAME_NAMES } from './romcheck.js?v=45';
-import { readDeltaskin, SKIN_BITS } from './skins.js?v=45';
-import { putSkin, listSkins, getSkin } from './skinstore.js?v=45';
-import { computeLayout } from './layout.js?v=45';
-import { injectAppIcons, appIcon } from './app-icons.js?v=45';
-import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=45';
-import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=45';
-import { computeLook, lookDataset, applyLookVars, hslHex, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor, registerCustomThemes, customThemes } from './game-look.js?v=45';
-import { LOOK_LIMITS, parseThemeJson, nextCustomThemeId, pictureToDataUrl, sniffFont, bytesToBase64, base64ToBytes } from './look.js?v=45';
-import { createGfx } from './fx.js?v=45';
-import { initTownMap } from './townmap.js?v=45';
-import { KEYBITS, gamepadBits, firstPad, ffEffective, ZOOM_LEVELS, zoomForScene, clampPan, springStep, hudParts, vibrateNow } from './step7.js?v=45';
+import { makeCompanion, profileForRom, PROFILES, decodeG3 } from './companion.js?v=46';
+import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=46';
+import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta, splitSaves, AUTO_BACKUP_KEEP } from './store.js?v=46';
+import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=46';
+import { language, setLanguage, t, translateDom } from './i18n.js?v=46';
+import { checkRom, GAME_NAMES } from './romcheck.js?v=46';
+import { readDeltaskin, SKIN_BITS } from './skins.js?v=46';
+import { putSkin, listSkins, getSkin } from './skinstore.js?v=46';
+import { computeLayout } from './layout.js?v=46';
+import { injectAppIcons, appIcon } from './app-icons.js?v=46';
+import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=46';
+import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=46';
+import { computeLook, lookDataset, applyLookVars, hslHex, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor, registerCustomThemes, customThemes } from './game-look.js?v=46';
+import { LOOK_LIMITS, parseThemeJson, nextCustomThemeId, pictureToDataUrl, sniffFont, bytesToBase64, base64ToBytes } from './look.js?v=46';
+import { createGfx } from './fx.js?v=46';
+import { initTownMap } from './townmap.js?v=46';
+import { KEYBITS, gamepadBits, firstPad, ffEffective, ZOOM_LEVELS, zoomForScene, clampPan, springStep, hudParts, vibrateNow } from './step7.js?v=46';
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
 const hud = document.getElementById('hud');
@@ -542,6 +542,7 @@ let foeOpen = -1;
 let battleStyle = 'gen4', battleView = 'INFO', battleList = '', battleFoeFocus = false;
 try { const bs0 = localStorage.getItem('pd-battle-style'); if (bs0 === 'gen4' || bs0 === 'gen5') battleStyle = bs0; } catch (e) {}
 // Step 7: WebGL pipeline, gamepad, turbo latch, zoom / pan camera, fullscreen / orientation
+let gbcColorOn = false;
 let gfx = null, gamepadBitsNow = 0, gamepadWas = 0, turboLatch = false, zoomLevel = 1, panX = 0, panY = 0, panVX = 0, panVY = 0, panDragging = false, panSpring = false, panDragStart = null, zoomAutoScene = '', orientationLock = '', fsState = false;
 const currentCrc = () => (detected && detected.crc32) || 0;
 const saveName = () => (romInput.files[0] ? romInput.files[0].name.replace(/\.[^.]+$/, '') : 'pokedaisy');
@@ -550,7 +551,7 @@ setLanguage(getSetting('language'));
 
 const KEY = { A: 1, B: 2, SELECT: 4, START: 8, RIGHT: 16, LEFT: 32, UP: 64, DOWN: 128, R: 256, L: 512 };
 
-const WEB_VERSION = 'v45';
+const WEB_VERSION = 'v46';
 
 // Step 3 (v1.7.2-beta.3): every kernel call goes through the CoreAdapter (`core`, web/core-adapter.js).
 // The raw wasm module stays on `M` and window.Module for the existing headless probes; GB / GBA / GBC use
@@ -1577,7 +1578,7 @@ const TABLES_FOR = {
 const GAME_BOY_GAMES = new Set(['crystal', 'polishedcrystal']);
 async function loadTables(game, chinese) {
   const [sp, it, mp] = TABLES_FOR[game] || TABLES_FOR.emerald;
-  const get = name => fetch('./data/' + name + '.json?v=45').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const get = name => fetch('./data/' + name + '.json?v=46').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   const gen1 = game === 'yellow' || game === 'red' || game === 'blue';
   const gb = GAME_BOY_GAMES.has(game) || gen1;
   // The guide's data: Emerald's bosses / pages / areas, or Polished Crystal's own.
@@ -1663,6 +1664,47 @@ function buildCompanion() {
   });
 }
 
+// Polished Crystal's Chinese translation is a 4 MB rebuild with a shifted WRAM/ROM layout. Its wide-screen
+// constants (found by comparing the running Chinese ROM with the English 3.2.3 reference):
+//   overworld buffer 0xC8A4 (english 0xC650); map anchor & metatile standing live in HRAM there, so we
+//   mirror them from wYCoord/wXCoord/map width into the unused old WRAM slots 0x1D197..0x1D19A each frame;
+//   SpriteHeaders at ROM 0x14309 (english 0x1430F). The rest of the Polish profile matches.
+let wideCfgBase = -1, wideChinese = false;
+function findWideCfgBase() {
+  try {
+    const u32 = new Uint32Array(M.HEAPU8.buffer);
+    for (let i = 0; i + 3 < u32.length; i++) {
+      if (u32[i] === 0xc650 && u32[i + 1] === 0x1d197 && u32[i + 2] === 0x1dcae) return i - 2;
+    }
+  } catch (e) {}
+  return -1;
+}
+function patchWideConfig(chinese) {
+  wideChinese = !!chinese;
+  if (!M || !M.HEAPU8) return;
+  if (wideCfgBase < 0) wideCfgBase = findWideCfgBase();
+  if (wideCfgBase < 0) return;
+  try {
+    const u32 = new Uint32Array(M.HEAPU8.buffer);
+    u32[wideCfgBase + 2] = chinese ? 0xc8a4 : 0xc650;      // GB_OVERWORLD
+    u32[wideCfgBase + 3] = 0x1d197;                        // GB_VIEW_PTR (mirrored for Chinese)
+    u32[wideCfgBase + 5] = 0x1d199;                        // GB_YBLOCK (mirrored for Chinese)
+    u32[wideCfgBase + 26] = chinese ? 0x14309 : 0x1430f;   // GB_SPRITE_DATA (SpriteHeaders)
+  } catch (e) {}
+}
+function mirrorChineseWide() {
+  if (!wideChinese || !core || typeof core.readBytes !== 'function' || typeof core.writeBytes !== 'function') return;
+  try {
+    const yx = core.readBytes(0x1dcae, 2), wd = core.readBytes(0x1d1a2, 1);
+    if (!yx || yx.length < 2 || !wd || !wd.length) return;
+    const y = yx[0], x = yx[1], mw = wd[0] || 16;
+    const row = (y & 1) ? ((y + 1) >> 1) : ((y >> 1) + 1);
+    const col = (x & 1) ? ((x + 1) >> 1) : ((x >> 1) + 1);
+    const ptr = 0xc8a4 + col + (mw + 6) * row;
+    core.writeBytes(0x1d197, new Uint8Array([ptr & 255, (ptr >> 8) & 255, y & 1, x & 1]));
+  } catch (e) {}
+}
+
 async function boot() {
   const romFile = romInput.files[0];
   if (!romFile) return;
@@ -1697,6 +1739,7 @@ async function boot() {
   const romBytes = await bytesFrom(romFile);
   romBytesCache = romBytes;
   detected = profileForRom(romBytes);
+  patchWideConfig(detected.name === 'polishedcrystal' && !!detected.chinese);
   showStartCover(gameDisplayName(detected) || romFile.name.replace(/\.[^.]+$/, ''));
   romCheck = checkRom(romBytes, detected, PROFILES);
   renderRomCheck();
@@ -1784,7 +1827,7 @@ async function boot() {
 // against every profile its base game has here. See besteFFORT.js.
 async function fetchJson(name) {
   try {
-    const r = await fetch('./data/' + name + '.json?v=45');
+    const r = await fetch('./data/' + name + '.json?v=46');
     return r.ok ? await r.json() : {};
   } catch (e) { return {}; }
 }
@@ -2390,8 +2433,23 @@ function drawFrame(buf, w, h) {
     fit();
   }
   const d = frameImg.data;
-  for (let i = 0; i < w * h; i++) {
-    d[i*4] = buf[i*4]; d[i*4+1] = buf[i*4+1]; d[i*4+2] = buf[i*4+2]; d[i*4+3] = 255;
+  if (gbcColorOn) {
+    // GBC LCD colour correction (desaturate to the LCD gamut, warm the blues down, lift the blacks a little)
+    for (let i = 0; i < w * h; i++) {
+      const r = buf[i*4], g = buf[i*4+1], b = buf[i*4+2];
+      const l = 0.299 * r + 0.587 * g + 0.114 * b;
+      let nr = (l + (r - l) * 0.78) * 0.96 + 6;
+      let ng = (l + (g - l) * 0.78) * 0.98 + 5;
+      let nb = (l + (b - l) * 0.74) * 0.90 + 4;
+      d[i*4] = nr < 0 ? 0 : nr > 255 ? 255 : nr;
+      d[i*4+1] = ng < 0 ? 0 : ng > 255 ? 255 : ng;
+      d[i*4+2] = nb < 0 ? 0 : nb > 255 ? 255 : nb;
+      d[i*4+3] = 255;
+    }
+  } else {
+    for (let i = 0; i < w * h; i++) {
+      d[i*4] = buf[i*4]; d[i*4+1] = buf[i*4+1]; d[i*4+2] = buf[i*4+2]; d[i*4+3] = 255;
+    }
   }
   ctx.putImageData(frameImg, 0, 0);
 }
@@ -2419,50 +2477,6 @@ function drawWide() {
   if (!p || !w || !h) return false;
   const px = core.pixelView(p, w * h * 4);
   if (!px) return false;
-  // EXPAND's side margins can be a flat border block (indoor rooms, menu bars): the old output was two
-  // solid colour blocks beside the game. When the margins are flat, fill them with calm dark side panels tinted by the edges
-  // and keep the real 160x144 picture crisp in the middle.
-  const mm = Math.floor((w - videoW) / 2);
-  if (mm > 0 && w >= videoW + 2 * mm) {
-    let sum = 0, sum2 = 0, n = 0; const hist = new Map();
-    for (let y = 0; y < h; y += 3) for (let x = 0; x < mm; x += 3) {
-      const i = (y * w + x) * 4, l = (px[i] + px[i + 1] + px[i + 2]) / 3;
-      sum += l; sum2 += l * l; n++;
-      const key = ((px[i] >> 4) << 8) | ((px[i + 1] >> 4) << 4) | (px[i + 2] >> 4);
-      hist.set(key, (hist.get(key) || 0) + 1);
-    }
-    const mean = n ? sum / n : 0, sd = n ? Math.sqrt(Math.max(0, sum2 / n - mean * mean)) : 0;
-    let dom = 0; for (const c of hist.values()) if (c > dom) dom = c;
-    dom = n ? dom / n : 0;
-    window.__wideInfo = { mm, videoW, w, h, mean, sd, dom };
-    if (sd < 4 || dom >= 0.72) {
-      // Fill the flat margins with calm dark side panels tinted by the frame's edge pixels: the game
-      // keeps its real 160x144 picture crisp in the middle, the margins follow the app's dark ink.
-      const out = new Uint8ClampedArray(px.subarray(0, w * h * 4));
-      const mid0 = mm, mid1 = mm + videoW - 1;
-      // average colour of the centre's edge columns, so each side panel is one calm tinted dark tone
-      let la = [0, 0, 0], ra = [0, 0, 0], nE = 0;
-      for (let y = 0; y < h; y++) {
-        const row = y * w * 4, li = row + mid0 * 4, ri = row + mid1 * 4;
-        la[0] += px[li]; la[1] += px[li + 1]; la[2] += px[li + 2];
-        ra[0] += px[ri]; ra[1] += px[ri + 1]; ra[2] += px[ri + 2]; nE++;
-      }
-      for (let c = 0; c < 3; c++) { la[c] /= nE; ra[c] /= nE; }
-      for (let y = 0; y < h; y++) {
-        const row = y * w * 4;
-        for (let x = 0; x < mm; x++) {
-          const t = x / mm, k = 0.24 + 0.18 * t, di = row + x * 4;
-          out[di] = la[0] * k + 9 * (1 - k); out[di + 1] = la[1] * k + 11 * (1 - k); out[di + 2] = la[2] * k + 18 * (1 - k);
-        }
-        for (let x = mm + videoW; x < w; x++) {
-          const t = (w - 1 - x) / mm, k = 0.24 + 0.18 * t, di = row + x * 4;
-          out[di] = ra[0] * k + 9 * (1 - k); out[di + 1] = ra[1] * k + 11 * (1 - k); out[di + 2] = ra[2] * k + 18 * (1 - k);
-        }
-      }
-      drawFrame(out, w, h);
-      return true;
-    }
-  }
   drawFrame(px, w, h);
   return true;
 }
@@ -2476,7 +2490,11 @@ function loop() {
   speedAcc += ffOn ? Math.max(speed, 2) : speed;
   let steps = 0;
   while (speedAcc >= 1 && steps < 8) { speedAcc -= 1; steps++; }
-  for (let i = 0; i < steps; i++) { if (!core) break; core.runFrame(); frames++; pushAudio(); }
+  for (let i = 0; i < steps; i++) {
+    if (!core) break;
+    if (wideChinese && aspect === 'expand' && wideAvailable) mirrorChineseWide();
+    core.runFrame(); frames++; pushAudio();
+  }
   if ((frames & 31) === 0) {
     wakeAudio();
     const tip = document.getElementById('soundtip');
@@ -5326,12 +5344,13 @@ function applyCanvasFilters() {
   const crc = currentCrc();
   const go = k => getSetting(k, crc);
   const colOn = go('colors') === 'on';
-  const gbcOn = platform === 1 && detected && !detected.gen1 && go('gbcColor') !== 'off';   // GBC (gen2): Crystal, Polished, hacks
+  // GBC colour correction is applied to the pixels in drawFrame (warm, slightly muted LCD gamut): it
+  // works on both the 2D canvas and the GL canvas (which samples it) instead of a nearly invisible CSS filter.
+  gbcColorOn = !!(platform === 1 && detected && !detected.gen1 && go('gbcColor') !== 'off');
   const colCss = colOn ? 'saturate(1.35) contrast(1.06) brightness(1.02)' : '';
-  const gbcCss = gbcOn ? 'brightness(1.05) contrast(1.07) saturate(1.18)' : '';
-  canvas.style.filter = [colCss, gbcCss].filter(Boolean).join(' ');
+  canvas.style.filter = colCss;
   const glc = gfx && gfx.canvas;
-  if (glc) glc.style.filter = gbcCss;
+  if (glc) glc.style.filter = '';
 }
 // The FONT row really picks the family everywhere: the CSS uses --font-pixel / --font-modern for the
 // pixel and modern pieces, so all of them (and --font / --font-small) follow the chosen face, with the
@@ -5685,6 +5704,6 @@ window.addEventListener('load', layoutForScreen);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutForScreen());
 </script>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=45').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=46').catch(() => {});
 </script>
 </html>
