@@ -41,6 +41,8 @@ body[data-font="modern"] { --font: var(--font-modern); }
 body[data-font="system"] { --font: system-ui, -apple-system, sans-serif; }
 body[data-size="small"] { --fs: 12px; }
 body[data-size="large"] { --fs: 17px; }
+body[data-size="xlarge"] { --fs: 20px; }
+body[data-size="xxlarge"] { --fs: 24px; }
 /* FONT SIZE reaches the companion / settings / save library content, whose rows are sized in --u pixels */
 body[data-size="small"] #compcontent,
 body[data-size="small"] #settingsbody .settings-scroll,
@@ -159,4 +161,16 @@ body { accent-color: #CB0707; }
    the entry screen keeps Nunito as its own MODERN brand face. */
 #side, #settingsmodal, #savelibmodal, .ui-picker-overlay, .ui-confirm-overlay, .wiz-overlay {
   --font-modern: var(--font-choice, 'Nunito', 'PixelCJK', 'PixelMplusJP', 'GalmuriKO', 'GalmuriCYR', ui-sans-serif, system-ui, sans-serif);
+}
+
+/* FONT SIZE fallback where CSS zoom is unavailable (very old Firefox): scale the --u pixel unit */
+@supports not (zoom: 1) {
+  body[data-size="small"] #compcontent, body[data-size="small"] #settingsbody .settings-scroll,
+  body[data-size="small"] .entry-lib-body, body[data-size="small"] .savelib-body { --u: calc(1.5px * 0.9); }
+  body[data-size="large"] #compcontent, body[data-size="large"] #settingsbody .settings-scroll,
+  body[data-size="large"] .entry-lib-body, body[data-size="large"] .savelib-body { --u: calc(1.5px * 1.14); }
+  body[data-size="xlarge"] #compcontent, body[data-size="xlarge"] #settingsbody .settings-scroll,
+  body[data-size="xlarge"] .entry-lib-body, body[data-size="xlarge"] .savelib-body { --u: calc(1.5px * 1.32); }
+  body[data-size="xxlarge"] #compcontent, body[data-size="xxlarge"] #settingsbody .settings-scroll,
+  body[data-size="xxlarge"] .entry-lib-body, body[data-size="xxlarge"] .savelib-body { --u: calc(1.5px * 1.55); }
 }

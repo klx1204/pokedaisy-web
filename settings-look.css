@@ -103,7 +103,8 @@ body.has-look-custom-font, body.has-look-custom-font * { font-family: 'PDCustomF
 .wiz-preview[data-wprev="retro"] { background: #DCE8F5; border-radius: 4px; }
 .wiz-pv-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: linear-gradient(180deg, var(--pd-blue2), var(--pd-blue)); color: #fff; font-family: var(--font-modern); font-weight: 800; font-size: 13px; }
 .wiz-preview[data-wprev="retro"] .wiz-pv-head { border-radius: 2px; background: #FFFFFF; color: #22324F; border: 2px solid #293942; }
-.wiz-pv-body { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wiz-pv-body { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; zoom: var(--wiz-zoom, 1); }
+.wiz-pv-tabs { zoom: var(--wiz-zoom, 1); }
 .wiz-pv-card { padding: 8px 10px; border-radius: 10px; background: #FFFFFF; border: 1.5px solid rgba(20, 30, 60, .1); box-shadow: 0 2px 0 rgba(20, 30, 60, .06); font-family: var(--font-modern); color: #22324F; font-size: 11px; font-weight: 700; display: flex; flex-direction: column; gap: 4px; }
 .wiz-preview[data-wprev="retro"] .wiz-pv-card { border-radius: 2px; border: 2px solid #293942; box-shadow: 0 2px 0 rgba(20, 30, 60, .16); font-family: 'PixelOperator', monospace; }
 .wiz-pv-card b { font-weight: 800; font-size: 13px; }

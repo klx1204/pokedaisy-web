@@ -1,22 +1,22 @@
 // P4: cache the app shell (not ROMs or saves: those are the player's own files).
-const CACHE = 'pokedaisy-web-v42';
+const CACHE = 'pokedaisy-web-v43';
 const SHELL = [
   './player.html', './pk_web.js', './pk_web.wasm', './core-adapter.js', './companion.js', './besteffort.js', './skins.js', './skinstore.js', './vendor/pdfjs/pdf.min.mjs', './vendor/pdfjs/pdf.worker.min.mjs', './shared-js.js', './shared-js-stdlib.js', './layout.js',
   './store.js', './settings.js', './i18n.js', './romcheck.js', './manifest.json', './icon.svg',
   // v31 (Step 1): the app's visual system — tokens, components, icon sprite, style page and the 12 bundled fonts
-  './app-tokens.css', './app-ui.css', './app-ui.js', './app-icons.js', './ui-components.html',
+  './app-tokens.css?v=43', './app-ui.css?v=43', './app-ui.js', './app-icons.js', './ui-components.html',
   // v32 (Step 2): the entry screen / save library and the PokeDaisy logo drawings (from LogoGen.kt / ModernIcons.kt)
-  './entry.css', './app-logo.svg', './app-logo-pixel.svg',
+  './entry.css?v=43', './app-logo.svg', './app-logo-pixel.svg',
   // v34 (Step 4): game look (VIEW / themes / GAME COLORS / skins / status bar / HUD / start cover)
-  './game-look.css', './game-look.js',
+  './game-look.css?v=43', './game-look.js',
   // v36 (Step 6): Settings centre / CUSTOMIZE wizard / MY LOOK (pictures, custom themes, custom fonts)
-  './look.js', './settings-look.css',
+  './look.js', './settings-look.css?v=43',
   // v37 (Step 7): WebGL filters / smoothing, EXPAND zoom camera, configurable HUD, full quick menu, smart FF, gamepad
-  './fx.js', './step7.js', './step7.css',
+  './fx.js', './step7.js', './step7.css?v=43',
   // v38: Polished Crystal's town map (graphics read from the player ROM, layout/palettes data), draggable companion
   './townmap.js', './data/townmap-polishedcrystal.json', './data/gen2-polished-extra.json', './data/zh-charmap-polishedcrystal.json',
   // v35 (Step 5): the app's companion panels (HOME / PARTY / BAG / DEX / MAP / GUIDE / BATTLE / BOXES / CARD / STATES / extra tabs)
-  './companion-app.css',
+  './companion-app.css?v=43',
   './fonts/PixelOperator.ttf', './fonts/PixelSmall.ttf', './fonts/PixelMplusJP.ttf', './fonts/GalmuriKO.ttf',
   './fonts/PixelCJK.ttf', './fonts/GalmuriCYR.ttf', './fonts/Nunito-Medium.ttf', './fonts/Nunito-SemiBold.ttf',
   './fonts/Nunito-ExtraBold.ttf', './fonts/AtkinsonHyperlegible-Regular.ttf', './fonts/AtkinsonHyperlegible-Bold.ttf',
