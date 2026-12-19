@@ -6,13 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>PokeDaisy Web · 浏览器里玩 GBA</title>
-<link rel="stylesheet" href="./app-tokens.css?v=43">
-<link rel="stylesheet" href="./app-ui.css?v=43">
-<link rel="stylesheet" href="./entry.css?v=43">
-<link rel="stylesheet" href="./game-look.css?v=43">
-<link rel="stylesheet" href="./companion-app.css?v=43">
-<link rel="stylesheet" href="./settings-look.css?v=43">
-<link rel="stylesheet" href="./step7.css?v=43">
+<link rel="stylesheet" href="./app-tokens.css?v=44">
+<link rel="stylesheet" href="./app-ui.css?v=44">
+<link rel="stylesheet" href="./entry.css?v=44">
+<link rel="stylesheet" href="./game-look.css?v=44">
+<link rel="stylesheet" href="./companion-app.css?v=44">
+<link rel="stylesheet" href="./settings-look.css?v=44">
+<link rel="stylesheet" href="./step7.css?v=44">
 <style>
   :root { color-scheme: dark; }
   html, body { height: 100%; margin: 0; background: #0b0d12; color: #dfe3ea;
@@ -488,27 +488,32 @@
 </div></div>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.json">
-<script src="shared-js-stdlib.js?v=43"></script>
-<script src="shared-js.js?v=43"></script>
-<script src="pk_web.js?v=43"></script>
+<script src="shared-js-stdlib.js?v=44"></script>
+<script src="shared-js.js?v=44"></script>
+<script src="pk_web.js?v=44"></script>
+<script>
+// Start downloading the wasm core right away, in parallel with the module graph below (it used to start
+// only after every imported module had loaded, which made a slow link wait for the whole waterfall).
+window.__pkStart = createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=44' });
+</script>
 <script type="module">
-import { makeCompanion, profileForRom, PROFILES, decodeG3 } from './companion.js?v=43';
-import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=43';
-import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta, splitSaves, AUTO_BACKUP_KEEP } from './store.js?v=43';
-import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=43';
-import { language, setLanguage, t, translateDom } from './i18n.js?v=43';
-import { checkRom, GAME_NAMES } from './romcheck.js?v=43';
-import { readDeltaskin, SKIN_BITS } from './skins.js?v=43';
-import { putSkin, listSkins, getSkin } from './skinstore.js?v=43';
-import { computeLayout } from './layout.js?v=43';
-import { injectAppIcons, appIcon } from './app-icons.js?v=43';
-import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=43';
-import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=43';
-import { computeLook, lookDataset, applyLookVars, hslHex, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor, registerCustomThemes, customThemes } from './game-look.js?v=43';
-import { LOOK_LIMITS, parseThemeJson, nextCustomThemeId, pictureToDataUrl, sniffFont, bytesToBase64, base64ToBytes } from './look.js?v=43';
-import { createGfx } from './fx.js?v=43';
-import { initTownMap } from './townmap.js?v=43';
-import { KEYBITS, gamepadBits, firstPad, ffEffective, ZOOM_LEVELS, zoomForScene, clampPan, springStep, hudParts, vibrateNow } from './step7.js?v=43';
+import { makeCompanion, profileForRom, PROFILES, decodeG3 } from './companion.js?v=44';
+import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=44';
+import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta, splitSaves, AUTO_BACKUP_KEEP } from './store.js?v=44';
+import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=44';
+import { language, setLanguage, t, translateDom } from './i18n.js?v=44';
+import { checkRom, GAME_NAMES } from './romcheck.js?v=44';
+import { readDeltaskin, SKIN_BITS } from './skins.js?v=44';
+import { putSkin, listSkins, getSkin } from './skinstore.js?v=44';
+import { computeLayout } from './layout.js?v=44';
+import { injectAppIcons, appIcon } from './app-icons.js?v=44';
+import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=44';
+import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=44';
+import { computeLook, lookDataset, applyLookVars, hslHex, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor, registerCustomThemes, customThemes } from './game-look.js?v=44';
+import { LOOK_LIMITS, parseThemeJson, nextCustomThemeId, pictureToDataUrl, sniffFont, bytesToBase64, base64ToBytes } from './look.js?v=44';
+import { createGfx } from './fx.js?v=44';
+import { initTownMap } from './townmap.js?v=44';
+import { KEYBITS, gamepadBits, firstPad, ffEffective, ZOOM_LEVELS, zoomForScene, clampPan, springStep, hudParts, vibrateNow } from './step7.js?v=44';
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
 const hud = document.getElementById('hud');
@@ -545,13 +550,13 @@ setLanguage(getSetting('language'));
 
 const KEY = { A: 1, B: 2, SELECT: 4, START: 8, RIGHT: 16, LEFT: 32, UP: 64, DOWN: 128, R: 256, L: 512 };
 
-const WEB_VERSION = 'v43';
+const WEB_VERSION = 'v44';
 
 // Step 3 (v1.7.2-beta.3): every kernel call goes through the CoreAdapter (`core`, web/core-adapter.js).
 // The raw wasm module stays on `M` and window.Module for the existing headless probes; GB / GBA / GBC use
 // the bundled mGBA adapter, while NDS / 3DS are reserved adapter slots (CoreAdapters.forKind) that are
 // recognised at the entry and never booted here.
-const wasmReady = createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=43' }).then(m => {
+const wasmReady = Promise.resolve(window.__pkStart).then(m => {
   M = m; core = CoreAdapters.mgba(m); window.Module = m; window.__core = core;
   status.textContent = t('就绪，选 ROM');
 }).catch(e => {
@@ -1572,7 +1577,7 @@ const TABLES_FOR = {
 const GAME_BOY_GAMES = new Set(['crystal', 'polishedcrystal']);
 async function loadTables(game, chinese) {
   const [sp, it, mp] = TABLES_FOR[game] || TABLES_FOR.emerald;
-  const get = name => fetch('./data/' + name + '.json?v=43').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const get = name => fetch('./data/' + name + '.json?v=44').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   const gen1 = game === 'yellow' || game === 'red' || game === 'blue';
   const gb = GAME_BOY_GAMES.has(game) || gen1;
   // The guide's data: Emerald's bosses / pages / areas, or Polished Crystal's own.
@@ -1778,7 +1783,7 @@ async function boot() {
 // against every profile its base game has here. See besteFFORT.js.
 async function fetchJson(name) {
   try {
-    const r = await fetch('./data/' + name + '.json?v=43');
+    const r = await fetch('./data/' + name + '.json?v=44');
     return r.ok ? await r.json() : {};
   } catch (e) { return {}; }
 }
@@ -5628,6 +5633,6 @@ window.addEventListener('load', layoutForScreen);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutForScreen());
 </script>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=43').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=44').catch(() => {});
 </script>
 </html>
