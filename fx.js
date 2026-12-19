@@ -65,7 +65,7 @@ void main() {
     vec2 f = fract(sp);
     float gx = smoothstep(0.0, 0.10, f.x) * smoothstep(0.0, 0.10, 1.0 - f.x);
     float gy = smoothstep(0.0, 0.10, f.y) * smoothstep(0.0, 0.10, 1.0 - f.y);
-    col *= mix(0.68, 1.0, gx * gy) * 1.05;
+    col *= mix(0.88, 1.0, gx * gy) * 1.04;   // was 0.68: too dark; the grid now only slightly shades the lines
   } else if (uFilter == 3) {
     float scan = 0.84 + 0.16 * sin(gl_FragCoord.y * 3.14159265);
     float mask = 0.92 + 0.08 * sin(gl_FragCoord.x * 2.0943951);
@@ -112,7 +112,8 @@ export function createGfx(canvas2d) {
     state = Object.assign({}, state, next);
     state.smooth = FX_SMOOTH.includes(state.smooth) ? state.smooth : 'pixel';
     state.filter = FX_FILTERS.includes(state.filter) ? state.filter : 'none';
-    state.active = state.smooth !== 'pixel' || state.filter !== 'none' || state.colors === 'on';
+    // GBA COLOURS alone must not start the GL canvas (uploading the texture every frame stutters on weak GPUs): it is a CSS filter instead; with a filter/smooth on, the shader adds it for free.
+    state.active = state.smooth !== 'pixel' || state.filter !== 'none';
     if (glc) glc.style.display = state.active ? 'block' : 'none';
     return state;
   }

@@ -23,7 +23,7 @@ const EN = {
   '哪个游戏？': 'Which game is this?', '都不是 / 请求支持': 'None of these / Ask for support', '改': 'change',
   '任务': 'Missions', '没有已开始的任务': 'No missions started', '（没有任务表）': '(no mission table)',
   '皮肤': 'Skins', '控制器皮肤': 'Controller skin', '导入 .deltaskin': 'Import a .deltaskin',
-  '主题': 'Theme', '深色': 'Dark', '浅色': 'Light', '字体': 'Font', '等宽': 'Monospace', '像素': 'Pixel', '像素小': 'PIXEL SMALL', '平滑粗体': 'SMOOTH BOLD', '现代': 'Modern', '系统': 'System', '战斗时自动缩放': 'Auto zoom in battle', '自动缩放：战斗': 'Auto zoom: Battles', '这个 ROM 不支持扩展画面，拉伸仍然可用。': 'This ROM does not support EXPAND; Stretch is still available.',
+  '主题': 'Theme', '深色': 'Dark', '浅色': 'Light', '字体': 'Font', '等宽': 'Monospace', '像素': 'Pixel', '像素小': 'PIXEL SMALL', '平滑粗体': 'SMOOTH BOLD', '现代': 'Modern', '系统': 'System', '战斗时自动缩放': 'Auto zoom in battle', '自动缩放：战斗': 'Auto zoom: Battles', '这个 ROM 不支持扩展画面，拉伸仍然可用。': 'This ROM does not support EXPAND; Stretch is still available.', '特大': 'Extra large', '特特大': 'XX large', 'GBC 颜色校正': 'GBC color correction',
   '字号': 'Text size', '小': 'Small', '标准': 'Normal', '大': 'Large', '滤镜': 'Filter', '无': 'None', '扫描线': 'Scanlines',
   'GBA 颜色': 'GBA colors', '平滑': 'Smoothing', '像素化': 'Pixelated', '画框': 'Frame',
   '未开始': 'not started', '进行中': 'in progress', '可领奖': 'reward ready', '已完成': 'done',

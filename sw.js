@@ -1,5 +1,5 @@
 // P4: cache the app shell (not ROMs or saves: those are the player's own files).
-const CACHE = 'pokedaisy-web-v39';
+const CACHE = 'pokedaisy-web-v40';
 const SHELL = [
   './player.html', './pk_web.js', './pk_web.wasm', './core-adapter.js', './companion.js', './besteffort.js', './skins.js', './skinstore.js', './vendor/pdfjs/pdf.min.mjs', './vendor/pdfjs/pdf.worker.min.mjs', './shared-js.js', './shared-js-stdlib.js', './layout.js',
   './store.js', './settings.js', './i18n.js', './romcheck.js', './manifest.json', './icon.svg',
@@ -14,7 +14,7 @@ const SHELL = [
   // v37 (Step 7): WebGL filters / smoothing, EXPAND zoom camera, configurable HUD, full quick menu, smart FF, gamepad
   './fx.js', './step7.js', './step7.css',
   // v38: Polished Crystal's town map (graphics read from the player ROM, layout/palettes data), draggable companion
-  './townmap.js', './data/townmap-polishedcrystal.json',
+  './townmap.js', './data/townmap-polishedcrystal.json', './data/gen2-polished-extra.json', './data/zh-charmap-polishedcrystal.json',
   // v35 (Step 5): the app's companion panels (HOME / PARTY / BAG / DEX / MAP / GUIDE / BATTLE / BOXES / CARD / STATES / extra tabs)
   './companion-app.css',
   './fonts/PixelOperator.ttf', './fonts/PixelSmall.ttf', './fonts/PixelMplusJP.ttf', './fonts/GalmuriKO.ttf',

@@ -537,6 +537,75 @@ export function makeCompanion(M, opts = {}) {
   // Polished Crystal's GUIDE data (web/scripts/export-polished-guide.py): bosses, wild tables and
   // the flags / badges / clock they read.
   const polishedGuide = opts.polishedGuide || null;
+  // Polished Crystal (zh 3.2.3): the save mirror (SRAM) has stable offsets (polishededitor-cn's addresses.json),
+  // unlike the moved WRAM globals: read the player card, dex flags, bag and boxes from it.
+  const g2x = opts.gen2Extra || null;
+  const g2cm = opts.gen2Charmap || null;
+  const G2SRAM = { id: 0x1208, name: 0x120b, hours: 0x1247, minutes: 0x1249, seconds: 0x124a, money: 0x1575, badges: 0x157e,
+    tms: 0x1585, keyItems: 0x1590, numItems: 0x15b7, numMedicine: 0x164f, numBalls: 0x169b, numBerries: 0x16cf,
+    dexCaught: 0x1c0b, dexSeen: 0x1c3d, boxBase: 0x3378,
+    boxMons: { '1A': 0x4000, '1B': 0x0000, '1C': 0x360c, '2A': 0x6000, '2B': 0x0bf1, '2C': 0x3858 } };
+  let sramCache = null, sramAt = 0;
+  function sram() {
+    const now = Date.now();
+    if (sramCache && now - sramAt < 150) return sramCache;
+    try {
+      if (core && typeof core.fsRead === 'function') {
+        const b = core.fsRead('/save.srm');
+        if (b && b.length >= 0x8000) { sramCache = b; sramAt = now; return b; }
+      }
+    } catch (e) {}
+    return null;
+  }
+  function gb2Text(bytes) {
+    if (!g2cm) return '';
+    const zh = g2cm.zh || {}, sg = g2cm.single || {};
+    let s = '';
+    for (let i = 0; i < bytes.length;) {
+      const b = bytes[i];
+      if (b === 0 || b === 0xff || b === 0x53) break;
+      if (b === 0x7f) { s += ' '; i++; continue; }
+      if (b >= 0x0f && b <= 0x2e && i + 1 < bytes.length && bytes[i + 1] >= 0x80) {
+        const k = ((b << 8) | bytes[i + 1]).toString(16).toUpperCase().padStart(4, '0');
+        s += zh[k] || '?'; i += 2; continue;
+      }
+      const k = b.toString(16).toUpperCase().padStart(2, '0');
+      s += sg[k] || (b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : '');
+      i++;
+    }
+    return s.trim();
+  }
+  function g2SramSpecies(bitsAt, sb) {
+    const max = g2x ? g2x.dexMax : 393, map = g2x ? (g2x.dexToSpecies || {}) : {};
+    const out = new Set();
+    for (let d = 1; d <= max; d++) {
+      if ((sb[bitsAt + ((d - 1) >> 3)] >> ((d - 1) & 7)) & 1) { const sp = map[String(d)]; if (sp) out.add(sp); }
+    }
+    return [...out].sort((a, b) => a - b);
+  }
+  function gen2PcBoxes(box) {
+    if (!(gen2 && g2 && g2.polished && g2x)) return null;
+    const sb = sram(); if (!sb) return null;
+    const count = 20, per = 20;
+    if (box == null) box = 0;
+    if (box < 0 || box >= count) return null;
+    const base = G2SRAM.boxBase, mons = [];
+    for (let i = 0; i < per; i++) {
+      const saved = sb[base + 33 * box + i];
+      if (!saved) continue;
+      const idx = saved - 1;
+      const flag = (sb[base + 33 * box + 20 + (i >> 3)] >> (i & 7)) & 1;
+      const blk = (flag === 0 ? '1' : '2') + (idx < 167 ? 'A' : idx < 195 ? 'B' : 'C');
+      let at = G2SRAM.boxMons[blk];
+      if (blk[1] === 'A') at += idx * 49; else if (blk[1] === 'B') at += (idx - 167) * 49; else at += (idx - 195) * 49;
+      if (at < 0 || at + 49 > sb.length) continue;
+      const sp = (((sb[at + 21] << 3) & 0x100) | sb[at]);
+      if (!sp) continue;
+      mons.push({ slot: i, species: sp, name: (names && names[sp]) || ('#' + sp), level: sb[at + 28] || null,
+        heldItem: sb[at + 1] || 0, egg: !!(sb[at + 21] & 0x40) });
+    }
+    return { box, current: 0, mons, cap: per, count };
+  }
 
   // Gen 3's own text encoding, enough for the trainer names (English carts).
   const G3CHARS = (() => {
@@ -793,6 +862,41 @@ export function makeCompanion(M, opts = {}) {
     const balls = gen2Pairs(g2.numBalls, g2.polished ? 25 : 60) || [];
     const tms = gen2Tms();
     let keys = [];
+    if (g2.polished && g2x && sram()) {
+      const sb = sram();
+      const pairsAt = (at, max) => {
+        const n = sb[at]; if (n > max) return [];
+        const res = [];
+        for (let i = 0; i < n; i++) {
+          const id = sb[at + 1 + i * 2], qty = sb[at + 2 + i * 2];
+          if (!id || !qty) continue;
+          res.push({ id, name: (opts.items && opts.items[id]) || ('#' + id), qty });
+        }
+        return res;
+      };
+      const its = pairsAt(G2SRAM.numItems, 75).concat(pairsAt(G2SRAM.numMedicine, 37));
+      const bls = pairsAt(G2SRAM.numBalls, 25), brs = pairsAt(G2SRAM.numBerries, 31);
+      const tmList = [];
+      for (let i = 0; i < g2x.tmhms.length; i++) {
+        const tm = g2x.tmhms[i];
+        if (!((sb[G2SRAM.tms + (i >> 3)] >> (i & 7)) & 1)) continue;
+        const nm = opts.lang === 'en' ? tm.key : (tm.kind === 'HM' ? '秘传学习器' : '招式学习器') + String(tm.no).padStart(2, '0');
+        const mn = tm.move != null && moves[tm.move] ? moves[tm.move].name : tm.moveEn;
+        tmList.push({ id: 1000 + i, name: nm, qty: 1, move: tm.move, moveName: mn, tm: tm.key });
+      }
+      const ky = [];
+      const kRaw = sb.subarray(G2SRAM.keyItems, G2SRAM.keyItems + 38);
+      for (let i = 0; i < 38 && kRaw[i]; i++) {
+        const k = (g2x.keyItems || []).find((x) => x.index === kRaw[i]);
+        if (k) ky.push({ id: 2000 + k.index, name: k.name, qty: 1 });
+      }
+      out.push({ pocket: 0, name: 'ITEMS', capacity: 75, items: its });
+      out.push({ pocket: 1, name: 'POKé BALLS', capacity: 25, items: bls });
+      out.push({ pocket: 2, name: 'TM / HM', capacity: g2x.tmhms.length, items: tmList });
+      out.push({ pocket: 3, name: 'BERRIES', capacity: 31, items: brs });
+      out.push({ pocket: 4, name: 'KEY ITEMS', capacity: 38, items: ky });
+      return out;
+    }
     if (g2.polished) {
       const med = gen2Pairs(g2.numMedicine, 37) || [];
       const berries = gen2Pairs(g2.numBerries, 31) || [];
@@ -1573,7 +1677,7 @@ export function makeCompanion(M, opts = {}) {
   function ownedSpecies(limit) {
     if (addr.noDex) return [];
     if (gen1) return gen1DexBits(addr.dexOwned);
-    if (gen2) return gen2DexBits(g2.dexCaught);
+    if (gen2) { if (g2.polished && g2x && g2cm) { const sb = sram(); if (sb) { const sp = g2SramSpecies(G2SRAM.dexCaught, sb); return limit != null ? sp.slice(0, limit) : sp; } } return gen2DexBits(g2.dexCaught); }
     // A profile that keeps its dex in `pokedex` (SoulGold, Team Rocket v3, Wishes) reads through it.
     const D = addr.pokedex || addr;
     if (limit == null) limit = D.dexCount || 411;
@@ -1805,6 +1909,7 @@ export function makeCompanion(M, opts = {}) {
 
   /** One PC box's Pokémon (struct PokemonStorage: currentBox at +0, 30 x 80-byte BoxPokemon from +1). */
   function pcBoxes(box) {
+    if (gen2) return gen2PcBoxes(box);
     const b = addr.boxes;
     if (!b || !b.storagePtr) return null;
     const at = b.direct ? b.storagePtr : u32(read(b.storagePtr, 4), 0);
@@ -1927,6 +2032,20 @@ export function makeCompanion(M, opts = {}) {
 
   /** The trainer card's facts: name, ID, play time, money, badges, dex counts and the party. */
   function trainerCard() {
+    if (gen2) {
+      const sb = sram();
+      if (!sb) return null;
+      const name = gb2Text(sb.subarray(G2SRAM.name, G2SRAM.name + 11));
+      const id = (sb[G2SRAM.id] << 8) | sb[G2SRAM.id + 1];
+      const hours = (sb[G2SRAM.hours] << 8) | sb[G2SRAM.hours + 1];
+      const minutes = sb[G2SRAM.minutes], seconds = sb[G2SRAM.seconds];
+      const moneyVal = (sb[G2SRAM.money] << 16) | (sb[G2SRAM.money + 1] << 8) | sb[G2SRAM.money + 2];
+      const badges = [];
+      const bb = sb[G2SRAM.badges];
+      for (let i = 0; i < 8; i++) if (bb & (1 << i)) badges.push(i + 1);
+      return { name: name || '?', id, hours, minutes, seconds, money: moneyVal, badges,
+        seen: seenSpecies().length, owned: ownedSpecies().length, party: party() };
+    }
     if (addr.noCard) return null;
     try {
       const sb2 = u32(read(addr.saveBlock2Ptr, 4), 0);
@@ -2051,7 +2170,7 @@ export function makeCompanion(M, opts = {}) {
   function seenSpecies(limit) {
     if (addr.noDex) return [];
     if (gen1) return gen1DexBits(addr.dexSeen);
-    if (gen2) return gen2DexBits(g2.dexSeen);
+    if (gen2) { if (g2.polished && g2x && g2cm) { const sb = sram(); if (sb) { const sp = g2SramSpecies(G2SRAM.dexSeen, sb); return limit != null ? sp.slice(0, limit) : sp; } } return gen2DexBits(g2.dexSeen); }
     const D = addr.pokedex || addr;
     if (limit == null) limit = D.dexCount || 411;
     try {
@@ -2142,6 +2261,10 @@ export function makeCompanion(M, opts = {}) {
   function heldSpecies() {
     const out = new Set();
     for (const m of party()) if (m.species) out.add(m.species);
+    if (gen2) {
+      if (g2 && g2.polished && g2x) for (let i = 0; i < 20; i++) { const bx = gen2PcBoxes(i); if (bx) for (const m of bx.mons) out.add(m.species); }
+      return [...out];
+    }
     const b = addr.boxes;
     if (b) for (let i = 0; i < b.count; i++) {
       const box = pcBoxes(i);
@@ -2518,7 +2641,9 @@ export function makeCompanion(M, opts = {}) {
     speciesOfNational, nationalOfSpecies,
     abilityName, foeParty, itemUsage, partyTargets, useItemOnMon, giveItemToMon, takeTargets, takeItemFromMon, holdable, monHeld,
     tmMove, tmLearners,
-    effectiveness, moveType, read, addr, scanParty, profile: addr.key };
+    effectiveness, moveType, read, addr, scanParty, profile: addr.key,
+    boxCount: () => (gen2 && g2 && g2.polished && g2x ? 20 : ((addr.boxes && addr.boxes.count) || 14)),
+    boxEditable: !gen2 && !!(addr.boxes && addr.boxes.storagePtr) };
 }
 
 // Gen 3 English text (item descriptions etc.), decoded with the same table the companion uses for names.

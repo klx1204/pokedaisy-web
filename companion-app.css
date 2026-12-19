@@ -1199,3 +1199,6 @@ body[data-view="retro"] .tip-card { background: var(--skin-title-fill, var(--pd-
 .map-region.on { background: var(--view-accent, var(--pd-blue)); border-color: var(--view-accent, var(--pd-blue)); color: #fff; }
 .map-canvas-box.real { background: #e8f0ff; }
 .map-canvas-box.real #regionmap { image-rendering: pixelated; }
+
+/* v40: the map's region tabs span both grid columns (they used to take the first cell, pushing the map right and the places below) */
+.map-main > .map-regions { grid-column: 1 / -1; }

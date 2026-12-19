@@ -50,6 +50,14 @@ body[data-size="large"] #compcontent,
 body[data-size="large"] #settingsbody .settings-scroll,
 body[data-size="large"] .entry-lib-body,
 body[data-size="large"] .savelib-body { zoom: 1.14; }
+body[data-size="xlarge"] #compcontent,
+body[data-size="xlarge"] #settingsbody .settings-scroll,
+body[data-size="xlarge"] .entry-lib-body,
+body[data-size="xlarge"] .savelib-body { zoom: 1.32; }
+body[data-size="xxlarge"] #compcontent,
+body[data-size="xxlarge"] #settingsbody .settings-scroll,
+body[data-size="xxlarge"] .entry-lib-body,
+body[data-size="xxlarge"] .savelib-body { zoom: 1.55; }
 .side, .side .mon, .side .bag-item, .side button, .setrow select, #pick input, .modal .card { background: var(--panel); color: var(--ink); border-color: var(--line); }
 .side .mon-hp, .side .row, .side .setrow span { color: var(--ink); }
 #screenfx { position: absolute; pointer-events: none; display: none; z-index: 3; }

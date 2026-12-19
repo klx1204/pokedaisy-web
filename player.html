@@ -488,27 +488,27 @@
 </div></div>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.json">
-<script src="shared-js-stdlib.js?v=39"></script>
-<script src="shared-js.js?v=39"></script>
-<script src="pk_web.js?v=39"></script>
+<script src="shared-js-stdlib.js?v=40"></script>
+<script src="shared-js.js?v=40"></script>
+<script src="pk_web.js?v=40"></script>
 <script type="module">
-import { makeCompanion, profileForRom, PROFILES, decodeG3 } from './companion.js?v=39';
-import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=39';
-import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta, splitSaves, AUTO_BACKUP_KEEP } from './store.js?v=39';
-import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=39';
-import { language, setLanguage, t, translateDom } from './i18n.js?v=39';
-import { checkRom, GAME_NAMES } from './romcheck.js?v=39';
-import { readDeltaskin, SKIN_BITS } from './skins.js?v=39';
-import { putSkin, listSkins, getSkin } from './skinstore.js?v=39';
-import { computeLayout } from './layout.js?v=39';
-import { injectAppIcons, appIcon } from './app-icons.js?v=39';
-import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=39';
-import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=39';
-import { computeLook, lookDataset, applyLookVars, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor, registerCustomThemes, customThemes } from './game-look.js?v=39';
-import { LOOK_LIMITS, parseThemeJson, nextCustomThemeId, pictureToDataUrl, sniffFont, bytesToBase64, base64ToBytes } from './look.js?v=39';
-import { createGfx } from './fx.js?v=39';
-import { initTownMap } from './townmap.js?v=39';
-import { KEYBITS, gamepadBits, firstPad, ffEffective, ZOOM_LEVELS, zoomForScene, clampPan, springStep, hudParts, vibrateNow } from './step7.js?v=39';
+import { makeCompanion, profileForRom, PROFILES, decodeG3 } from './companion.js?v=40';
+import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=40';
+import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta, splitSaves, AUTO_BACKUP_KEEP } from './store.js?v=40';
+import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=40';
+import { language, setLanguage, t, translateDom } from './i18n.js?v=40';
+import { checkRom, GAME_NAMES } from './romcheck.js?v=40';
+import { readDeltaskin, SKIN_BITS } from './skins.js?v=40';
+import { putSkin, listSkins, getSkin } from './skinstore.js?v=40';
+import { computeLayout } from './layout.js?v=40';
+import { injectAppIcons, appIcon } from './app-icons.js?v=40';
+import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=40';
+import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=40';
+import { computeLook, lookDataset, applyLookVars, hslHex, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor, registerCustomThemes, customThemes } from './game-look.js?v=40';
+import { LOOK_LIMITS, parseThemeJson, nextCustomThemeId, pictureToDataUrl, sniffFont, bytesToBase64, base64ToBytes } from './look.js?v=40';
+import { createGfx } from './fx.js?v=40';
+import { initTownMap } from './townmap.js?v=40';
+import { KEYBITS, gamepadBits, firstPad, ffEffective, ZOOM_LEVELS, zoomForScene, clampPan, springStep, hudParts, vibrateNow } from './step7.js?v=40';
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
 const hud = document.getElementById('hud');
@@ -545,13 +545,13 @@ setLanguage(getSetting('language'));
 
 const KEY = { A: 1, B: 2, SELECT: 4, START: 8, RIGHT: 16, LEFT: 32, UP: 64, DOWN: 128, R: 256, L: 512 };
 
-const WEB_VERSION = 'v39';
+const WEB_VERSION = 'v40';
 
 // Step 3 (v1.7.2-beta.3): every kernel call goes through the CoreAdapter (`core`, web/core-adapter.js).
 // The raw wasm module stays on `M` and window.Module for the existing headless probes; GB / GBA / GBC use
 // the bundled mGBA adapter, while NDS / 3DS are reserved adapter slots (CoreAdapters.forKind) that are
 // recognised at the entry and never booted here.
-createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=39' }).then(m => {
+createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=40' }).then(m => {
   M = m; core = CoreAdapters.mgba(m); window.Module = m; window.__core = core;
   status.textContent = t('就绪，选 ROM');
 });
@@ -1099,7 +1099,7 @@ function renderSettings() {
       + pickRow(t('游戏内外观'), 'gameLook', [O(t('游戏色彩'), 'game'), O(t('跟随主题'), 'theme')])
       + pickRow(t('深色模式'), 'theme', [O(t('深色'), 'dark'), O(t('浅色'), 'light')])
       + pickRow(t('字体'), 'font', [O(t('像素小'), 'pixel-small'), O(t('像素'), 'pixel'), O(t('平滑'), 'smooth'), O(t('平滑粗体'), 'smooth-bold'), O(t('现代'), 'modern'), O(t('系统'), 'system')])
-      + pickRow(t('字号'), 'size', [O(t('小'), 'small'), O(t('标准'), 'normal'), O(t('大'), 'large')])
+      + pickRow(t('字号'), 'size', [O(t('小'), 'small'), O(t('标准'), 'normal'), O(t('大'), 'large'), O(t('特大'), 'xlarge'), O(t('特特大'), 'xxlarge')])
       + pickRow(t('自定义字体'), 'customFont', [O(t('关'), 'off'), O(t('开'), 'on')])
       + mylookHtml() },
     { id: 'SCREEN', icon: 'px-expand', html: sec(GNAMES.SCREEN)
@@ -1121,6 +1121,7 @@ function renderSettings() {
       + pickRow(t('滤镜'), 'filter', [O(t('无'), 'none'), O(t('扫描线'), 'scanlines'), O('LCD', 'lcd'), O('CRT', 'crt')])
       + pickRow(t('GBA 颜色'), 'colors', [O(t('关'), 'off'), O(t('开'), 'on')])
       + pickRow(t('平滑'), 'smoothing', [O(t('像素化'), 'pixel'), O(t('平滑'), 'smooth'), O('xBR', 'xbr')])
+      + pickRow(t('GBC 颜色校正'), 'gbcColor', [O(t('关'), 'off'), O(t('开'), 'on')])
       + pickRow(t('画框'), 'frame', [O(t('关'), 'off'), O(t('开'), 'on')])
       + '</div>' },
     { id: 'GAMEPLAY', icon: 'ti-battle', html: sec(GNAMES.GAMEPLAY)
@@ -1391,7 +1392,7 @@ function renderSettings() {
     if (key === 'fieldHud' || key === 'statusBar') renderHud();
     if (['zoom', 'zoomBattle'].includes(key)) applyStep7Look();
     if (['hudParty', 'hudMinimap', 'hudBalls', 'hudButtons', 'hudRepel', 'hudClock', 'hudPc'].includes(key)) renderHud();
-    if (['theme', 'view', 'appTheme', 'gameLook', 'font', 'size', 'filter', 'colors', 'smoothing', 'frame', 'customFont'].includes(key)) applyLook();
+    if (['theme', 'view', 'appTheme', 'gameLook', 'font', 'size', 'filter', 'colors', 'smoothing', 'frame', 'customFont', 'gbcColor'].includes(key)) applyLook();
     if (key === 'skin') { setSetting('skin', value); applySkinById(value); }
     rerender();
   }));
@@ -1408,7 +1409,7 @@ const WIZ_STEPS = [
   { id: 'font', title: '字体', question: '选一款字体', key: 'font', options: () => [
     { value: 'pixel-small', label: t('像素小'), desc: 'PixelSmall' }, { value: 'pixel', label: t('像素'), desc: 'PixelOperator' }, { value: 'smooth', label: t('平滑'), desc: 'Atkinson' }, { value: 'modern', label: t('现代'), desc: 'Nunito' }, { value: 'system', label: t('系统'), desc: t('跟随设备') } ] },
   { id: 'size', title: '字号', question: '文字多大？', key: 'size', options: () => [
-    { value: 'small', label: t('小'), desc: 'SMALL' }, { value: 'normal', label: t('标准'), desc: 'NORMAL' }, { value: 'large', label: t('大'), desc: 'LARGE' } ] },
+    { value: 'small', label: t('小'), desc: 'SMALL' }, { value: 'normal', label: t('标准'), desc: 'NORMAL' }, { value: 'large', label: t('大'), desc: 'LARGE' }, { value: 'xlarge', label: t('特大'), desc: 'XL' }, { value: 'xxlarge', label: t('特特大'), desc: 'XXL' } ] },
   { id: 'gameLook', title: '游戏内外观', question: '进入游戏后使用什么颜色？', key: 'gameLook', options: () => [
     { value: 'game', label: t('游戏色彩'), desc: t('跟随游戏自己的颜色') }, { value: 'theme', label: t('跟随主题'), desc: t('与设置相同的颜色') } ] },
 ];
@@ -1566,13 +1567,15 @@ const TABLES_FOR = {
 const GAME_BOY_GAMES = new Set(['crystal', 'polishedcrystal']);
 async function loadTables(game, chinese) {
   const [sp, it, mp] = TABLES_FOR[game] || TABLES_FOR.emerald;
-  const get = name => fetch('./data/' + name + '.json?v=39').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const get = name => fetch('./data/' + name + '.json?v=40').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   const gen1 = game === 'yellow' || game === 'red' || game === 'blue';
   const gb = GAME_BOY_GAMES.has(game) || gen1;
   // The guide's data: Emerald's bosses / pages / areas, or Polished Crystal's own.
   const guideGame = game === 'emerald' ? 'emerald' : game === 'polishedcrystal' ? 'polishedcrystal' : game === 'firered' ? 'firered' : 'none';
   const gameTypes = await get('types-' + game);
   const townMapSpec = game === 'polishedcrystal' ? await get('townmap-polishedcrystal') : null;
+  const gen2Extra = game === 'polishedcrystal' ? await get('gen2-polished-extra') : null;
+  const gen2Charmap = game === 'polishedcrystal' ? await get('zh-charmap-polishedcrystal') : null;
   const [species, items, maps, moves, types, landmarks, tmItems, gen2stats, gen2dex, guides, guidePages, guideAreas, zh] = await Promise.all([
     get('species-' + sp), get('items-' + it), get('maps-' + mp), get('moves-' + it),
     // A game with its own type ids / chart (Crystal, Polished, the expansion hacks) uses it; FireRed
@@ -1595,7 +1598,10 @@ async function loadTables(game, chinese) {
     for (const [id, name] of Object.entries(zh.items || {})) if (items[id] !== undefined) items[id] = name;
     for (const [id, name] of Object.entries(zh.maps || {})) if (maps[id]) maps[id].name = name;
   }
-  return { species, items, maps, moves, types, landmarks, tmItems, gen2stats, gen2dex, gen1dex, townMapSpec,
+  // Polished Crystal (zh): the app's old item table was numbered differently from this build; take the editor's own
+  // id -> English name + zh translation instead (Exp.Share 120 etc. had shown as "TM32").
+  if (gen2Extra && gen2Extra.items) for (const [id, name] of Object.entries(gen2Extra.items)) if (items[id] !== undefined) items[id] = name;
+  return { species, items, maps, moves, types, landmarks, tmItems, gen2stats, gen2dex, gen1dex, townMapSpec, gen2Extra, gen2Charmap,
     bosses: Array.isArray(guides) ? guides : [],
     polishedGuide: guides && guides.bosses ? guides : null,
     guidePages: guidePages && guidePages.pages ? guidePages : null,
@@ -1636,6 +1642,7 @@ function buildCompanion() {
       species: tables.species, items: tables.items, maps: tables.maps, moves: tables.moves,
       types: tables.types, landmarks: tables.landmarks, tmItems: tables.tmItems,
       polishedGuide: tables.polishedGuide, natures: NATURES_ZH,
+      gen2Extra: tables.gen2Extra, gen2Charmap: tables.gen2Charmap, lang: language(),
     });
   }
   return makeCompanion(core, {
@@ -1756,7 +1763,7 @@ async function boot() {
 // against every profile its base game has here. See besteFFORT.js.
 async function fetchJson(name) {
   try {
-    const r = await fetch('./data/' + name + '.json?v=39');
+    const r = await fetch('./data/' + name + '.json?v=40');
     return r.ok ? await r.json() : {};
   } catch (e) { return {}; }
 }
@@ -2006,10 +2013,7 @@ function layoutForScreen() {
     showSide.style.bottom = (Math.round(12 * dpr) / dpr) + 'px';
   }
   const scrim = document.getElementById('scrim');
-  if (scrim) {
-    if (lay.form === 'landscape-floating') { scrim.style.display = 'block'; rect(scrim, c.stage); }
-    else scrim.style.display = 'none';
-  }
+  if (scrim) scrim.style.display = 'none';   // floating companion no longer dims the game behind it
   const grip = document.getElementById('grip');
   if (c.grip && lay.form === 'portrait') {
     grip.style.display = 'block';
@@ -2457,6 +2461,7 @@ function applyGfxNow() {
   const sm = getSetting('smoothing', crc) || 'pixel';
   const co = getSetting('colors', crc) || 'off';
   gfx.set({ filter: fl, smooth: sm === 'xbr' ? 'smooth' : sm, colors: co });
+  applyCanvasFilters();
   if (gfx.state().active) { const fx = document.getElementById('screenfx'); if (fx) fx.className = ''; }
 }
 function applyZoomTransform() {
@@ -2818,13 +2823,15 @@ function boxesHtml() {
   const emptyState = '<div class="boxes-wrap"><div class="g-empty">' + appIcon('ti-boxes') + '<span>' + esc(t('这个游戏还没有盒子数据')) + '</span></div></div>';
   if (!b) return emptyState;
   try { const sw = localStorage.getItem(boxWallKey()); if (sw && STATE_WALLS.some((w) => w[0] === sw)) boxWallpaper = sw; } catch (e) {}
-  const count = (companion.addr && companion.addr.boxes && companion.addr.boxes.count) || 14;
+  const count = companion.boxCount ? companion.boxCount() : ((companion.addr && companion.addr.boxes && companion.addr.boxes.count) || 14);
+  const boxCap = b.cap || 30;
+  const editable = companion.boxEditable !== false && !!companion.depositToBox && !!companion.addr && !!companion.addr.boxes;
   let counts = [];
   for (let i = 0; i < count; i++) { const bx = i === b.box ? b : companion.pcBoxes(i); counts.push(bx ? bx.mons.length : 0); }
   const team = companion.party();
   let h = '<div class="boxes-wrap' + (boxAnim ? ' anim-' + boxAnim : '') + '">';
   h += '<div class="boxes-head"><span class="boxes-title">' + appIcon('ti-boxes') + '<b>' + esc(t('电脑盒子')) + '</b>'
-    + '<span class="boxes-count">' + b.mons.length + '/30</span></span>'
+    + '<span class="boxes-count">' + b.mons.length + '/' + boxCap + '</span></span>'
     + '<span class="box-nav"><button type="button" id="boxprev" class="box-navbtn">' + appIcon('px-chevronRight') + '</button>'
     + '<b class="box-num">' + (b.box + 1) + ' / ' + count + '</b>'
     + '<button type="button" id="boxnext" class="box-navbtn">' + appIcon('px-chevronRight') + '</button></span></div>';
@@ -2833,7 +2840,7 @@ function boxesHtml() {
   h += '<div class="boxes-main"><div class="box-panel wall-' + boxWallpaper + '" data-wall="' + boxWallpaper + '">'
     + '<div class="box-panel-head"><span class="bph-name">' + appIcon('px-pin') + '<b>' + esc(t('盒子')) + ' ' + (b.box + 1) + '</b></span><span class="bph-hint">' + esc(t('点一个宝可梦查看')) + '</span></div>'
     + '<div class="box-grid">';
-  for (let s = 0; s < 30; s++) {
+  for (let s = 0; s < boxCap; s++) {
     const mon = b.mons.find((x) => x.slot === s);
     const sel = boxSelSlot === s, from = boxSwapFrom === s;
     h += '<button type="button" class="box-cell' + (mon ? ' filled' : ' empty') + (sel ? ' sel' : '') + (from ? ' swapfrom' : '') + '" data-boxslot="' + s + '">'
@@ -2843,11 +2850,11 @@ function boxesHtml() {
   }
   h += '</div><div class="box-walls"><span class="bw-label">' + esc(t('壁纸')) + '</span>'
     + STATE_WALLS.map(([id, label]) => '<button type="button" class="box-wall walldot-' + id + (boxWallpaper === id ? ' on' : '') + '" data-wall="' + id + '" title="' + esc(t(label)) + '"><span>' + esc(t(label)) + '</span></button>').join('') + '</div>'
-    + '<div class="box-tools">'
+    + (editable ? '<div class="box-tools">'
     + '<button type="button" class="box-tool" data-boxsort="species">' + appIcon('px-resizeVertical') + '<span>' + esc(t('按编号')) + '</span></button>'
     + '<button type="button" class="box-tool" data-boxsort="name">' + appIcon('px-filter') + '<span>' + esc(t('按名称')) + '</span></button>'
     + '<button type="button" class="box-tool' + (boxSwapFrom >= 0 ? ' on' : '') + '" id="boxswapbtn">' + appIcon('px-rotate') + '<span>' + esc(boxSwapFrom >= 0 ? t('点另一格交换') : t('交换格子')) + '</span></button>'
-    + '</div>';
+    + '</div>' : '');
   if (itemMsg) h += '<div class="box-msg">' + esc(itemMsg) + '</div>';
   h += '</div>';
   const selMon = boxSelSlot >= 0 ? b.mons.find((x) => x.slot === boxSelSlot) : null;
@@ -2856,7 +2863,7 @@ function boxesHtml() {
     h += '<div class="bd-head"><span class="bd-ball">' + appIcon('px-pokeBall') + '</span><b class="bd-name">' + esc(selMon.name) + '</b><span class="bd-slot">#' + (selMon.slot + 1) + '</span></div>'
       + '<div class="bd-types">' + miniTypesOf(selMon.species) + (selMon.egg ? '<span class="bc-egg">' + esc(t('蛋')) + '</span>' : '') + '</div>'
       + '<div class="bd-note">' + esc(t('盒子里的宝可梦取到队伍后才能看等级与能力。')) + '</div>'
-      + '<div class="bd-actions">' + (companion.withdrawFromBox ? '<button type="button" class="box-action primary" data-withdraw="' + selMon.slot + '">' + appIcon('ti-party') + '<span>' + esc(t('取出')) + '</span></button>' : '') + '</div>';
+      + '<div class="bd-actions">' + (editable && companion.withdrawFromBox ? '<button type="button" class="box-action primary" data-withdraw="' + selMon.slot + '">' + appIcon('ti-party') + '<span>' + esc(t('取出')) + '</span></button>' : '') + '</div>';
   } else {
     h += '<div class="bd-empty">' + appIcon('ti-boxes') + '<span>' + esc(t('点一个盒子里的宝可梦查看详情')) + '</span></div>';
   }
@@ -2864,7 +2871,7 @@ function boxesHtml() {
   h += '<div class="box-party"><div class="box-party-head">' + appIcon('ti-party') + '<b>' + esc(t('队伍')) + '</b><span class="boxes-count">' + team.length + '/6</span></div>';
   team.forEach((mon, i) => {
     const pct = mon.maxHp ? Math.max(0, Math.min(100, Math.round(mon.hp * 100 / mon.maxHp))) : 0;
-    const canDep = !!companion.depositToBox && companion.addr && companion.addr.boxes;
+    const canDep = editable;
     h += '<div class="dep-row"><span class="dp-ball">' + appIcon('px-pokeBall') + '</span><span class="dp-main"><b class="dp-name">' + esc(mon.name) + '</b>'
       + '<span class="dp-meta">Lv' + mon.level + ' · ' + mon.hp + '/' + mon.maxHp + '</span>'
       + '<i class="dp-hp"><em style="width:' + pct + '%;background:' + hpColor(pct) + '"></em></i></span>'
@@ -2953,7 +2960,8 @@ function renderHud() {
       const pct = m.maxHp ? Math.max(0, Math.min(100, Math.round(m.hp * 100 / m.maxHp))) : 0;
       const col = 'var(--hud-hp-' + (pct > 50 ? 'hi' : pct > 20 ? 'mid' : 'low') + ')';
       h += '<div class="hud-mon"><div class="nm">' + esc(m.name) + '</div>'
-        + '<div class="hp"><i style="width:' + pct + '%;background:' + col + '"></i></div></div>';
+        + '<div class="hp"><i style="width:' + pct + '%;background:' + col + '"></i></div>'
+        + '<div class="hud-hpnum">' + m.hp + ' / ' + m.maxHp + '</div></div>';
     }
     h += '</div>';
   }
@@ -3046,7 +3054,7 @@ function cardHtml() {
   let h = '<div class="card-wrap"><div class="card-head"><span class="card-title">' + appIcon('ti-card') + '<b>' + esc(t('训练家卡')) + '</b></span>'
     + '<button type="button" id="tcardflip" class="card-flipbtn">' + appIcon('px-rotate') + '<span>' + esc(t(cardFlipped ? '看正面' : '翻面')) + '</span></button></div>';
   h += '<div class="tcard' + (cardFlipped ? ' flipped' : '') + '" id="tcard" data-side="' + (cardFlipped ? 'back' : 'front') + '"><div class="tcard-inner">';
-  h += '<div class="tcard-face tcard-front"><div class="tc-band"><div class="tc-band-top"><span class="tc-brand">POKéDAISY · TRAINER CARD</span><span class="tc-id">ID ' + String(c.id).padStart(5, '0') + '</span></div>'
+  h += '<div class="tcard-face tcard-front"><div class="tc-band"><div class="tc-band-top"><span class="tc-brand">POKéDAISY / TRAINER CARD</span><span class="tc-id">ID ' + String(c.id).padStart(5, '0') + '</span></div>'
     + '<b class="tc-name">' + esc(c.name) + '</b><span class="tc-sub">' + esc(t('训练家卡')) + '</span></div>'
     + '<div class="tc-body"><div class="tc-stats-grid">'
     + '<div class="tc-stat"><span>' + esc(t('游戏时间')) + '</span><b>' + c.hours + ':' + pad(c.minutes) + ':' + pad(c.seconds) + '</b></div>'
@@ -3326,11 +3334,18 @@ function dexHtml() {
       + '<span class="dc-num">#' + String(id).padStart(3, '0') + '</span><span class="dc-name">' + esc(natName(id)) + '</span><i class="dc-ball" aria-hidden="true"></i></button>';
   }
   h += '</div>';
-  // detail: hero, section chips (INFO / EVOLVE / AREA / MOVES) and the four panels
+  return h + '<div id="dexdetail">' + dexDetailHtml() + '</div></div>';
+}
+function dexDetailHtml() {
+  const names = tables.species || {};
+  const spOf = id => (companion.speciesOfNational ? companion.speciesOfNational(id) : id);
+  const seen = companion.seenSpecies(), owned = companion.ownedSpecies();
+  const natName = id => (spoilerHidden() && !seen.includes(id) && !owned.includes(id)) ? '???' : (names[spOf(id)] || ('#' + id));
   const species = spOf(dexSel);
   const st = tables.types && tables.types.species && tables.types.species[species];
   const bs = platform === 1 && tables.gen2stats ? tables.gen2stats[species] : companion.baseStats(species);
   const ownedNow = owned.includes(dexSel), seenNow = seen.includes(dexSel);
+  let h = '';
   h += '<div class="dex-entry app-dex"><div class="de-hero"><span class="de-num">#' + String(dexSel).padStart(3, '0') + '</span>'
     + '<b class="de-name">' + esc(natName(dexSel)) + '</b>'
     + (ownedNow ? '<span class="de-badge owned">' + esc(t('已抓')) + '</span>' : (seenNow ? '<span class="de-badge seen">' + esc(t('已见')) + '</span>' : '<span class="de-badge unseen">' + esc(t('未发现')) + '</span>'))
@@ -3366,9 +3381,27 @@ function dexHtml() {
   h += '<div class="dex-panel" data-dexpanel="MOVES"' + (dexSection === 'MOVES' ? '' : ' hidden') + '>'
     + (ls.length ? ls.map(x => { const mv = moveInfoOf(x.move); return '<div class="dex-move-row"><span>Lv' + x.level + '</span><b>' + esc(mv ? mv.name : ('#' + x.move)) + '</b>' + (mv ? typeTagOf(mv.type) : '') + '<em>' + (mv && mv.power ? mv.power : '—') + '</em></div>'; }).join('')
       : '<div class="dex-note">' + esc(t('没有升级技能记录')) + '</div>') + '</div>';
-  h += '</div></div>';
+  h += '</div>';
   return h;
 }
+function wireDexDetail() {
+  document.querySelectorAll('#companion .dex-sec[data-dexsec]').forEach(el => el.addEventListener('click', () => {
+    dexSection = el.dataset.dexsec;
+    const d = document.getElementById('dexdetail');
+    if (d) { d.innerHTML = dexDetailHtml(); wireDexDetail(); if (typeof lastCompSample !== 'undefined') lastCompSample = companionSampleSig(); }
+    else renderCompanion();
+  }));
+}
+function openDexEntry(id) {
+  dexSel = id;
+  const s2 = document.getElementById('dexsel'); if (s2) s2.value = String(id);
+  document.querySelectorAll('#companion .dex-cell.sel').forEach(x => x.classList.remove('sel'));
+  const cell = document.querySelector('#companion .dex-cell[data-dex="' + id + '"]'); if (cell) cell.classList.add('sel');
+  const d = document.getElementById('dexdetail');
+  if (d) { d.innerHTML = dexDetailHtml(); wireDexDetail(); if (typeof lastCompSample !== 'undefined') lastCompSample = companionSampleSig(); }
+  else renderCompanion();
+}
+
 
 function idsHasRegion(region) {
   const maps = tables.maps || {};
@@ -4874,9 +4907,9 @@ function renderCompanionNow() {
       renderCompanion();
     });
     const boxPrev = document.getElementById('boxprev');
-    if (boxPrev) boxPrev.addEventListener('click', () => { boxSel = (boxSel + 13) % 14; renderCompanion(); });
+    if (boxPrev) boxPrev.addEventListener('click', () => { const bc = companion.boxCount ? companion.boxCount() : 14; boxSel = (boxSel + bc - 1) % bc; renderCompanion(); });
     const boxNext = document.getElementById('boxnext');
-    if (boxNext) boxNext.addEventListener('click', () => { boxSel = (boxSel + 1) % 14; renderCompanion(); });
+    if (boxNext) boxNext.addEventListener('click', () => { const bc = companion.boxCount ? companion.boxCount() : 14; boxSel = (boxSel + 1) % bc; renderCompanion(); });
     const dexSelEl = document.getElementById('dexsel');
     if (dexSelEl) dexSelEl.addEventListener('change', () => { dexSel = Number(dexSelEl.value); renderCompanion(); });
     document.querySelectorAll('#companion [data-guidepage]').forEach(el => {
@@ -4917,13 +4950,8 @@ function renderCompanionNow() {
     });
     const dexHoldBtn = document.getElementById('dexholdbtn');
     if (dexHoldBtn && dexHoldEl) dexHoldBtn.addEventListener('click', () => { dexHoldEl.checked = !dexHoldEl.checked; dexHoldEl.dispatchEvent(new Event('change', { bubbles: true })); });
-    document.querySelectorAll('#companion .dex-cell[data-dex]').forEach(el => el.addEventListener('click', () => {
-      dexSel = Number(el.dataset.dex);
-      const s2 = document.getElementById('dexsel');
-      if (s2) { s2.value = String(dexSel); s2.dispatchEvent(new Event('change', { bubbles: true })); }
-      else renderCompanion();
-    }));
-    document.querySelectorAll('#companion .dex-sec[data-dexsec]').forEach(el => el.addEventListener('click', () => { dexSection = el.dataset.dexsec; renderCompanion(); }));
+    document.querySelectorAll('#companion .dex-cell[data-dex]').forEach(el => el.addEventListener('click', () => openDexEntry(Number(el.dataset.dex))));
+    wireDexDetail();
     // Step 5 BOXES: tabs, cells (select / swap), wallpapers, sorting (prev / next wired above)
     document.querySelectorAll('#companion .box-tab[data-box]').forEach(el => el.addEventListener('click', () => {
       boxSel = Number(el.dataset.box); boxSelSlot = -1; boxSwapFrom = -1; itemMsg = ''; boxAnim = ''; renderCompanion();
@@ -5198,7 +5226,41 @@ pad.querySelectorAll('button').forEach(b => {
 });
 
 // 简单自适应：canvas 放大到能放下的最大整数倍
-let lookVarKeys = [];
+let lookVarKeys = [], hueVarKeys = [];
+// A theme / game colour hue (CHERRY, OCEAN, GAME COLORS...) tints the companion's windows, cards and lines too,
+// not just the accent buttons: the app's OptionColors tinted(hue, wash) family.
+function applyHueTokens(look) {
+  const st = document.body.style;
+  for (const k of hueVarKeys) st.removeProperty(k);
+  hueVarKeys = [];
+  const raw = look && look.vars ? look.vars['--theme-hue'] : '';
+  const hue = raw === '' || raw == null ? NaN : Number(raw);
+  if (!isFinite(hue)) return;
+  const dark = look.scheme === 'dark';
+  const vars = dark ? {
+    '--pd-panel-top': hslHex(hue, 0.34, 0.12), '--pd-panel-mid': hslHex(hue, 0.36, 0.09), '--pd-panel-low': hslHex(hue, 0.34, 0.07),
+    '--pd-card': hslHex(hue, 0.24, 0.14), '--pd-line': hslHex(hue, 0.22, 0.29), '--pd-line-soft': hslHex(hue, 0.20, 0.22),
+    '--pd-shadow': hslHex(hue, 0.25, 0.02), '--pd-row-open': hslHex(hue, 0.30, 0.22), '--pd-chip-bg': hslHex(hue, 0.26, 0.24),
+    '--pd-chip-text': hslHex(hue, 0.58, 0.78), '--pd-blue': hslHex(hue, 0.58, 0.63),
+  } : {
+    '--pd-panel-top': hslHex(hue, 0.58, 0.91), '--pd-panel-mid': hslHex(hue, 0.52, 0.95), '--pd-panel-low': hslHex(hue, 0.48, 0.975),
+    '--pd-card': hslHex(hue, 0.55, 0.985), '--pd-line': hslHex(hue, 0.30, 0.83), '--pd-line-soft': hslHex(hue, 0.34, 0.90),
+    '--pd-shadow': hslHex(hue, 0.24, 0.78), '--pd-row-open': hslHex(hue, 0.56, 0.94), '--pd-chip-bg': hslHex(hue, 0.50, 0.93),
+    '--pd-chip-text': hslHex(hue, 0.55, 0.35), '--pd-blue': hslHex(hue, 0.56, 0.50),
+  };
+  for (const [k, v] of Object.entries(vars)) { st.setProperty(k, v); hueVarKeys.push(k); }
+}
+function applyCanvasFilters() {
+  const crc = currentCrc();
+  const go = k => getSetting(k, crc);
+  const colOn = go('colors') === 'on';
+  const gbcOn = platform === 1 && detected && !detected.gen1 && go('gbcColor') !== 'off';   // GBC (gen2): Crystal, Polished, hacks
+  const colCss = colOn ? 'saturate(1.35) contrast(1.06) brightness(1.02)' : '';
+  const gbcCss = gbcOn ? 'brightness(1.05) contrast(1.07) saturate(1.18)' : '';
+  canvas.style.filter = [colCss, gbcCss].filter(Boolean).join(' ');
+  const glc = gfx && gfx.canvas;
+  if (glc) glc.style.filter = gbcCss;
+}
 // The FONT row really picks the family everywhere: the CSS uses --font-pixel / --font-modern for the
 // pixel and modern pieces, so all of them (and --font / --font-small) follow the chosen face, with the
 // CJK fallback chain kept behind it (PixelTypeface.kt's order for the language).
@@ -5252,12 +5314,13 @@ function applyLook() {
   if (platform === 1 && detected && detected.gen1) document.body.dataset.gen1 = '1';
   else delete document.body.dataset.gen1;
   lookVarKeys = applyLookVars(document.body.style, look.vars, lookVarKeys);
+  applyHueTokens(look);
   window.__look = look;
   const filter = go('filter') || 'none';
   const fx = document.getElementById('screenfx');
   if (fx) fx.className = filter === 'none' ? '' : 'fx-' + filter;
   canvas.style.imageRendering = (go('smoothing') === 'smooth' || go('smoothing') === 'xbr') ? 'auto' : 'pixelated';
-  canvas.style.filter = go('colors') === 'on' ? 'saturate(1.35) contrast(1.06) brightness(1.02)' : '';
+  applyCanvasFilters();
   const stage = document.getElementById('stage');
   if (stage) stage.classList.toggle('framed', go('frame') === 'on');
   placeFx();
@@ -5550,6 +5613,6 @@ window.addEventListener('load', layoutForScreen);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutForScreen());
 </script>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=39').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=40').catch(() => {});
 </script>
 </html>

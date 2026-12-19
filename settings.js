@@ -13,6 +13,7 @@ export const DEFAULTS = {
   continueLast: true,
   font: 'pixel-small',
   size: 'normal',
+  gbcColor: 'on',
 };
 
 function readAll() {

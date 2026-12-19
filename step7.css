@@ -13,3 +13,8 @@
 .settings-action-inline { display: flex; flex-wrap: wrap; gap: calc(var(--u) * .9); padding: calc(var(--u) * 1.4) calc(var(--u) * 4); }
 .settings-action-inline .mylook-btn { flex: 1 1 auto; }
 body[data-view="retro"] .hud-minimap, body[data-view="retro"] .hud-clock, body[data-view="retro"] .hud-repel { border-radius: calc(var(--u) * .8); }
+
+/* v40: HUD party cards show coloured HP bars and numbers (the --hud-hp-* colours were never defined) */
+body #hudoverlay { --hud-hp-hi: #4BD68C; --hud-hp-mid: #FFC84A; --hud-hp-low: #FF5A4E; }
+body #hudoverlay .hud-mon { padding: calc(var(--u) * 1.2) calc(var(--u) * 2.6); }
+body #hudoverlay .hud-hpnum { margin-top: calc(var(--u) * .8); font: 700 calc(var(--u) * 5.8)/1.15 var(--font-modern); color: rgba(255,255,255,.86); letter-spacing: .01em; }
