@@ -33,7 +33,7 @@ export function checkRom(bytes, detected, profiles) {
   const profile = detected && detected.name;
   const known = profile && !detected.guessed
     && (profiles[profile] || profile === 'polishedcrystal' || profile === 'crystal');
-  const supported = known && profile === 'emerald';
+  const supported = known && (profile === 'emerald' || (profile === 'polishedcrystal' && detected.chinese));
   const platform = detected && detected.gameboy ? 'GB / GBC'
     : (profile === 'polishedcrystal' || profile === 'crystal') ? 'GB / GBC'
     : (bytes && bytes.length <= 0x800000 && !headerCode(bytes).match(/^[A-Z]{4}$/)) ? 'GB / GBC'

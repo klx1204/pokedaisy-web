@@ -1,5 +1,5 @@
 // P4: cache the app shell (not ROMs or saves: those are the player's own files).
-const CACHE = 'pokedaisy-web-v41';
+const CACHE = 'pokedaisy-web-v42';
 const SHELL = [
   './player.html', './pk_web.js', './pk_web.wasm', './core-adapter.js', './companion.js', './besteffort.js', './skins.js', './skinstore.js', './vendor/pdfjs/pdf.min.mjs', './vendor/pdfjs/pdf.worker.min.mjs', './shared-js.js', './shared-js-stdlib.js', './layout.js',
   './store.js', './settings.js', './i18n.js', './romcheck.js', './manifest.json', './icon.svg',

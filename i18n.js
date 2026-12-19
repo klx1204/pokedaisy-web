@@ -13,6 +13,7 @@ const EN = {
   '触屏手柄：': 'Touch pad: ', '开': 'on', '关': 'off', '自动': 'auto',
   '菜单': 'Menu', '快进': 'Fast-forward', '未启动': 'not started', '次回调 · 队列 ': ' callbacks · queued ',
   '按键 0x': 'keys 0x', '就绪，选 ROM': 'Ready. Pick a ROM', '加载中…': 'Loading...',
+  '内核加载失败：': 'Core failed to load: ', '内核还没有就绪，请刷新页面再试': 'The core is not ready yet. Refresh the page and try again.',
   '点一下画面开启声音': 'Click the picture to enable sound',
   '选 ROM（.gba / .gbc）和存档（.sav / .srm，可选）。全部在本机读，不上传。': 'Pick a ROM (.gba / .gbc) and a save (.sav / .srm, optional). Everything is read on this device; nothing is uploaded.',
   '先选存档再选 ROM，或者玩着换存档也行。': 'Pick the save first, then the ROM, or swap the save while playing.',
