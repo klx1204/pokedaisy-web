@@ -187,3 +187,9 @@ body[data-view="retro"] #pick .entry-foot { font-family: var(--font-pixel); }
 #settingsmodal .ui-row.setaction:hover, #settingsmodal .ui-row.setaction:focus-visible { background: var(--pd-row-open); color: var(--pd-ink); outline: none; }
 #ui-layer .ui-overlay { z-index: 200; }
 #savelibmodal .ui-head-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+
+/* v39: the save library lists the player's own (manual / imported) saves apart from automatic backups */
+.lib-group-title { display: flex; align-items: center; gap: 6px; padding: 7px 14px; background: var(--pd-chip-bg); border-top: 1px solid var(--pd-line-soft); font-family: var(--font-modern); font-weight: 700; font-size: 11.5px; color: var(--view-ink, var(--pd-ink)); }
+.lib-group-title:first-child { border-top: 0; }
+.lib-group-title .app-icon { width: 14px; height: 14px; flex: none; }
+.lib-group-title span { margin-left: auto; font-weight: 600; color: var(--pd-dim); }

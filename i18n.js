@@ -94,7 +94,7 @@ const EN = {
   '存档库': 'Save library', '当前存档': 'Current save', '导入存档': 'Import save',
   '下载 .sav': 'Download .sav', '下载 .srm': 'Download .srm', '备份': 'Backups',
   '恢复': 'Restore', '删除': 'Delete', '没有存档': 'No save', '导入成功': 'Imported.',
-  '导入': 'Import', '手动': 'manual',
+  '导入': 'Import', '手动': 'manual', '手动和导入': 'Manual & imported', '一直保留': 'kept until deleted', '超过份数自动清理': 'older ones are trimmed automatically',
   '恢复成功': 'Restored.', '删除成功': 'Deleted.', '导入失败': 'Import failed.',
   '备份份数': 'Backups kept', '自动备份': 'Auto backup', '继续上次': 'Continue last',
   // settings (M1)

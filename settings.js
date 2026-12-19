@@ -8,7 +8,7 @@ export const DEFAULTS = {
   aspect: 'original',
   speed: 1,
   pad: 'auto',
-  backups: 10,
+  backups: 3,
   autoBackup: true,
   continueLast: true,
   font: 'pixel-small',

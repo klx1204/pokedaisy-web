@@ -51,7 +51,9 @@ export async function hashBytes(bytes) {
   return (h >>> 0).toString(16).padStart(8, '0');
 }
 
-export async function putSave({ crc, bytes, game, label, auto = false, keep = 10 }) {
+export const AUTO_BACKUP_KEEP = 3;
+
+export async function putSave({ crc, bytes, game, label, auto = false, keep = AUTO_BACKUP_KEEP }) {
   const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const rec = {
     id: String(crc) + ':' + Date.now().toString(36) + ':' + Math.random().toString(36).slice(2, 7),
@@ -105,13 +107,32 @@ export async function deleteSave(id) {
   db.close();
 }
 
-export async function trimSaves(crc, keep) {
+/** Automatic backups and the player's own saves are kept apart: manual / imported records are never trimmed. */
+export function isAutoSave(rec) {
+  return !!(rec && (rec.auto || rec.label === 'auto'));
+}
+
+/** Splits a newest-first list into the player's own saves (manual / import) and automatic backups. */
+export function splitSaves(list) {
+  const arr = Array.isArray(list) ? list : [];
+  return { manual: arr.filter((r) => !isAutoSave(r)), autos: arr.filter(isAutoSave) };
+}
+
+/** Which records trimSaves deletes: only automatic backups past `keep`; manual / imported stay. */
+export function trimIds(list, keep = AUTO_BACKUP_KEEP) {
+  const { autos } = splitSaves(list);
+  const k = Math.max(1, Number(keep) || AUTO_BACKUP_KEEP);
+  return autos.length > k ? autos.slice(k).map((r) => r.id) : [];
+}
+
+export async function trimSaves(crc, keep = AUTO_BACKUP_KEEP) {
   const list = await listSaves(crc);
-  if (list.length <= keep) return;
+  const ids = trimIds(list, keep);
+  if (!ids.length) return;
   const db = await openDb();
   const tx = db.transaction(SAVES, 'readwrite');
   const store = tx.objectStore(SAVES);
-  for (const rec of list.slice(keep)) store.delete(rec.id);
+  for (const id of ids) store.delete(id);
   await txDone(tx);
   db.close();
 }
