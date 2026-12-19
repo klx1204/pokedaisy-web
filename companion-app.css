@@ -381,7 +381,7 @@ body[data-view="retro"] .dex-area-row em, body[data-view="retro"] .dex-move-row 
 .map-main { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: calc(var(--u) * 2.2); align-items: start; }
 @media (max-width: 430px) { .map-main { grid-template-columns: 1fr; } }
 .map-card { padding: calc(var(--u) * 2.2); border-radius: 16px; background: var(--view-card, var(--pd-card)); border: 1.5px solid var(--pd-line); box-shadow: 0 2px 0 rgba(20, 30, 60, .06); box-sizing: border-box; }
-.map-canvas-box { position: relative; border-radius: 11px; overflow: hidden; border: 1.5px solid var(--pd-line); background: #E8F0FF; line-height: 0; }
+.map-canvas-box { position: relative; border-radius: 11px; overflow: hidden; border: 1.5px solid var(--pd-line); background: #CBE4F8; line-height: 0; display: flex; align-items: center; justify-content: center; }
 #compcontent #regionmap { display: block; width: 100%; height: auto; image-rendering: pixelated; cursor: pointer; }
 .map-sel { display: flex; align-items: center; flex-wrap: wrap; gap: calc(var(--u) * 1.4); margin-top: calc(var(--u) * 2); font-family: var(--font-modern); font-size: calc(var(--u) * 8); color: var(--view-ink, var(--pd-ink)); }
 .map-sel b { font-weight: 800; }
@@ -1197,7 +1197,7 @@ body[data-view="retro"] .tip-card { background: var(--skin-title-fill, var(--pd-
 .map-regions { display: flex; gap: calc(var(--u) * 2); margin: 0 0 calc(var(--u) * 2.4); flex-wrap: wrap; }
 .map-region { appearance: none; font: inherit; font-size: calc(var(--u) * 8); font-weight: 700; padding: calc(var(--u) * 2.4) calc(var(--u) * 5); border-radius: 999px; border: 1.5px solid var(--pd-line); background: var(--view-card, var(--pd-card)); color: var(--pd-ink); cursor: pointer; box-shadow: 0 2px 0 rgba(20, 30, 60, .06); }
 .map-region.on { background: var(--view-accent, var(--pd-blue)); border-color: var(--view-accent, var(--pd-blue)); color: #fff; }
-.map-canvas-box.real { background: #e8f0ff; }
+.map-canvas-box.real { background: #CBE4F8; }
 .map-canvas-box.real #regionmap { image-rendering: pixelated; }
 
 /* v40: the map's region tabs span both grid columns (they used to take the first cell, pushing the map right and the places below) */

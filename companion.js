@@ -541,6 +541,7 @@ export function makeCompanion(M, opts = {}) {
   // unlike the moved WRAM globals: read the player card, dex flags, bag and boxes from it.
   const g2x = opts.gen2Extra || null;
   const g2cm = opts.gen2Charmap || null;
+  const g2d = opts.gen2Details || null;   // evolutions, learnsets and wild areas from the Polished source
   const G2SRAM = { id: 0x1208, name: 0x120b, hours: 0x1247, minutes: 0x1249, seconds: 0x124a, money: 0x1575, badges: 0x157e,
     tms: 0x1585, keyItems: 0x1590, numItems: 0x15b7, numMedicine: 0x164f, numBalls: 0x169b, numBerries: 0x16cf,
     dexCaught: 0x1c0b, dexSeen: 0x1c3d, boxBase: 0x3378,
@@ -880,8 +881,9 @@ export function makeCompanion(M, opts = {}) {
       for (let i = 0; i < g2x.tmhms.length; i++) {
         const tm = g2x.tmhms[i];
         if (!((sb[G2SRAM.tms + (i >> 3)] >> (i & 7)) & 1)) continue;
-        const nm = opts.lang === 'en' ? tm.key : (tm.kind === 'HM' ? '秘传学习器' : '招式学习器') + String(tm.no).padStart(2, '0');
+        const baseNm = opts.lang === 'en' ? tm.key : (tm.kind === 'HM' ? '秘传学习器' : '招式学习器') + String(tm.no).padStart(2, '0');
         const mn = tm.move != null && moves[tm.move] ? moves[tm.move].name : tm.moveEn;
+        const nm = mn ? (baseNm + ' · ' + mn) : baseNm;
         tmList.push({ id: 1000 + i, name: nm, qty: 1, move: tm.move, moveName: mn, tm: tm.key });
       }
       const ky = [];
@@ -1752,6 +1754,12 @@ export function makeCompanion(M, opts = {}) {
 
   /** A species' evolutions: vanilla's gEvolutionTable, five 8-byte {method, param, target} entries. */
   function evolutions(species) {
+    if (gen2 && g2 && g2.polished && g2d && g2d.evos) {
+      const rows = g2d.evos[String(species)] || [];
+      return rows.map(e => ({ method: 0, param: 0, target: e.target,
+        name: opts.lang === 'en' ? (e.nameEn || e.name) : e.name,
+        targetName: names[e.target] || ('#' + e.target) }));
+    }
     if (addr.noDex) return [];
     const p = addr.pokedex;
     if (p && p.evOff != null && p.speciesInfo) {
@@ -1854,6 +1862,15 @@ export function makeCompanion(M, opts = {}) {
 
   /** Every place a species is found (the dex's AREA). */
   function wildPlaces(species) {
+    if (gen2) {
+      if (g2 && g2.polished && g2d && g2d.wild) {
+        const rows = g2d.wild[String(species)] || [];
+        const badges = gen2Badges();
+        return rows.map(r => ({ name: opts.lang === 'en' ? (r.nameEn || r.name) : r.name, kind: r.kind,
+          min: gen2Level(r.min, badges), max: gen2Level(r.max, badges), rate: 0 }));
+      }
+      return [];
+    }
     const g = addr.guide;
     if (!g || !g.wildHeaders || !species) return [];
     const out = [];
@@ -1878,6 +1895,10 @@ export function makeCompanion(M, opts = {}) {
 
   /** A species' level-up moves: gLevelUpLearnsets' pointer, then {u16 move | level << 9} until 0xFFFF. */
   function learnset(species) {
+    if (gen2 && g2 && g2.polished && g2d && g2d.learnsets) {
+      const rows = g2d.learnsets[String(species)] || [];
+      return rows.map(r => ({ level: r[0], move: r[1] }));
+    }
     if (addr.noDex) return [];
     const p = addr.pokedex;
     if (p && p.levelUpOff != null && p.speciesInfo) {
@@ -1957,6 +1978,14 @@ export function makeCompanion(M, opts = {}) {
     } catch (e) { return false; }
   }
   function gen2Badges() {
+    if (gen2 && g2 && g2.polished && g2x) {
+      const sb = sram();
+      if (sb) {
+        let n = 0;
+        for (let i = 0; i < 16; i++) if ((sb[G2SRAM.badges + (i >> 3)] >> (i & 7)) & 1) n++;
+        return Math.min(16, n);
+      }
+    }
     try {
       const b = read(0x1d7ee, 2);
       let n = 0;
