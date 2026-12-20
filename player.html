@@ -6,13 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>PokeDaisy Web · 浏览器里玩 GBA</title>
-<link rel="stylesheet" href="./app-tokens.css?v=46">
-<link rel="stylesheet" href="./app-ui.css?v=46">
-<link rel="stylesheet" href="./entry.css?v=46">
-<link rel="stylesheet" href="./game-look.css?v=46">
-<link rel="stylesheet" href="./companion-app.css?v=46">
-<link rel="stylesheet" href="./settings-look.css?v=46">
-<link rel="stylesheet" href="./step7.css?v=46">
+<link rel="stylesheet" href="./app-tokens.css?v=47">
+<link rel="stylesheet" href="./app-ui.css?v=47">
+<link rel="stylesheet" href="./entry.css?v=47">
+<link rel="stylesheet" href="./game-look.css?v=47">
+<link rel="stylesheet" href="./companion-app.css?v=47">
+<link rel="stylesheet" href="./settings-look.css?v=47">
+<link rel="stylesheet" href="./step7.css?v=47">
 <style>
   :root { color-scheme: dark; }
   html, body { height: 100%; margin: 0; background: #0b0d12; color: #dfe3ea;
@@ -488,32 +488,32 @@
 </div></div>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="manifest" href="./manifest.json">
-<script src="shared-js-stdlib.js?v=46"></script>
-<script src="shared-js.js?v=46"></script>
-<script src="pk_web.js?v=46"></script>
+<script src="shared-js-stdlib.js?v=47"></script>
+<script src="shared-js.js?v=47"></script>
+<script src="pk_web.js?v=47"></script>
 <script>
 // Start downloading the wasm core right away, in parallel with the module graph below (it used to start
 // only after every imported module had loaded, which made a slow link wait for the whole waterfall).
-window.__pkStart = createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=46' });
+window.__pkStart = createPk({ print: () => {}, printErr: s => console.warn(s), locateFile: p => p + '?v=47' });
 </script>
 <script type="module">
-import { makeCompanion, profileForRom, PROFILES, decodeG3 } from './companion.js?v=46';
-import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=46';
-import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta, splitSaves, AUTO_BACKUP_KEEP } from './store.js?v=46';
-import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=46';
-import { language, setLanguage, t, translateDom } from './i18n.js?v=46';
-import { checkRom, GAME_NAMES } from './romcheck.js?v=46';
-import { readDeltaskin, SKIN_BITS } from './skins.js?v=46';
-import { putSkin, listSkins, getSkin } from './skinstore.js?v=46';
-import { computeLayout } from './layout.js?v=46';
-import { injectAppIcons, appIcon } from './app-icons.js?v=46';
-import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=46';
-import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=46';
-import { computeLook, lookDataset, applyLookVars, hslHex, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor, registerCustomThemes, customThemes } from './game-look.js?v=46';
-import { LOOK_LIMITS, parseThemeJson, nextCustomThemeId, pictureToDataUrl, sniffFont, bytesToBase64, base64ToBytes } from './look.js?v=46';
-import { createGfx } from './fx.js?v=46';
-import { initTownMap } from './townmap.js?v=46';
-import { KEYBITS, gamepadBits, firstPad, ffEffective, ZOOM_LEVELS, zoomForScene, clampPan, springStep, hudParts, vibrateNow } from './step7.js?v=46';
+import { makeCompanion, makeVoltopiaCompanion, profileForRom, PROFILES, decodeG3 } from './companion.js?v=47';
+import { evaluateBestEffort, candidatesFor, gameCodeOf, BEST_EFFORT } from './besteffort.js?v=47';
+import { putSave, listAllSaves, listSaves, latestSave, getSave, deleteSave, hashBytes, getMeta, putMeta, deleteMeta, splitSaves, AUTO_BACKUP_KEEP } from './store.js?v=47';
+import { getSetting, setSetting, clearGameSettings, migrate as migrateSettings } from './settings.js?v=47';
+import { language, setLanguage, t, translateDom } from './i18n.js?v=47';
+import { checkRom, GAME_NAMES } from './romcheck.js?v=47';
+import { readDeltaskin, SKIN_BITS } from './skins.js?v=47';
+import { putSkin, listSkins, getSkin } from './skinstore.js?v=47';
+import { computeLayout } from './layout.js?v=47';
+import { injectAppIcons, appIcon } from './app-icons.js?v=47';
+import { openPicker, confirmSheet, toast, esc } from './app-ui.js?v=47';
+import { CoreAdapters, RomKinds, CoreIds, romKindOf, isSupportedRomKind, isReservedRomKind, platformNameOf, reservedNoticeKey, UNSUPPORTED_ROM_NOTICE, registerCoreAdapter } from './core-adapter.js?v=47';
+import { computeLook, lookDataset, applyLookVars, hslHex, availableThemes, themeById, themeToWear, themeLabel, normalizeThemeId, DAISY_THEME_ID, GAME_LOOK_TABLE, gameSkinFor, registerCustomThemes, customThemes } from './game-look.js?v=47';
+import { LOOK_LIMITS, parseThemeJson, nextCustomThemeId, pictureToDataUrl, sniffFont, bytesToBase64, base64ToBytes } from './look.js?v=47';
+import { createGfx } from './fx.js?v=47';
+import { initTownMap } from './townmap.js?v=47';
+import { KEYBITS, gamepadBits, firstPad, ffEffective, ZOOM_LEVELS, zoomForScene, clampPan, springStep, hudParts, vibrateNow } from './step7.js?v=47';
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
 const hud = document.getElementById('hud');
@@ -551,7 +551,7 @@ setLanguage(getSetting('language'));
 
 const KEY = { A: 1, B: 2, SELECT: 4, START: 8, RIGHT: 16, LEFT: 32, UP: 64, DOWN: 128, R: 256, L: 512 };
 
-const WEB_VERSION = 'v46';
+const WEB_VERSION = 'v47';
 
 // Step 3 (v1.7.2-beta.3): every kernel call goes through the CoreAdapter (`core`, web/core-adapter.js).
 // The raw wasm module stays on `M` and window.Module for the existing headless probes; GB / GBA / GBC use
@@ -1568,6 +1568,7 @@ const TABLES_FOR = {
   wishes: ['wishes', 'wishes', 'wishes'],
   teamrocket: ['teamrocket', 'teamrocket', 'teamrocket'],
   soulgold: ['soulgold', 'soulgold', 'soulgold'],
+  voltopia: ['voltopia', 'voltopia', 'voltopia'],
   emerald_rogue: ['rogue', 'rogue', 'rogue'],
   crystal: ['crystal', 'crystal', 'crystal'],
   polishedcrystal: ['polishedcrystal', 'polishedcrystal', 'polishedcrystal'],
@@ -1575,10 +1576,10 @@ const TABLES_FOR = {
   red: ['yellow', 'yellow', 'yellow'],
   blue: ['yellow', 'yellow', 'yellow'],
 };
-const GAME_BOY_GAMES = new Set(['crystal', 'polishedcrystal']);
+const GAME_BOY_GAMES = new Set(['crystal', 'polishedcrystal', 'voltopia']);
 async function loadTables(game, chinese) {
   const [sp, it, mp] = TABLES_FOR[game] || TABLES_FOR.emerald;
-  const get = name => fetch('./data/' + name + '.json?v=46').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const get = name => fetch('./data/' + name + '.json?v=47').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   const gen1 = game === 'yellow' || game === 'red' || game === 'blue';
   const gb = GAME_BOY_GAMES.has(game) || gen1;
   // The guide's data: Emerald's bosses / pages / areas, or Polished Crystal's own.
@@ -1588,6 +1589,7 @@ async function loadTables(game, chinese) {
   const gen2Extra = game === 'polishedcrystal' ? await get('gen2-polished-extra') : null;
   const gen2Charmap = game === 'polishedcrystal' ? await get('zh-charmap-polishedcrystal') : null;
   const gen2Details = game === 'polishedcrystal' ? await get('gen2-polished-details') : null;
+  const voltopiaCharmap = game === 'voltopia' ? await get('charmap-voltopia') : null;
   const [species, items, maps, moves, types, landmarks, tmItems, gen2stats, gen2dex, guides, guidePages, guideAreas, zh] = await Promise.all([
     get('species-' + sp), get('items-' + it), get('maps-' + mp), get('moves-' + it),
     // A game with its own type ids / chart (Crystal, Polished, the expansion hacks) uses it; FireRed
@@ -1602,18 +1604,18 @@ async function loadTables(game, chinese) {
     get('guide-' + guideGame + '-areas'),
     // The Chinese names (PolishedDex CN, by the app's ids): a Chinese ROM's own words, and for
     // every other game the Chinese UI's names (English stays the fallback for what's missing).
-    (chinese || language() === 'zh') ? get('zh-' + ((game === 'red' || game === 'blue') ? 'yellow' : game)) : Promise.resolve(null)]);
+    (chinese || language() === 'zh') ? get('zh-' + ((game === 'red' || game === 'blue') ? 'yellow' : game === 'mercury' ? 'wishes' : game)) : Promise.resolve(null)]);
   const gen1dex = gen1 ? await get('gen1-internal-yellow') : null;
   if (zh) {
     for (const [id, name] of Object.entries(zh.species || {})) if (species[id] !== undefined) species[id] = name;
     for (const [id, name] of Object.entries(zh.moves || {})) if (moves[id]) moves[id].name = name;
     for (const [id, name] of Object.entries(zh.items || {})) if (items[id] !== undefined) items[id] = name;
-    for (const [id, name] of Object.entries(zh.maps || {})) if (maps[id]) maps[id].name = name;
+    if (game !== 'mercury') for (const [id, name] of Object.entries(zh.maps || {})) if (maps[id]) maps[id].name = name;
   }
   // Polished Crystal (zh): the app's old item table was numbered differently from this build; take the editor's own
   // id -> English name + zh translation instead (Exp.Share 120 etc. had shown as "TM32").
   if (gen2Extra && gen2Extra.items) for (const [id, name] of Object.entries(gen2Extra.items)) if (items[id] !== undefined) items[id] = name;
-  return { species, items, maps, moves, types, landmarks, tmItems, gen2stats, gen2dex, gen1dex, townMapSpec, gen2Extra, gen2Charmap, gen2Details,
+  return { species, items, maps, moves, types, landmarks, tmItems, gen2stats, gen2dex, gen1dex, townMapSpec, gen2Extra, gen2Charmap, gen2Details, voltopiaCharmap,
     bosses: Array.isArray(guides) ? guides : [],
     polishedGuide: guides && guides.bosses ? guides : null,
     guidePages: guidePages && guidePages.pages ? guidePages : null,
@@ -1649,6 +1651,11 @@ function buildCompanion() {
         species: tables.species, items: tables.items, maps: tables.maps, moves: tables.moves, types: tables.types,
       });
     }
+    if (detected && detected.name === 'voltopia') {
+      return makeVoltopiaCompanion(core, {
+        species: tables.species, items: tables.items, moves: tables.moves, charmap: tables.voltopiaCharmap || {},
+      });
+    }
     return makeCompanion(core, {
       gen2: true, gameboy: (detected && detected.name) || 'crystal', missions: missionTable,
       species: tables.species, items: tables.items, maps: tables.maps, moves: tables.moves,
@@ -1678,6 +1685,61 @@ function findWideCfgBase() {
     }
   } catch (e) {}
   return -1;
+}
+// WIDE rows for builds the web wasm's table predates (the wasm is not rebuilt here: a spare / older row is
+// overwritten only while that ROM is loaded, and put back for the next one). Each row comes from the build's own
+// map / RAM dump:
+//   Wishes v1.3.2 zh-CN (CRC 0x0096825e): Wishes-Game/pokeemerald.map (gBackupMapLayout 0x03002550, gMapHeader
+//     0x020015ac, gMapGroups 0x09128c18, gSaveBlock1Ptr 0x0300522c, field_camera bss 0x030012dc, gObjectEvents
+//     0x02006618, gSprites 0x02035b18, coord offsets 0x02035692/4, sSpriteOrder 0x02035648, gMain 0x03006728,
+//     script.o bss 0x03001710); overwrites Wishes 1.2.6's slot (0xf1eeea17).
+//   SoulGold v1.2.1 Chinese (CRC 0x1747d0ae): derived from the Chinese build's RAM dump (gBackupMapLayout 0x03002f6c,
+//     gMapHeader 0x0200382c, gSaveBlock1Ptr 0x030040d8, sFieldCameraOffset 0x03000ccc, gObjectEvents 0x02003318,
+//     gSprites 0x0203bd6c, coord offsets 0x0203b8e6/8, sSpriteOrder 0x0203b8a4, controls locked 0x03001f88); the rest
+//     (family EX, map groups, object graphics tables) from the English v1.2.1 row; overwrites its slot (0x601664c3).
+const WIDE_ROWS_EXTRA = {
+  [0x0096825e]: { slot: 0xf1eeea17, family: 5, row: [9863774, 5, 50341200, 33559980, 152210456, 50352684, 50336476, 33580568, 33774360, 33773202, 33773204, 33773128, 50358056, 50337552, 0, 0, 0, 0, 0, 0, 12308, 16, 1023, 0, 12, 0, 0, 240, 0, 0, 0, 0, 0, 0, 0, 0] },
+  [0x1747d0ae]: { slot: 0x601664c3, family: 5, row: [390582446, 5, 50343788, 33568812, 157074344, 50348248, 50334924, 33567512, 33799532, 33798374, 33798376, 33798308, 50353600, 50339720, 139489516, 139458956, 139444972, 50340060, 139446108, 0, 12308, 24, 2047, 1024, 4294967292, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+};
+// Mercury v1.33 Chinese is a FireRed rebuild with retail FireRed rev 0's RAM (saveBlock1Ptr 0x03005008, mapHeader
+// 0x02036dfc, gMain 0x030030f0, ...): reuse the US FireRed rev 0 row by putting Mercury's CRC in its first word
+// while it is loaded (put back afterwards).
+const WIDE_ROWS_ALIAS = {
+  [0x518482f7]: { from: 0xdd88761c, family: 1 },
+};
+let wideRowSaved = null;
+function restoreWideRow() {
+  if (!wideRowSaved || !M || !M.HEAPU8) return;
+  const u = new Uint32Array(M.HEAPU8.buffer);
+  for (let j = 0; j < wideRowSaved.vals.length; j++) u[wideRowSaved.at + j] = wideRowSaved.vals[j];
+  wideRowSaved = null;
+}
+function patchWideRows(crc) {
+  if (!M || !M.HEAPU8) return;
+  try {
+    const u = new Uint32Array(M.HEAPU8.buffer);
+    restoreWideRow();
+    const key = (crc >>> 0) || 0;
+    const ex = WIDE_ROWS_EXTRA[key];
+    if (ex) {
+      let at = -1;
+      for (let i = 0; i < u.length - 38; i++) if (u[i] === ex.slot && u[i + 1] === ex.family) { at = i; break; }
+      if (at < 0) return;
+      const vals = new Uint32Array(38);
+      for (let j = 0; j < 38; j++) vals[j] = u[at + j];
+      wideRowSaved = { at, vals };
+      for (let j = 0; j < ex.row.length; j++) u[at + j] = ex.row[j] >>> 0;
+      return;
+    }
+    const al = WIDE_ROWS_ALIAS[key];
+    if (al) {
+      let at = -1;
+      for (let i = 0; i < u.length - 38; i++) if (u[i] === al.from && u[i + 1] === al.family) { at = i; break; }
+      if (at < 0) return;
+      wideRowSaved = { at, vals: [u[at]] };
+      u[at] = key;
+    }
+  } catch (e) {}
 }
 function patchWideConfig(chinese) {
   wideChinese = !!chinese;
@@ -1740,6 +1802,7 @@ async function boot() {
   romBytesCache = romBytes;
   detected = profileForRom(romBytes);
   patchWideConfig(detected.name === 'polishedcrystal' && !!detected.chinese);
+  patchWideRows(detected.crc32 || 0);
   showStartCover(gameDisplayName(detected) || romFile.name.replace(/\.[^.]+$/, ''));
   romCheck = checkRom(romBytes, detected, PROFILES);
   renderRomCheck();
@@ -1827,7 +1890,7 @@ async function boot() {
 // against every profile its base game has here. See besteFFORT.js.
 async function fetchJson(name) {
   try {
-    const r = await fetch('./data/' + name + '.json?v=46');
+    const r = await fetch('./data/' + name + '.json?v=47');
     return r.ok ? await r.json() : {};
   } catch (e) { return {}; }
 }
@@ -2670,7 +2733,7 @@ window.__step7 = {
 
 const STAT_NAMES = ['HP', '攻击', '防御', '特攻', '特防', '速度'];
 const GAME_ZH = { emerald: '绿宝石', firered: '火红', crystal: '水晶', polishedcrystal: '抛光水晶',
-  wishes: '明日之愿', mercury: '水银', teamrocket: '火箭队' };
+  wishes: '明日之愿', mercury: '水银', teamrocket: '火箭队', soulgold: '魂金', voltopia: '伏特乐园' };
 // Type names are the UI's words (the app's Chinese names), keyed by the table's English name.
 const TYPE_ZH = { Normal: '一般', Fighting: '格斗', Flying: '飞行', Poison: '毒', Ground: '地面',
   Rock: '岩石', Bug: '虫', Ghost: '幽灵', Steel: '钢', '???': '？？？', Fire: '火', Water: '水',
@@ -5704,6 +5767,6 @@ window.addEventListener('load', layoutForScreen);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutForScreen());
 </script>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=46').catch(() => {});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js?v=47').catch(() => {});
 </script>
 </html>

@@ -7,6 +7,8 @@ export const GAME_NAMES = {
   teamrocket: 'Team Rocket Edition',
   polishedcrystal: 'Polished Crystal',
   crystal: 'Pokémon Crystal',
+  soulgold: 'Pokémon SoulGold',
+  voltopia: '宝可梦 伏特乐园 (Voltopia)',
 };
 
 const GBA_CODES = new Set(['BPRE', 'BPGE', 'BPEE', 'AXVE', 'AXPE', 'BPRJ', 'BPES', 'BPED', 'BPEF', 'BPEI', 'BPEJ', 'BPEE01']);
@@ -14,8 +16,8 @@ const GBA_CODES = new Set(['BPRE', 'BPGE', 'BPEE', 'AXVE', 'AXPE', 'BPRJ', 'BPES
 // Known, but with companion gaps the app also has. Emerald is the full one.
 const PARTIAL = {
   firered: '图鉴数据、盒子和 FLY 还没有映射。',
-  wishes: '缺 NEXT BOSS 和盒子；HERE 可用。',
-  mercury: '地图、图鉴、攻略和盒子还没有映射。',
+  wishes: '攻略部分只到 HERE。',
+  mercury: '自订地图名称与图鉴表还没有映射。',
   teamrocket: 'companion 数据还没有完整验证。',
   polishedcrystal: '图鉴细节（种族值/进化）、GUIDE、盒子和训练家卡还没有读。',
   crystal: '图鉴细节、GUIDE、盒子和训练家卡还没有读。',
@@ -33,7 +35,7 @@ export function checkRom(bytes, detected, profiles) {
   const profile = detected && detected.name;
   const known = profile && !detected.guessed
     && (profiles[profile] || profile === 'polishedcrystal' || profile === 'crystal');
-  const supported = known && (profile === 'emerald' || (profile === 'polishedcrystal' && detected.chinese));
+  const supported = known && (profile === 'emerald' || profile === 'voltopia' || profile === 'wishes' || profile === 'soulgold' || profile === 'mercury' || (profile === 'polishedcrystal' && detected.chinese));
   const platform = detected && detected.gameboy ? 'GB / GBC'
     : (profile === 'polishedcrystal' || profile === 'crystal') ? 'GB / GBC'
     : (bytes && bytes.length <= 0x800000 && !headerCode(bytes).match(/^[A-Z]{4}$/)) ? 'GB / GBC'

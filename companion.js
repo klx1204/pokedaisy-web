@@ -93,20 +93,21 @@ const SOULGOLD = {
   saveBlock1Ptr: 0x030040d8, saveBlock2Ptr: 0x030040d4,
   mapHeader: 0x0200382c, mapSecWide: true,   // its map section id (u16) lands at +0x14 (0x02003840)
   moneyOff: 0x478, encryptionKeyOff: 0xb4,
-  bagPockets: 0x020088e0, bagPocketCount: 8, bagPocketsArePointers: true,
-  pockets: ['ITEMS', 'ITEMS', 'ITEMS', 'POKé BALLS', 'TMs & HMs', 'ITEMS', 'BERRIES', 'KEY ITEMS'],
+  bagPockets: 0x020088d8, bagPocketCount: 8, bagPocketsArePointers: true,
+  pockets: ['ITEMS', 'MEDICINE', 'BATTLE ITEMS', 'POKé BALLS', 'TMs & HMs', 'MEGA STONES', 'BERRIES', 'KEY ITEMS'],
   battleTypeFlags: 0x02001ab4, battlersCount: 0x02001ab8, battleMons: 0x02001ecc,
   enemyParty: 0x02038c1c, battlerPartyIndexes: 0x02001b5c, battleStructPtr: 0x02001abc,
   plainParty: true,
   partyMonLayout: { size: 96, status: 0x4c, level: 0x50, hp: 0x52, maxHp: 0x54, flags: 0x15,
     speciesMask: 0x7ff, itemMask: 0x3ff, nicknameLen: 12, language: 0x14,
-    shinyBelow: 256, shinyModifier: 0x1f, packedAttacks: true, hasStats: false },
+    shinyBelow: 256, shinyModifier: 0x1f, packedAttacks: true, hasStats: true,
+    statsOff: [0x56, 0x58, 0x5c, 0x5e, 0x5a] },
   battleMonLayout: { size: 0x98, moves: 0x0c, type1: 0x22, type2: 0x23, pp: 0x25,
     hp: 0x2a, level: 0x2c, maxHp: 0x2e, status: 0x54, ability: 0x20, abilityU16: true,
     item: 0x30, personality: 0x50, otId: 0x88, stages: 0x18, stats: 0x02 },
   // gSpeciesInfo: 0x120-byte entries; the level-up / evolution lists are pointers inside.
   // Dex bits in SaveBlock1 (expansion's 1025-entry arrays).
-  pokedex: { speciesInfo: 0x087dd964, stride: 0x120, levelUpOff: 0xa8, evOff: 0xb4,
+  pokedex: { speciesInfo: 0x08873298, stride: 0x120, levelUpOff: 0xa8, evOff: 0xb4, evoExpansion: true,
     regionalOrder: 0x08f1a588, regionalCount: 702, regionalOrderStride: 4,
     dexSeenBlock1: true, dexSeenOff: 0x31f8, dexOwnedOff: 0x3279, dexCount: 1025 },
   // GUIDE: trainers / wild headers / map groups (SoulGold's own layouts; HERE only for now).
@@ -208,8 +209,9 @@ const WISHES_132 = {
   // expansion moves the seen bits into SaveBlock1 (FREE_EXTRA_SEEN_FLAGS_SAVEBLOCK1 off)
   dexSeenBlock1: true,
   dexSeenOff: 0x359c,
-  pockets: ['ITEMS', 'KEY ITEMS', 'POKé BALLS', 'TMs & HMs', 'BERRIES'],
-  pokedex: { speciesInfo: 0x087e31c0, stride: 0x104, evOff: 0xa0, levelUpOff: 0x94 },
+  pockets: ['ITEMS', 'POKé BALLS', 'TMs & HMs', 'BERRIES', 'KEY ITEMS'],
+  pokedex: { speciesInfo: 0x087e31c0, stride: 0x104, evOff: 0xa0, levelUpOff: 0x94, evoExpansion: true,
+    dexCount: 1025, dexOwnedOff: 0x361d },
   guide: {
     trainers: 0x084e6f00, probeTrainer: 0, wildHeaders: 0x08f80ecc, mapGroups: 0x09128c18,
     sb1FlagsOff: 0x1270,
@@ -297,9 +299,13 @@ const MERCURY = {
   ...FIRERED_FAMILY,
   key: 'firered',
   plainParty: true,
+  mapLabel: '水银地区',
+  pockets: ['ITEMS', 'KEY ITEMS', 'POKé BALLS', 'TMs & HMs', 'BERRIES'],
   // Mercury v1.33 CN keeps FireRed's party and SaveBlocks, but its bag, map header, dex, boxes and guide are its
   // own and the app has no tables for this build: FireRed's are turned off rather than showing wrong data.
-  pokedex: null, guide: null, boxes: null, fly: null, fieldItems: null, card: null, noDex: true, noCard: true,
+  // its own base-stat table (0x0976DFBC, 28-byte entries; includes Sinistcha / Dipplin at 1013 / 1011): read the
+  // six base stats; there is no level-up / evolution table mapped yet, and the dex flags / boxes stay off.
+  pokedex: { speciesInfo: 0x0976dfbc, stride: 28 }, guide: null, boxes: null, fly: null, fieldItems: null, card: null, noDex: true, noCard: true,
 };
 
 export const PROFILES = {
@@ -311,6 +317,7 @@ export const PROFILES = {
   mercury: MERCURY,
   soulgold: SOULGOLD,
   emerald_rogue: EMERALD_ROGUE,
+  voltopia: { key: 'voltopia', gameboy: true },
 };
 
 // A ROM's profile: CRC32 first. `python3 web/scripts/rom-crc.py <rom>` prints a row.
@@ -328,6 +335,7 @@ export const ROMS = [
   { crc32: 0xd14f12a3, profile: 'emerald_rogue', note: 'Emerald Rogue v2.2.1-EX' },
   { crc32: 0xd48f050c, profile: 'emerald_rogue', note: 'Emerald Rogue v2.2.1a-EX zh-CN' },
   { crc32: 0x1747d0ae, profile: 'soulgold', note: 'SoulGold v1.2.1 zh' },
+  { crc32: 0xf064fa01, profile: 'voltopia', note: 'Voltopia v0.1.0 zh', gameboy: true },
 ];
 
 export const FAMILY_BY_CODE = { BPEE: 'emerald', AXVE: 'emerald', AXPE: 'emerald', BPRE: 'firered', BPRJ: 'firered', BPGE: 'firered', BPEE01: 'emerald' };
@@ -366,7 +374,7 @@ function gameBoyTitle(bytes) {
 export function profileForRom(bytes) {
   const crc = crc32(bytes);
   const found = ROMS.find(r => r.crc32 === crc);
-  if (found) return { name: found.profile, crc32: crc, by: 'crc32', note: found.note, chinese: !!found.chinese };
+  if (found) return { name: found.profile, crc32: crc, by: 'crc32', note: found.note, chinese: !!found.chinese, ...(found.gameboy ? { gameboy: true } : {}) };
   // BEST EFFORT's pick, kept by the page (a known CRC always wins above it).
   let picked = null;
   try { picked = localStorage.getItem('pd-best-' + crc); } catch (e) {}
@@ -695,7 +703,9 @@ export function makeCompanion(M, opts = {}) {
     const maxHp = u16(buf, o + (L && L.maxHp != null ? L.maxHp : 0x58));
     const stats = L && L.hasStats === false
       ? [hp, 0, 0, 0, 0, 0]
-      : [hp, u16(buf, o + 0x5a), u16(buf, o + 0x5c), u16(buf, o + 0x60), u16(buf, o + 0x62), u16(buf, o + 0x5e)];
+      : L && L.statsOff
+        ? [hp, ...L.statsOff.map(k => u16(buf, o + k))]
+        : [hp, u16(buf, o + 0x5a), u16(buf, o + 0x5c), u16(buf, o + 0x60), u16(buf, o + 0x62), u16(buf, o + 0x5e)];
     const status = u32(buf, o + (L && L.status != null ? L.status : 0x50));
     let shiny = ((ot & 0xffff) ^ (ot >>> 16) ^ (pers & 0xffff) ^ (pers >>> 16)) < (L && L.shinyBelow ? L.shinyBelow : 8);
     // A game whose forced-shiny bit flips the answer (SoulGold's +0x1F bit 6).
@@ -1119,8 +1129,8 @@ export function makeCompanion(M, opts = {}) {
         const pos = read(sb1p + (addr.saveBlock1PosOff || 0), 6);
         group = pos[4]; number = pos[5];
       }
-      const place = placeNames[id];
-      return { id, name: (place && place.name) || (typeof place === 'string' ? place : null), group, number };
+      const place = addr.mapLabel || placeNames[id];
+      return { id, name: addr.mapLabel || (place && place.name) || (typeof place === 'string' ? place : null), group, number };
     } catch { return null; }
   }
 
@@ -1684,7 +1694,7 @@ export function makeCompanion(M, opts = {}) {
     const D = addr.pokedex || addr;
     if (limit == null) limit = D.dexCount || 411;
     try {
-      const ptr = u32(read(D.dexSeenBlock1 ? addr.saveBlock1Ptr : addr.saveBlock2Ptr, 4), 0);
+      const ptr = u32(read((D.dexSeenBlock1 || addr.dexSeenBlock1) ? addr.saveBlock1Ptr : addr.saveBlock2Ptr, 4), 0);
       if (!ptr) return [];
       const off = D.dexOwnedOff != null ? D.dexOwnedOff : 0x28;
       const bits = read(ptr + off, Math.ceil(limit / 8) + 4);
@@ -1751,6 +1761,8 @@ export function makeCompanion(M, opts = {}) {
   const EVO_NAMES = ['', '亲密度', '白天亲密度', '夜晚亲密度', '等级', '交换', '交换+道具', '道具',
     '等级(攻击>防御)', '等级(攻击=防御)', '等级(攻击<防御)', '等级(刺尾虫→甲壳茧)', '等级(刺尾虫→盾甲茧)',
     '等级(土居忍士→铁面忍者)', '等级(土居忍士→脱壳忍者)', '美丽度'];
+  // pokeemerald-expansion's enum EvolutionMethods (modern hacks: SoulGold, Wishes).
+  const EVO_NAMES_EXPANSION = ['', '等级', '交换', '道具', '特殊进化', '剧情触发', '对战中升级', '对战结束', '原地旋转'];
 
   /** A species' evolutions: vanilla's gEvolutionTable, five 8-byte {method, param, target} entries. */
   function evolutions(species) {
@@ -1776,8 +1788,13 @@ export function makeCompanion(M, opts = {}) {
         if (method === 0 || method >= 0xf0) continue;
         const param = u16(raw, o + 2), target = u16(raw, o + 4);
         if (!target || target >= 0xffff) continue;
+        const expNames = p.evoExpansion ? EVO_NAMES_EXPANSION : EVO_NAMES;
+        let evoName = expNames[method] || ('方法 ' + method);
+        if (p.evoExpansion && method === 1) evoName += ' ' + param;
+        else if (!p.evoExpansion && method === 4) evoName += ' ' + param;
+        else if (method === 3 && p.evoExpansion) { const it = itemNames[param] || ''; if (it) evoName += ' · ' + it; }
         out.push({ method, param, target,
-          name: EVO_NAMES[method] ? (EVO_NAMES[method] + (method === 4 ? ' ' + param : '')) : ('方法 ' + method),
+          name: evoName,
           targetName: names[target] || ('#' + target) });
       }
       return out;
@@ -2080,7 +2097,8 @@ export function makeCompanion(M, opts = {}) {
       const sb2 = u32(read(addr.saveBlock2Ptr, 4), 0);
       if (!sb2) return null;
       const b = read(sb2, 0x14);
-      const name = g3Text(b.subarray(0, 8));
+      let name = g3Text(b.subarray(0, 8));
+      if (/[?\ufffd]/.test(name) || !name.trim()) name = '训练家';
       const id = u32(b, 0x0a) & 0xffff;
       const badges = [];
       const first = (addr.card && addr.card.badgeFirst != null) ? addr.card.badgeFirst : 0x867;
@@ -2135,7 +2153,7 @@ export function makeCompanion(M, opts = {}) {
   }
 
   function baseStats(species) {
-    if (addr.noDex) return null;
+    if (addr.noDex && !(addr.pokedex && addr.pokedex.speciesInfo)) return null;
     const p = addr.pokedex;
     let info = p && p.speciesInfo;
     let stride = p && p.stride;
@@ -2203,7 +2221,7 @@ export function makeCompanion(M, opts = {}) {
     const D = addr.pokedex || addr;
     if (limit == null) limit = D.dexCount || 411;
     try {
-      const ptr = u32(read(D.dexSeenBlock1 ? addr.saveBlock1Ptr : addr.saveBlock2Ptr, 4), 0);
+      const ptr = u32(read((D.dexSeenBlock1 || addr.dexSeenBlock1) ? addr.saveBlock1Ptr : addr.saveBlock2Ptr, 4), 0);
       if (!ptr) return [];
       const bits = read(ptr + D.dexSeenOff, Math.ceil(limit / 8) + 4);
       const out = [];
@@ -2673,6 +2691,148 @@ export function makeCompanion(M, opts = {}) {
     effectiveness, moveType, read, addr, scanParty, profile: addr.key,
     boxCount: () => (gen2 && g2 && g2.polished && g2x ? 20 : ((addr.boxes && addr.boxes.count) || 14)),
     boxEditable: !gen2 && !!(addr.boxes && addr.boxes.storagePtr) };
+}
+
+
+// ---------------------------------------------------------------------------
+// Voltopia (Pokémon 伏特乐园 v0.1.0 zh, GBC): a custom Game Boy Color engine, not Crystal's RAM.
+// The addresses below come from the game's own save layout (voltopia-editor/src/lib/save.ts) and the
+// live WRAM banks it is assembled from: party / names / money in WRAM bank 1, the bag in bank 3,
+// boxes in SRAM bank 2 with the slot list at 0x3210.
+const VOLTOPIA_ROM_CRC = 0xf064fa01;
+const VOLTOPIA_PARTY = 0x1dbab, VOLTOPIA_PARTY_SIZE = 0x3f, VOLTOPIA_PARTY_COUNT = 6;
+const VOLTOPIA_NAMES = 0x1dd68, VOLTOPIA_NAME_SIZE = 13;
+const VOLTOPIA_MONEY = 0x1dadd;
+const VOLTOPIA_BAG = 0x3d1a9;        // bank 3, 0xD1A9: count[itemId] at + 2 * itemId
+const VOLTOPIA_BOX_BASE = 0x4000, VOLTOPIA_BOX_SIZE = 69, VOLTOPIA_BOX_SLOTS = 20, VOLTOPIA_BOX_OCC = 0x3210;
+const V_NATURES = ['勤奋', '怕寂寞', '勇敢', '固执', '顽皮', '大胆', '坦率', '悠闲', '淘气', '乐天',
+  '胆小', '急躁', '认真', '爽朗', '天真', '内敛', '慢吞吞', '冷静', '害羞', '马虎',
+  '温和', '温顺', '自大', '慎重', '浮躁'];
+
+export function makeVoltopiaCompanion(M, opts = {}) {
+  const core = asCore(M);
+  const names = opts.species || {};
+  const moves = opts.moves || {};
+  const items = opts.items || {};
+  const charmap = opts.charmap || {};
+  const read = (addr, len) => {
+    try {
+      const b = core.readBytes(addr >>> 0, len);
+      return b && b.length >= len ? b : new Uint8Array(len);
+    } catch (e) { return new Uint8Array(len); }
+  };
+  const u16 = (b, o) => b[o] | (b[o + 1] << 8);
+  const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+  const be24 = (b, o) => (b[o] << 16) | (b[o + 1] << 8) | b[o + 2];
+  function glyphText(bytes, off, count) {
+    let out = '';
+    for (let i = 0; i < count; i++) {
+      const code = (bytes[off + i * 2] << 8) | bytes[off + i * 2 + 1];
+      if (!code || code === 0x5050) break;
+      out += charmap[code.toString(16).toUpperCase().padStart(4, '0')] || '';
+    }
+    return out;
+  }
+  let sramCache = null, sramAt = 0;
+  function sram() {
+    const now = Date.now();
+    if (sramCache && now - sramAt < 200) return sramCache;
+    try {
+      if (core && typeof core.fsRead === 'function') {
+        const b = core.fsRead('/save.srm');
+        if (b && b.length >= 0x4000) { sramCache = b; sramAt = now; return b; }
+      }
+    } catch (e) {}
+    return null;
+  }
+  function party() {
+    const rec = read(VOLTOPIA_PARTY, VOLTOPIA_PARTY_COUNT * VOLTOPIA_PARTY_SIZE);
+    const nm = read(VOLTOPIA_NAMES, VOLTOPIA_PARTY_COUNT * VOLTOPIA_NAME_SIZE);
+    const out = [];
+    for (let i = 0; i < VOLTOPIA_PARTY_COUNT; i++) {
+      const o = i * VOLTOPIA_PARTY_SIZE;
+      const species = u16(rec, o + 0x01);
+      if (!species || species > 4096) continue;
+      const level = rec[o + 0x28];
+      if (level < 1 || level > 100) continue;
+      const nick = glyphText(nm, i * VOLTOPIA_NAME_SIZE, 6);
+      const ivWord = u32(rec, o + 0x13);
+      const ivRaw = [0, 1, 2, 3, 4, 5].map(k => (ivWord >>> (5 * k)) & 31);
+      const ivs = [ivRaw[0], ivRaw[1], ivRaw[2], ivRaw[4], ivRaw[5], ivRaw[3]];
+      const evRaw = [0, 1, 2, 3, 4, 5].map(k => rec[o + 0x17 + k]);
+      const evs = [evRaw[0], evRaw[1], evRaw[2], evRaw[4], evRaw[5], evRaw[3]];
+      const maxHp = u16(rec, o + 0x33), hp = u16(rec, o + 0x35);
+      const atk = u16(rec, o + 0x37), def = u16(rec, o + 0x39), spe = u16(rec, o + 0x3b), spa = u16(rec, o + 0x3d);
+      const nature = rec[o + 0x1e] & 0x1f;
+      out.push({
+        personality: ((u16(rec, o + 0x0e) << 16) ^ (species << 8) ^ ivWord) >>> 0,
+        species, name: nick || names[species] || ('#' + species),
+        level, hp, maxHp, stats: [hp, atk, def, spa, 0, spe], ivs, evs,
+        nature: V_NATURES[nature] || ('#' + nature), natureId: nature,
+        abilityNum: (rec[o + 0x1e] >> 5) & 3,
+        moves: [0, 1, 2, 3].map(k => u16(rec, o + 0x06 + k * 2)),
+        pp: [0, 1, 2, 3].map(k => rec[o + 0x20 + k]),
+        item: u16(rec, o + 0x04), exp: be24(rec, o + 0x10),
+        friendship: u16(rec, o + 0x24), ball: 0, pokerus: 0, metLevel: rec[o + 0x26],
+        status: 0, shiny: !!(rec[o + 0x1d] & 0x80), egg: false, form: rec[o + 0x03],
+      });
+    }
+    return out;
+  }
+  function money() { const b = read(VOLTOPIA_MONEY, 3); return be24(b, 0); }
+  function bag() {
+    const out = [];
+    const maxId = 656;
+    const raw = read(VOLTOPIA_BAG, maxId * 2 + 2);
+    for (let id = 1; id <= maxId; id++) {
+      const qty = raw[id * 2];
+      if (!qty) continue;
+      out.push({ id, name: items[id] || ('#' + id), qty });
+    }
+    return [{ pocket: 0, name: 'ITEMS', capacity: maxId, items: out }];
+  }
+  function mapSection() { return { id: 0, name: '伏特乐园', group: 0, number: 0 }; }
+  function pcBoxes(box) {
+    const sb = sram(); if (!sb) return null;
+    if (box == null) box = 0;
+    if (box !== 0) return null;
+    const occ = sb.subarray(VOLTOPIA_BOX_OCC, VOLTOPIA_BOX_OCC + VOLTOPIA_BOX_SLOTS);
+    const order = [];
+    for (let i = 0; i < occ.length; i++) { const v = occ[i]; if (!v) break; if (v >= 1 && v <= VOLTOPIA_BOX_SLOTS && !order.includes(v - 1)) order.push(v - 1); }
+    const mons = [];
+    for (const slot of order) {
+      const at = VOLTOPIA_BOX_BASE + slot * VOLTOPIA_BOX_SIZE;
+      const rec = sb.subarray(at, at + VOLTOPIA_BOX_SIZE);
+      if (rec.length < VOLTOPIA_BOX_SIZE) continue;
+      const species = u16(rec, 0x00);
+      if (!species) continue;
+      const nick = glyphText(rec, 0x39, 6);
+      mons.push({ slot, species, name: nick || names[species] || ('#' + species), level: rec[0x27] || null, egg: false, personality: 0 });
+    }
+    return { box: 0, current: 0, mons, cap: VOLTOPIA_BOX_SLOTS, count: 1 };
+  }
+  function trainerCard() {
+    return { name: '', id: 0, hours: 0, minutes: 0, seconds: 0, money: money(), badges: [], seen: 0, owned: 0, party: party() };
+  }
+  const none = () => null;
+  const noop = () => false;
+  const empty = () => [];
+  return {
+    party, peekParty: party, money, bag, mapSection, pcBoxes,
+    seenSpecies: empty, ownedSpecies: empty, baseStats: none, evolutions: empty, learnset: empty,
+    wildHere: none, wildAt: none, wildPlaces: none, flag: noop, nextBoss: none, trainerCard,
+    trainer: none, useRepel: none, canUse: () => ({ ok: false }), repelLeft: none,
+    suggestions: none, startWildBattle: noop, battle: none, battleState: none, battlePick: noop,
+    flyInfo: none, flyTo: noop, depositToBox: () => ({ result: 'FAILED' }), withdrawFromBox: () => ({ result: 'FAILED' }),
+    sortBox: () => ({ result: 'FAILED' }), swapBoxSlots: () => ({ result: 'FAILED' }), currentBox: () => 0,
+    fieldReady: () => true, gen1PartyMenu: none, regionalDex: none, nationalDexUnlocked: () => false,
+    heldSpecies: empty, speciesTypes: empty, speciesOfNational: id => id, nationalOfSpecies: id => id,
+    abilityName: none, foeParty: none, itemUsage: none, partyTargets: empty, useItemOnMon: noop,
+    giveItemToMon: noop, takeTargets: empty, takeItemFromMon: noop, holdable: empty, monHeld: none,
+    tmMove: none, tmLearners: none, effectiveness: none, moveType: none, missions: none,
+    read: (addr, len) => read(addr, len), addr: { key: 'voltopia' }, scanParty: none, profile: 'voltopia',
+    boxCount: () => 1, boxEditable: false,
+  };
 }
 
 // Gen 3 English text (item descriptions etc.), decoded with the same table the companion uses for names.
