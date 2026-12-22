@@ -187,6 +187,67 @@ const FIRERED_FAMILY = {
 // The ROM tables come from the build's own map (Wishes-Game/pokeemerald.map):
 // gSpeciesInfo 0x087E31C0, gTrainers 0x084E6F00, gWildMonHeaders 0x08F80ECC,
 // gMapGroups 0x09128C18, gPokemonStorage 0x0200798C.
+
+// Pokémon Unbound v2.1.1.1 Chinese translation beta 0.281 (BPRE, 32 MB): FireRed rev 0's RAM (the
+// engine sites' addresses match the original Unbound), expansion ids and its own tables.
+const UNBOUND = {
+  ...FIRERED_FAMILY,
+  key: 'unbound',
+  pockets: ['ITEMS', 'KEY ITEMS', 'POKé BALLS', 'TMs & HMs', 'BERRIES'],
+  pokedex: null, guide: null, boxes: null, fly: null, fieldItems: null, card: null, noDex: true, noCard: true,
+};
+
+// Pokémon RougeRogue v1.0.2 Chinese name translation (BPEE, 32 MB): gamedata/gen3/hacks/rougerogue.toml
+// (pokeemerald-expansion 1.16.4, battle-only roguelike; standard 100-byte encrypted party records).
+const ROUGEROGUE = {
+  key: 'rougerogue',
+  partyCount: 0x02020ae4, party: 0x02000228, monStride: 100,
+  saveBlock1Ptr: 0x03002618, saveBlock2Ptr: 0x03002614,
+  mapHeader: 0x02020ae8, moneyOff: 0x490, encryptionKeyOff: 0xac,
+  bagPockets: 0x02020b04, bagPocketCount: 5, bagPocketsArePointers: true,
+  pockets: ['ITEMS', 'POKé BALLS', 'TMs & HMs', 'BERRIES', 'KEY ITEMS'],
+  battleTypeFlags: 0x0200006c, battlersCount: 0x02000024, battleMons: 0x02000b88,
+  enemyParty: 0x02000480, battlerPartyIndexes: 0x020000e4, battleStructPtr: 0x020000d8,
+  battleMonLayout: { size: 0x8c, moves: 0x0c, type1: 0x22, type2: 0x23, pp: 0x25, hp: 0x2a, level: 0x2c,
+    maxHp: 0x2e, status: 0x50, ability: 0x20, abilityU16: true, item: 0x30, personality: 0x4c, otId: 0x84, stages: 0x18, stats: 0x02 },
+  moveTypeBase: 1, speciesMask: 0x7ff, plainParty: false,
+  pokedex: null, guide: null, boxes: null, fly: null, fieldItems: null, card: null, noDex: true, noCard: true,
+};
+
+// Pokémon Journey v1.0.5 Chinese translation (BPRE, 32 MB): gamedata/gen3/hacks/journey.toml journey_v1_0_5.
+// Party / money / map / battle addresses from the engine-site fingerprints; bag / battle menus not mapped yet.
+const JOURNEY_105 = {
+  key: 'journey',
+  partyCount: 0x02000058, party: 0x02005568, monStride: 100,
+  saveBlock1Ptr: 0x03002798, saveBlock2Ptr: 0x03002794,
+  mapHeader: 0x02000070, moneyOff: 0x490, encryptionKeyOff: 0xac,
+  bagPockets: 0, bagPocketCount: 0, bagPocketsArePointers: true,
+  battleTypeFlags: 0x02005f0c, battlersCount: 0x02000044, battleMons: 0x0200084c,
+  enemyParty: 0x020057c0, battlerPartyIndexes: 0x02005f1c, battleStructPtr: 0x02005f10,
+  battleMonLayout: { size: 0x8c, moves: 0x0c, type1: 0x22, type2: 0x23, pp: 0x25, hp: 0x2a, level: 0x2c,
+    maxHp: 0x2e, status: 0x50, ability: 0x20, abilityU16: true, item: 0x30, personality: 0x4c, otId: 0x84, stages: 0x18, stats: 0x02 },
+  moveTypeBase: 1, speciesMask: 0x7ff, plainParty: false,
+  pokedex: null, guide: null, boxes: null, fly: null, fieldItems: null, card: null, noDex: true, noCard: true,
+};
+
+// Pokémon Quetzal+ v0.9.1 Chinese Plus (BPEE, 32 MB): gamedata/gen3/hacks/quetzal.toml quetzal_v1. Its
+// 104-byte plaintext party records (QUETZAL_PARTY_MON) and Bag3/Bag4 aren't read here yet (party / money / map / battle).
+const QUETZAL = {
+  key: 'quetzal',
+  partyCount: 0x020235c9, party: 0x020235cc, monStride: 0x68,
+  saveBlock1Ptr: 0x030055bc, saveBlock2Ptr: 0x030055c0, saveBlock1PosOff: 0x470,
+  mapHeader: 0x02038cb0, moneyOff: 0x918, encryptionKeyOff: 0x2c,
+  bagPockets: 0, bagPocketCount: 0, bagPocketsArePointers: true,
+  battleTypeFlags: 0x02022fbc, battlersCount: 0x02023044, battleMons: 0x0202305c,
+  enemyParty: 0x02023aac, battlerPartyIndexes: 0x02023046, battleStructPtr: 0x0202352c,
+  battleMonLayout: { size: 0x60, moves: 0x0c, type1: 0x22, type2: 0x23, pp: 0x25, hp: 0x2a, level: 0x2c,
+    maxHp: 0x2e, status: 0x50, ability: 0x20, abilityU16: true, item: 0x30, personality: 0x4c, otId: 0x58, stages: 0x18, stats: 0x02 },
+  moveTypeBase: 1, speciesMask: 0x7ff, plainParty: true,
+  partyMonLayout: { size: 0x68, status: 0x24, statusShift: 2, statusMask: 0xfff, level: 0x58, hp: 0x23, hpBits: 10, maxHp: 0x5a,
+    plainBox: 0x28, plainExp: true, packedAttacks: false, hasStats: true, statsOff: [0x5c, 0x5e, 0x62, 0x64, 0x60] },
+  pokedex: null, guide: null, boxes: null, fly: null, fieldItems: null, card: null, noDex: true, noCard: true,
+};
+
 const WISHES_132 = {
   key: 'wishes',
   partyCount: 0x02031ef5,
@@ -317,6 +378,10 @@ export const PROFILES = {
   mercury: MERCURY,
   soulgold: SOULGOLD,
   emerald_rogue: EMERALD_ROGUE,
+  unbound: UNBOUND,
+  rougerogue: ROUGEROGUE,
+  journey: JOURNEY_105,
+  quetzal: QUETZAL,
   voltopia: { key: 'voltopia', gameboy: true },
 };
 
@@ -335,6 +400,10 @@ export const ROMS = [
   { crc32: 0xd14f12a3, profile: 'emerald_rogue', note: 'Emerald Rogue v2.2.1-EX' },
   { crc32: 0xd48f050c, profile: 'emerald_rogue', note: 'Emerald Rogue v2.2.1a-EX zh-CN' },
   { crc32: 0x1747d0ae, profile: 'soulgold', note: 'SoulGold v1.2.1 zh' },
+  { crc32: 0x5a619f35, profile: 'quetzal', note: 'Quetzal v0.9.1-ZH-Plus' },
+  { crc32: 0x5f9148da, profile: 'unbound', note: 'Unbound v2.1.1.1 zh-CN beta 0.281' },
+  { crc32: 0xfdbd678b, profile: 'journey', note: 'Journey v1.0.5 zh-CN' },
+  { crc32: 0x5b0ab6dd, profile: 'rougerogue', note: 'RougeRogue v1.0.2 zh-CN names' },
   { crc32: 0xf064fa01, profile: 'voltopia', note: 'Voltopia v0.1.0 zh', gameboy: true },
 ];
 
@@ -699,14 +768,14 @@ export function makeCompanion(M, opts = {}) {
     if (nature >= 25) nature = pidNature;
 
     const level = buf[o + (L && L.level != null ? L.level : 0x54)];
-    const hp = u16(buf, o + (L && L.hp != null ? L.hp : 0x56));
+    const hp = u16(buf, o + (L && L.hp != null ? L.hp : 0x56)) & (L && L.hpBits ? ((1 << L.hpBits) - 1) : 0xffff);
     const maxHp = u16(buf, o + (L && L.maxHp != null ? L.maxHp : 0x58));
     const stats = L && L.hasStats === false
       ? [hp, 0, 0, 0, 0, 0]
       : L && L.statsOff
         ? [hp, ...L.statsOff.map(k => u16(buf, o + k))]
         : [hp, u16(buf, o + 0x5a), u16(buf, o + 0x5c), u16(buf, o + 0x60), u16(buf, o + 0x62), u16(buf, o + 0x5e)];
-    const status = u32(buf, o + (L && L.status != null ? L.status : 0x50));
+    const status = (u32(buf, o + (L && L.status != null ? L.status : 0x50)) >>> ((L && L.statusShift) || 0)) & ((L && L.statusMask) || 0xffffffff);
     let shiny = ((ot & 0xffff) ^ (ot >>> 16) ^ (pers & 0xffff) ^ (pers >>> 16)) < (L && L.shinyBelow ? L.shinyBelow : 8);
     // A game whose forced-shiny bit flips the answer (SoulGold's +0x1F bit 6).
     if (L && L.shinyModifier) shiny = shiny !== !!(buf[o + L.shinyModifier] & 0x40);
@@ -730,7 +799,7 @@ export function makeCompanion(M, opts = {}) {
       const box = (L && L.plainBox) || 0x20;
       species = u32(buf, o + box) & (L && L.speciesMask != null ? L.speciesMask : 0xffff);
       level = buf[o + (L && L.level != null ? L.level : 0x54)];
-      hp = u16(buf, o + (L && L.hp != null ? L.hp : 0x56));
+      hp = u16(buf, o + (L && L.hp != null ? L.hp : 0x56)) & (L && L.hpBits ? ((1 << L.hpBits) - 1) : 0xffff);
       maxHp = u16(buf, o + (L && L.maxHp != null ? L.maxHp : 0x58));
     } else {
       if (!(buf[o + 0x13] & 2)) return null;   // hasSpecies
@@ -742,7 +811,7 @@ export function makeCompanion(M, opts = {}) {
     }
     if (species < 1 || species > 2000) return null;
     if (level < 1 || level > 100) return null;
-    if (maxHp < 1 || hp > maxHp) return null;
+    if (maxHp < 1 || maxHp > 999 || hp > maxHp) return null;
     return { species, level, hp, maxHp };
   }
 

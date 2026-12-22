@@ -8,6 +8,10 @@ export const GAME_NAMES = {
   polishedcrystal: 'Polished Crystal',
   crystal: 'Pokémon Crystal',
   soulgold: 'Pokémon SoulGold',
+  unbound: 'Pokémon Unbound',
+  journey: 'Pokémon Journey',
+  rougerogue: 'Pokémon RougeRogue',
+  quetzal: 'Pokémon Quetzal',
   voltopia: '宝可梦 伏特乐园 (Voltopia)',
 };
 
@@ -35,7 +39,7 @@ export function checkRom(bytes, detected, profiles) {
   const profile = detected && detected.name;
   const known = profile && !detected.guessed
     && (profiles[profile] || profile === 'polishedcrystal' || profile === 'crystal');
-  const supported = known && (profile === 'emerald' || profile === 'voltopia' || profile === 'wishes' || profile === 'soulgold' || profile === 'mercury' || (profile === 'polishedcrystal' && detected.chinese));
+  const supported = known && (profile === 'emerald' || profile === 'voltopia' || profile === 'wishes' || profile === 'soulgold' || profile === 'mercury' || profile === 'unbound' || profile === 'journey' || profile === 'rougerogue' || profile === 'quetzal' || (profile === 'polishedcrystal' && detected.chinese));
   const platform = detected && detected.gameboy ? 'GB / GBC'
     : (profile === 'polishedcrystal' || profile === 'crystal') ? 'GB / GBC'
     : (bytes && bytes.length <= 0x800000 && !headerCode(bytes).match(/^[A-Z]{4}$/)) ? 'GB / GBC'
